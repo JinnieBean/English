@@ -878,7 +878,7 @@ function preloadPhoneme(item) {
 
 let curAudio = null;
 let wordMenu = null;
-let soundModal = null;
+let selectedTile = null;
 let activeTile = null;
 let hoverClearTimer = null;
 
@@ -892,7 +892,7 @@ function showToast(msg) {
 }
 
 function clearPlaying() {
-    document.querySelectorAll('.ipa-tile.playing, .ipa-word-menu button.playing, .ipa-modal-visual.playing, .ipa-modal-word-btn.playing')
+    document.querySelectorAll('.ipa-tile.playing, .ipa-word-menu button.playing, .ipa-panel-visual.playing, .ipa-panel-word-btn.playing')
         .forEach(x => x.classList.remove('playing'));
 }
 
@@ -1039,86 +1039,101 @@ function showWordMenu(item, el) {
     positionWordMenu(el);
 }
 
-function closeSoundModal() {
-    if (!soundModal) return;
-    const old = soundModal;
-    soundModal = null;
-    old.remove();
+function closeSoundPanel() {
+    const workspace = document.getElementById('ipa-workspace');
+    const panel = document.getElementById('ipa-detail-panel');
+    if (selectedTile) {
+        selectedTile.classList.remove('selected');
+        selectedTile = null;
+    }
+    if (workspace) workspace.classList.remove('has-panel');
+    if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+    }
 }
 
-function openSoundModal(item) {
+function openSoundPanel(item, tileEl) {
     closeWordMenu();
     clearHover();
-    closeSoundModal();
+
+    const workspace = document.getElementById('ipa-workspace');
+    const panel = document.getElementById('ipa-detail-panel');
+    if (!panel || !workspace) {
+        playSound(item.imageSoundName, tileEl);
+        return;
+    }
+
+    if (selectedTile && selectedTile !== tileEl) {
+        selectedTile.classList.remove('selected');
+    }
+    selectedTile = tileEl || null;
+    if (selectedTile) selectedTile.classList.add('selected');
 
     const meta = PHONEME_MEDIA[item.character] || {};
-    const overlay = document.createElement('div');
-    overlay.className = 'ipa-modal-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', `Phoneme ${item.character}`);
 
     const visualHtml = (meta.mouth && meta.diagram)
-        ? `<button type="button" class="ipa-modal-visual" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
-                <div class="ipa-modal-imgs">
-                    <figure class="ipa-modal-fig">
+        ? `<button type="button" class="ipa-panel-visual" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
+                <div class="ipa-panel-imgs">
+                    <figure class="ipa-panel-fig">
                         <img src="${IMG_BASE}${meta.mouth}" alt="Mouth position for /${escapeHtml(item.character)}/" decoding="async">
                         <figcaption>Mouth position</figcaption>
                     </figure>
-                    <figure class="ipa-modal-fig">
+                    <figure class="ipa-panel-fig">
                         <img src="${IMG_BASE}${meta.diagram}" alt="Articulation diagram for /${escapeHtml(item.character)}/" decoding="async">
                         <figcaption>Articulation diagram</figcaption>
                     </figure>
                 </div>
-                <span class="ipa-modal-replay-hint">🔊 Tap image to replay /${escapeHtml(item.character)}/</span>
+                <span class="ipa-panel-replay-hint">🔊 Tap image to replay /${escapeHtml(item.character)}/</span>
            </button>`
-        : `<button type="button" class="ipa-modal-visual ipa-modal-visual-fallback" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
-                <span class="ipa-modal-big-symbol">/${escapeHtml(item.character)}/</span>
-                <span class="ipa-modal-replay-hint">🔊 Tap to replay /${escapeHtml(item.character)}/</span>
+        : `<button type="button" class="ipa-panel-visual ipa-panel-visual-fallback" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
+                <span class="ipa-panel-big-symbol">/${escapeHtml(item.character)}/</span>
+                <span class="ipa-panel-replay-hint">🔊 Tap to replay /${escapeHtml(item.character)}/</span>
            </button>`;
 
     const wordsHtml = (item.optionLetter || []).map(opt => {
         const displayWord = opt.sound === 'throwoption' ? 'throw' : opt.sound;
-        return `<button type="button" class="ipa-modal-word-btn" data-sound="${escapeHtml(opt.sound)}">🔊 ${escapeHtml(displayWord)}</button>`;
+        return `<button type="button" class="ipa-panel-word-btn" data-sound="${escapeHtml(opt.sound)}">🔊 ${escapeHtml(displayWord)}</button>`;
     }).join('');
 
     const lessonHtml = meta.unitId
-        ? `<a class="ipa-modal-lesson-link" href="pronunciation_lesson.html?id=${encodeURIComponent(meta.unitId)}&type=unit">Full pronunciation guide &rarr;</a>`
+        ? `<a class="ipa-panel-lesson-link" href="pronunciation_lesson.html?id=${encodeURIComponent(meta.unitId)}&type=unit">Full pronunciation guide &rarr;</a>`
         : '';
 
-    overlay.innerHTML = `
-        <div class="ipa-modal">
-            <div class="ipa-modal-header">
-                <div class="ipa-modal-title-group">
-                    <span class="ipa-modal-symbol">/${escapeHtml(item.character)}/</span>
-                    ${meta.kind ? `<span class="ipa-modal-kind">${escapeHtml(meta.kind)}</span>` : ''}
-                </div>
-                <button type="button" class="ipa-modal-close" aria-label="Close">&times;</button>
+    panel.innerHTML = `
+        <div class="ipa-panel-header">
+            <div class="ipa-panel-title-group">
+                <span class="ipa-panel-symbol">/${escapeHtml(item.character)}/</span>
+                ${meta.kind ? `<span class="ipa-panel-kind">${escapeHtml(meta.kind)}</span>` : ''}
             </div>
-            ${visualHtml}
-            <div class="ipa-modal-words">
-                <span class="ipa-modal-words-label">Example words:</span>
-                <div class="ipa-modal-words-list">${wordsHtml}</div>
-            </div>
-            ${lessonHtml ? `<div class="ipa-modal-footer">${lessonHtml}</div>` : ''}
+            <button type="button" class="ipa-panel-close" aria-label="Close">&times;</button>
         </div>
+        ${visualHtml}
+        <div class="ipa-panel-words">
+            <span class="ipa-panel-words-label">Example words:</span>
+            <div class="ipa-panel-words-list">${wordsHtml}</div>
+        </div>
+        ${lessonHtml ? `<div class="ipa-panel-footer">${lessonHtml}</div>` : ''}
     `;
 
-    const visualBtn = overlay.querySelector('.ipa-modal-visual');
+    const visualBtn = panel.querySelector('.ipa-panel-visual');
     visualBtn?.addEventListener('click', () => playSound(item.imageSoundName, visualBtn));
 
-    overlay.querySelectorAll('.ipa-modal-word-btn').forEach(btn => {
+    panel.querySelectorAll('.ipa-panel-word-btn').forEach(btn => {
         btn.addEventListener('click', () => playSound(btn.dataset.sound, btn));
     });
 
-    overlay.querySelector('.ipa-modal-close')?.addEventListener('click', closeSoundModal);
-    overlay.addEventListener('click', e => {
-        if (e.target === overlay) closeSoundModal();
-    });
+    panel.querySelector('.ipa-panel-close')?.addEventListener('click', closeSoundPanel);
 
-    document.body.appendChild(overlay);
-    soundModal = overlay;
+    const wasHidden = panel.hidden;
+    panel.hidden = false;
+    workspace.classList.add('has-panel');
+
     playSound(item.imageSoundName, visualBtn);
+
+    if (wasHidden && window.matchMedia('(max-width: 1080px)').matches) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 }
 
 function createTile(item) {
@@ -1139,12 +1154,12 @@ function createTile(item) {
     el.addEventListener('click', e => {
         if (e.target.closest('.ipa-play-corner')) return;
         e.stopPropagation();
-        openSoundModal(item);
+        openSoundPanel(item, el);
     });
     el.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openSoundModal(item);
+            openSoundPanel(item, el);
         }
     });
     el.querySelector('.ipa-play-corner').addEventListener('click', e => {
@@ -1206,7 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
-            closeSoundModal();
+            closeSoundPanel();
             closeWordMenu();
             clearHover();
             helpPanel?.classList.remove('open');

@@ -120,7 +120,7 @@
             </header>
             <div id="breadcrumb-container" class="breadcrumb-container" data-crumbs='[{"label":"Home","href":"index.html"},{"label":"Pronunciation","href":"pronunciation.html"},{"label":"IPA Phonemic Chart"}]'></div>
 
-            <main class="container" id="main-content">
+            <main class="container ipa-container" id="main-content">
                 <div class="ipa-page-header">
                     <div>
                         <h2 class="ipa-page-title">IPA Phonemic Chart</h2>
@@ -129,14 +129,17 @@
                     <button type="button" class="ipa-help-btn" id="ipa-help-btn" aria-label="How to use the IPA chart" title="Help">?</button>
                     <div class="ipa-help-panel" id="ipa-help-panel">
                         <b>How to use</b><br>
-                        &bull; Click a tile to play the phoneme sound.<br>
+                        &bull; Click a tile to play the phoneme sound and open its articulation guide on the right.<br>
                         &bull; Click the <b>&#9662;</b> corner on any tile to open 3 example words and click any word to hear it.<br>
-                        &bull; Press <b>Esc</b> to close the word menu.
+                        &bull; Press <b>Esc</b> to close the detail panel or word menu.
                     </div>
                 </div>
 
-                <div class="ipa-chart-layout" id="ipa-chart-content">
-                    <p style="padding: 1rem 0;">Loading IPA chart...</p>
+                <div class="ipa-workspace" id="ipa-workspace">
+                    <div class="ipa-chart-layout" id="ipa-chart-content">
+                        <p style="padding: 1rem 0;">Loading IPA chart...</p>
+                    </div>
+                    <aside class="ipa-detail-panel" id="ipa-detail-panel" aria-label="Phoneme details" aria-live="polite" hidden></aside>
                 </div>
             </main>
 
