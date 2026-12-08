@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v22';
+const CACHE = 'tn-cache-v23';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    if (url.pathname.startsWith('/admin')) return;
+    if (url.pathname.includes('/admin/') || url.pathname.endsWith('/admin')) return;
     // Firestore/Google APIs must always hit the network
     if (url.hostname.includes('googleapis.com') && url.pathname.includes('firestore')) return;
 
