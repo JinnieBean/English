@@ -24,12 +24,6 @@
         ]
       },
       {
-        "source": "/sw.js",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache" }
-        ]
-      },
-      {
         "source": "**/*.@(jpg|jpeg|png|webp|avif|gif|ico|svg)",
         "headers": [
           { "key": "Cache-Control", "value": "public,max-age=604800" }
@@ -45,6 +39,12 @@
         "source": "**/*.@(js|mjs|css)",
         "headers": [
           { "key": "Cache-Control", "value": "public,max-age=3600,must-revalidate" }
+        ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
         ]
       },
       {
