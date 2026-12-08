@@ -1091,11 +1091,6 @@ function openSoundPanel(item, tileEl) {
                 <span class="ipa-panel-replay-hint">🔊 Tap to replay /${escapeHtml(item.character)}/</span>
            </button>`;
 
-    const wordsHtml = (item.optionLetter || []).map(opt => {
-        const displayWord = opt.sound === 'throwoption' ? 'throw' : opt.sound;
-        return `<button type="button" class="ipa-panel-word-btn" data-sound="${escapeHtml(opt.sound)}">🔊 ${escapeHtml(displayWord)}</button>`;
-    }).join('');
-
     const lessonHtml = meta.unitId
         ? `<a class="ipa-panel-lesson-link" href="pronunciation_lesson.html?id=${encodeURIComponent(meta.unitId)}&type=unit">Full pronunciation guide &rarr;</a>`
         : '';
@@ -1109,19 +1104,11 @@ function openSoundPanel(item, tileEl) {
             <button type="button" class="ipa-panel-close" aria-label="Close">&times;</button>
         </div>
         ${visualHtml}
-        <div class="ipa-panel-words">
-            <span class="ipa-panel-words-label">Example words:</span>
-            <div class="ipa-panel-words-list">${wordsHtml}</div>
-        </div>
         ${lessonHtml ? `<div class="ipa-panel-footer">${lessonHtml}</div>` : ''}
     `;
 
     const visualBtn = panel.querySelector('.ipa-panel-visual');
     visualBtn?.addEventListener('click', () => playSound(item.imageSoundName, visualBtn));
-
-    panel.querySelectorAll('.ipa-panel-word-btn').forEach(btn => {
-        btn.addEventListener('click', () => playSound(btn.dataset.sound, btn));
-    });
 
     panel.querySelector('.ipa-panel-close')?.addEventListener('click', closeSoundPanel);
 
