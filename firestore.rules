@@ -1,28 +1,70 @@
 rules_version = '2';
 
-// Firestore security rules for Thor's Notes (english-study-68459)
+// ===============================================================
+// Assumed Data Model — Thor's Notes (english-study-68459)
+// ===============================================================
 //
 // Deploy with:  firebase deploy --only firestore:rules
 // (requires firebase-tools login + a firebase.json referencing this file)
 //
-// IMPORTANT: replace the two placeholder emails below with the real
-// administrator accounts. Only these accounts may write any data.
-// Everyone else gets read-only access to the study content.
+// Public study content collections (world-readable, admin-writable):
+//   - books, units, vocabularies, phrasal_verbs, prep_phrases,
+//     word_formations, word_patterns, word_expansions, lexical_expansions,
+//     grammar_categories, grammar_lessons, grammar_units, grammar_intro,
+//     pronunciation_categories, pronunciation_lessons, pronunciation_units,
+//     pronunciation_intro
+//
+// Collection: users/{uid}/data/main
+// Document ID: main (single canonical progress document per learner)
+// Fields (written by assets/js/progress-store.js):
+//   - progress: map (optional, <= 1000 entries) - per-unit known word lists
+//   - bookmarks: map (optional, <= 10000 entries) - starred word snapshots
+//   - srs: map (optional, <= 20000 entries) - spaced repetition scheduling
+//   - lessonProgress: map (optional, <= 5000 entries) - completed lessons
+//   - activity: map (optional, <= 5000 entries) - daily activity counts
+//   - updatedAt: timestamp (optional) - serverTimestamp() from cloud sync
+//
+// Collection: audit_logs/{logId}
+//   - Append-only admin activity log (admin read/create, no update/delete)
+//
+// ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null && (
-        request.auth.token.email in [
-          'dangkhoado16@gmail.com',   // TODO: replace with the real admin email(s)
-          'thornote@gmail.com'   // TODO: replace / extend as needed
-        ]
-      );
-    }
-
+    // ---------- Helper functions ----------
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+          && request.auth.token.email_verified == true
+          && request.auth.token.email in [
+            'dangkhoado16@gmail.com',
+            'thornote@gmail.com'
+          ];
+    }
+
+    function isValidProgressDoc(data) {
+      return data.keys().hasOnly([
+               'progress',
+               'bookmarks',
+               'srs',
+               'lessonProgress',
+               'activity',
+               'updatedAt'
+             ])
+          && (!('progress' in data) || (data.progress is map && data.progress.size() <= 1000))
+          && (!('bookmarks' in data) || (data.bookmarks is map && data.bookmarks.size() <= 10000))
+          && (!('srs' in data) || (data.srs is map && data.srs.size() <= 20000))
+          && (!('lessonProgress' in data) || (data.lessonProgress is map && data.lessonProgress.size() <= 5000))
+          && (!('activity' in data) || (data.activity is map && data.activity.size() <= 5000))
+          && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     // ---------- Study content: world-readable, admin-writable ----------
@@ -115,8 +157,10 @@ service cloud.firestore {
     }
 
     // ---------- Learner accounts: private per-user progress ----------
-    match /users/{uid}/data/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    match /users/{uid}/data/main {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidProgressDoc(request.resource.data);
+      allow delete: if isOwner(uid);
     }
 
     // ---------- Audit trail (Settings tab) ----------

@@ -139,6 +139,7 @@ function renderPreview(words) {
 
 /** Start a mixed-unit flashcard session (unitId=null → per-card grading). */
 function startSession(words) {
+    if (!words || !words.length) return;
     ensureFlashcardOverlay();
     let btn = document.getElementById('flashcard-toggle-btn');
     if (!btn) {
@@ -228,32 +229,50 @@ function render() {
 
     const buttons = [];
     if (dueEntries.length) {
-        buttons.push(`<button id="start-review-btn" class="btn-retry">Start due review (${dueEntries.length})</button>`);
+        buttons.push(`<button id="start-review-btn" class="btn-retry" disabled>Loading due words&hellip;</button>`);
     }
     if (upcomingCount > 0) {
-        buttons.push(`<button id="practice-upcoming-btn" class="rv-secondary">Practice upcoming (${upcomingCount})</button>`);
+        buttons.push(`<button id="practice-upcoming-btn" class="rv-secondary" disabled>Loading upcoming&hellip;</button>`);
     }
     actionsEl.innerHTML = buttons.join(' ');
 
-    // wire buttons asynchronously (word loading)
+    // wire buttons asynchronously (single fetch per bucket)
     (async () => {
         if (dueEntries.length) {
             _dueWords = await loadWordsFor(dueEntries);
+            renderPreview(_dueWords);
             const b = document.getElementById('start-review-btn');
-            if (b) b.onclick = () => startSession(_dueWords);
+            if (b) {
+                if (_dueWords.length) {
+                    b.disabled = false;
+                    b.textContent = `Start due review (${_dueWords.length})`;
+                    b.onclick = () => startSession(_dueWords);
+                } else {
+                    b.disabled = true;
+                    b.textContent = 'No due words available';
+                }
+            }
+        } else {
+            _dueWords = [];
+            renderPreview([]);
         }
         if (upcomingCount > 0) {
             _upcomingWords = await loadWordsFor(upcomingEntries);
             const b2 = document.getElementById('practice-upcoming-btn');
-            if (b2) b2.onclick = () => startSession(_upcomingWords);
+            if (b2) {
+                if (_upcomingWords.length) {
+                    b2.disabled = false;
+                    b2.textContent = `Practice upcoming (${_upcomingWords.length})`;
+                    b2.onclick = () => startSession(_upcomingWords);
+                } else {
+                    b2.disabled = true;
+                    b2.textContent = 'No upcoming words available';
+                }
+            }
+        } else {
+            _upcomingWords = [];
         }
     })();
-
-    if (dueEntries.length) {
-        loadWordsFor(dueEntries).then(renderPreview);
-    } else {
-        renderPreview([]);
-    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -264,10 +283,5 @@ document.addEventListener('DOMContentLoaded', () => {
     onStoreAuthChanged(() => render());
 
     // Refresh numbers shortly after any flashcard session closes
-    let lastOpen = false;
-    setInterval(() => {
-        const isOpen = document.getElementById('flashcard-overlay')?.classList.contains('active');
-        if (lastOpen && !isOpen) setTimeout(render, 300); // just closed → refresh
-        lastOpen = !!isOpen;
-    }, 1000);
+    window.addEventListener('tn:flashcard-closed', () => setTimeout(render, 200));
 });

@@ -1495,6 +1495,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 @font-face {
     font-family: 'Zeequada';
     src: url('../fonts/Zeequada-Regular.otf');
+    font-display: swap;
 }
 
 /* =========================================
@@ -1615,7 +1616,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 
 
 /* Aggressive alignment fix for Vocab, Phrasal, Pattern, Wordform */
-@media (min-width: 769px) {
+@media (min-width: 1025px) {
     .vocab-left, .phrasal-left, .pattern-left, .wf-form-left {
         flex: 0 0 45% !important;
         width: 45% !important;
@@ -1897,6 +1898,14 @@ button.wf-toggle {
    PRINT
    ========================================= */
 @media print {
+    :root, [data-theme="dark"] {
+        --bg-color: #ffffff;
+        --card-bg: #ffffff;
+        --text-primary: #111111;
+        --text-secondary: #444444;
+        --line-color: #cccccc;
+        --accent-color: #0a4f54;
+    }
     .sidebar,
     .mobile-menu-btn,
     .dark-mode-toggle,
@@ -1905,12 +1914,21 @@ button.wf-toggle {
     .vocab-search-container,
     .breadcrumb-container,
     .bookmark-btn,
-    .custom-audio-player .audio-controls-extra,
-    .flashcard-toggle-btn {
+    .custom-audio-player,
+    .flashcard-toggle-btn,
+    .flashcard-overlay,
+    #reading-progress-bar,
+    .lesson-toc,
+    .unit-subnav,
+    .unit-pager,
+    .lesson-learned-btn,
+    .lesson-fc-btn,
+    .global-search,
+    #tn-offline-banner {
         display: none !important;
     }
     .main-content { margin-left: 0 !important; }
-    body { background: #fff; color: #000; }
+    body { background: #fff !important; color: #111 !important; }
 }
 
 /* Brand title used where the lesson <h1> is the page's true heading */

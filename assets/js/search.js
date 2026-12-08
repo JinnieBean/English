@@ -4,7 +4,7 @@
  * but renders every match grouped by type instead of only the top 12.
  */
 import { ensureSearchIndex, searchItems } from './search-index.js';
-import { escapeHtml, debounce } from './utils.js';
+import { escapeHtml, debounce, normalizeSearch } from './utils.js';
 
 const input = document.getElementById('sr-input');
 const head = document.getElementById('sr-head');
@@ -14,11 +14,17 @@ let items = null;
 
 function highlight(text, term) {
     const s = String(text || '');
-    const idx = s.toLowerCase().indexOf(term);
-    if (!term || idx === -1) return escapeHtml(s);
+    const normTerm = normalizeSearch(term);
+    if (!normTerm) return escapeHtml(s);
+    let idx = s.toLowerCase().indexOf(normTerm);
+    if (idx === -1) {
+        const normText = normalizeSearch(s);
+        idx = normText.indexOf(normTerm);
+        if (idx === -1 || normText.length !== s.length) return escapeHtml(s);
+    }
     return escapeHtml(s.slice(0, idx)) + '<mark>' +
-        escapeHtml(s.slice(idx, idx + term.length)) + '</mark>' +
-        escapeHtml(s.slice(idx + term.length));
+        escapeHtml(s.slice(idx, idx + normTerm.length)) + '</mark>' +
+        escapeHtml(s.slice(idx + normTerm.length));
 }
 
 function render(termRaw) {

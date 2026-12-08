@@ -239,7 +239,7 @@ body.modal-open { overflow: hidden; }
 }
 
 .sidebar-toggle-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@font-face { font-family: 'Zeequada'; src: url('../../assets/fonts/Zeequada-Regular.otf'); }
+@font-face { font-family: 'Zeequada'; src: url('../../assets/fonts/Zeequada-Regular.otf'); font-display: swap; }
 
 
 /* Toast Notifications */
@@ -280,6 +280,10 @@ body.modal-open { overflow: hidden; }
    DARK MODE FOR ADMIN
    ========================================= */
 [data-theme="dark"] {
+    --primary-color: #7dd8e0;
+    --text-main: #c8e6e9;
+    --text-light: #7db5ba;
+    --white: #162a2e;
     --bg-color: #0f1f22;
     --sidebar-bg: #111f23;
     --sidebar-text: #7db5ba;
@@ -395,7 +399,22 @@ body.modal-open { overflow: hidden; }
 [data-theme="dark"] .modal-content label {
     color: var(--text-primary);
 }
+[data-theme="dark"] .btn-danger {
+    background-color: rgba(220, 38, 38, 0.16);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.45);
+}
+[data-theme="dark"] .btn-danger:hover {
+    background-color: #dc2626;
+    color: #fff;
+}
+[data-theme="dark"] .table-container {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
 [data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="email"],
+[data-theme="dark"] input[type="password"],
 [data-theme="dark"] input[type="number"],
 [data-theme="dark"] input[type="url"],
 [data-theme="dark"] textarea,

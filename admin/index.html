@@ -591,7 +591,7 @@
                 <div class="settings-grid">
                     <div class="quick-actions-panel">
                         <h3><i aria-hidden="true" class="fas fa-database"></i> Data Tools</h3>
-                        <p class="qa-hint">Back up or restore collection data as JSON. Import keeps existing document IDs when present and skips duplicates already loaded.</p>
+                        <p class="qa-hint">Back up or restore collection data as JSON. Import creates new items and updates existing documents matching by ID.</p>
                         <div class="qa-row qa-col">
                             <button id="export-all-btn" class="btn-secondary"><i aria-hidden="true" class="fas fa-download"></i> Export all data (JSON)</button>
                         </div>
@@ -608,9 +608,11 @@
                                 <option value="grammar_categories">grammar_categories</option>
                                 <option value="grammar_lessons">grammar_lessons</option>
                                 <option value="grammar_units">grammar_units</option>
+                                <option value="grammar_intro">grammar_intro</option>
                                 <option value="pronunciation_categories">pronunciation_categories</option>
                                 <option value="pronunciation_lessons">pronunciation_lessons</option>
                                 <option value="pronunciation_units">pronunciation_units</option>
+                                <option value="pronunciation_intro">pronunciation_intro</option>
                             </select>
                             <input type="file" id="import-file" accept=".json,application/json" class="input-field qa-file">
                             <button id="import-btn" class="btn-primary"><i aria-hidden="true" class="fas fa-upload"></i> Import JSON</button>

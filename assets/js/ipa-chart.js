@@ -858,11 +858,7 @@ const preloadedImages = new Set();
 
 function preloadPhoneme(item) {
     if (!item) return;
-    if (item.imageSoundName && !audioCache.has(item.imageSoundName)) {
-        const audio = new Audio(`${AUDIO_BASE}${encodeURIComponent(item.imageSoundName)}.mp3`);
-        audio.preload = 'auto';
-        audioCache.set(item.imageSoundName, audio);
-    }
+    // Only preload lightweight SVG diagrams on hover; load MP3 on demand when clicked.
     const meta = PHONEME_MEDIA[item.character];
     if (meta?.mouth && !preloadedImages.has(meta.mouth)) {
         preloadedImages.add(meta.mouth);
@@ -915,12 +911,16 @@ function playSound(name, targetEl) {
     curAudio = audio;
 
     if (targetEl) targetEl.classList.add('playing');
-    audio.onended = clearPlaying;
+    audio.onended = () => {
+        if (curAudio === audio) clearPlaying();
+    };
     audio.onerror = () => {
+        if (curAudio !== audio) return;
         clearPlaying();
         showToast(`Could not play audio: ${name}`);
     };
-    audio.play().catch(() => {
+    audio.play().catch((err) => {
+        if (curAudio !== audio || err?.name === 'AbortError') return;
         clearPlaying();
         showToast(`Click again to play: ${name}`);
     });
@@ -1157,6 +1157,7 @@ function createTile(item) {
         openSoundPanel(item, el);
     });
     el.addEventListener('keydown', e => {
+        if (e.target.closest('.ipa-play-corner')) return;
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             openSoundPanel(item, el);

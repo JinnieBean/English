@@ -197,6 +197,13 @@
     font-family: 'Playfair Display', serif;
     color: var(--accent-color);
 }
+@media (max-width: 768px) {
+    .lesson-content table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
 .lesson-content p {
     margin-bottom: 1rem;
 }
@@ -219,6 +226,31 @@
 /* =========================================
    LESSON READING KIT
    ========================================= */
+.lesson-font-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.6rem;
+    vertical-align: middle;
+}
+.lesson-font-btn {
+    border: 1px solid var(--line-color);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-radius: 6px;
+    padding: 0.22rem 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.lesson-font-btn:hover,
+.lesson-font-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
 #reading-progress-bar {
     position: fixed;
     top: 0; left: 0; right: 0;

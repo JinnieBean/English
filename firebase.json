@@ -10,14 +10,35 @@
       "**/node_modules/**",
       "firestore.rules",
       "firestore.indexes.json",
+      "docs/**",
       "AGENTS.md",
       "README.md"
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
         "source": "**/*.@(jpg|jpeg|png|webp|avif|gif|ico|svg)",
         "headers": [
           { "key": "Cache-Control", "value": "public,max-age=604800" }
+        ]
+      },
+      {
+        "source": "**/*.mp3",
+        "headers": [
+          { "key": "Cache-Control", "value": "public,max-age=2592000" }
         ]
       },
       {

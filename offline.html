@@ -2,10 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Offline — Thor's Notes</title>
     <meta name="theme-color" content="#e8f0ec">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1f22">
     <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script>
+        (function() {
+            if (localStorage.getItem('theme-dark') === 'true') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
     <style>
         body { font-family: system-ui, sans-serif; display: flex; min-height: 100vh;
                align-items: center; justify-content: center; text-align: center;
@@ -29,6 +38,13 @@
                text-decoration: none; }
         .cached-list a:hover { background: rgba(13,112,120,.1); }
         .muted { font-size: .8rem; opacity: .75; margin-top: .8rem; }
+        [data-theme="dark"] body { background: #0f1c1d; color: #cfe5e5; }
+        [data-theme="dark"] h1 { color: #e6f2f0; }
+        [data-theme="dark"] p, [data-theme="dark"] .cached-list h2 { color: #9db8b8; }
+        [data-theme="dark"] a { color: #7ad2d9; }
+        [data-theme="dark"] .home-link { background: #0d7078; color: #fff; }
+        [data-theme="dark"] .cached-list { background: rgba(255,255,255,.05); border-color: rgba(122,210,217,.2); }
+        [data-theme="dark"] .cached-list a:hover { background: rgba(122,210,217,.12); }
         @media (prefers-color-scheme: dark) {
             body { background: #0f1c1d; color: #cfe5e5; }
             h1 { color: #e6f2f0; }
@@ -41,7 +57,7 @@
     </style>
 </head>
 <body>
-    <div class="box">
+    <main class="box">
         <h1><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0d7078" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> You're offline</h1>
         <p>This page hasn't been cached yet. Previously visited pages are still available offline.</p>
         <a class="home-link" href="index.html">Back to home</a>
@@ -50,16 +66,16 @@
             <ul id="cached-pages"></ul>
             <p class="muted">Pages you've opened before work offline; others need a connection the first time.</p>
         </div>
-    </div>
+    </main>
     <script>
         // List cached HTML pages so learners can jump straight to what works.
         // Runs in the page (same origin) — the SW cache API is readable here.
         (async () => {
-            const names = ['tn-cache-v15', 'tn-cache-v14', 'tn-cache-v13'];
             let cache = null;
-            for (const n of names) {
-                try { if (await caches.has(n)) { cache = await caches.open(n); break; } } catch {}
-            }
+            try {
+                const keys = (await caches.keys()).filter(k => k.startsWith('tn-cache-')).sort().reverse();
+                if (keys.length) cache = await caches.open(keys[0]);
+            } catch {}
             if (!cache) return;
             const seen = new Set();
             const items = [];

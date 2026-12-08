@@ -9,6 +9,7 @@ import {
 } from './progress-store.js';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
+import { cachedLoad } from './idb-cache.js';
 import { escapeHtml, iconSvg } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -120,6 +121,8 @@ function renderWeekly() {
         </div>`).join('');
 }
 
+let _mlUnitTitles = null;
+
 async function renderUnitBars() {
     const wrap = $('ml-unit-bars');
     if (!wrap) return;
@@ -132,25 +135,31 @@ async function renderUnitBars() {
         return;
     }
 
-    let titles = {};
-    try {
-        const snap = await getDocs(collection(db, 'units'));
-        snap.docs.forEach(d => { titles[d.id] = d.data().title; });
-    } catch { /* titles optional */ }
+    if (!_mlUnitTitles) {
+        try {
+            const { data } = await cachedLoad('units:titles', async () => {
+                const snap = await getDocs(collection(db, 'units'));
+                const titles = {};
+                snap.docs.forEach(d => { titles[d.id] = d.data().title; });
+                return titles;
+            });
+            _mlUnitTitles = data || {};
+        } catch { _mlUnitTitles = {}; }
+    }
 
     const rows = unitIds.map(uid => ({
         uid,
-        title: titles[uid] || uid.slice(0, 8) + '…',
+        title: _mlUnitTitles[uid] || uid.slice(0, 8) + '…',
         count: (progress[uid]?.known || []).length
     })).sort((a, b) => b.count - a.count);
 
     const max = Math.max(...rows.map(r => r.count));
     wrap.innerHTML = rows.map(r => `
-        <div class="ml-unit-row">
+        <a class="ml-unit-row" href="unit_detail.html?id=${encodeURIComponent(r.uid)}" style="text-decoration:none;color:inherit;">
             <span class="ml-unit-title" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</span>
             <div class="ml-unit-track"><div class="ml-unit-fill" style="width:${Math.round((r.count / max) * 100)}%"></div></div>
             <span class="ml-unit-count">${r.count}</span>
-        </div>`).join('');
+        </a>`).join('');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

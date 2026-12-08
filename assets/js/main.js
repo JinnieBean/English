@@ -1,7 +1,7 @@
 import { collection, getDocs, getDoc, doc, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
 import { escapeHtml, normalizeSearch, iconSvg, debounce } from './utils.js';
-import { allBookmarks, getBookmark, setBookmark } from './progress-store.js';
+import { allBookmarks, getBookmark, setBookmark, onStoreAuthChanged } from './progress-store.js';
 import { cachedLoad } from './idb-cache.js';
 
 /* ---------- Shared page helpers ---------- */
@@ -67,7 +67,7 @@ function bmStarHtml(item, src, sid) {
     const id = `${src}:${sid}`;
     const payload = {
         word: item.word || '', def: item.def || '', example: item.example || '',
-        pron: item.pron || '', syllables: item.syllables || '', unitId: item.unitId || null, src, sid
+        pron: item.pron || '', audio: item.audio || '', syllables: item.syllables || '', unitId: item.unitId || null, src, sid
     };
     const starred = !!getBookmark(id);
     return `<button type="button" class="bookmark-btn bm-star ${starred ? 'active' : ''}"
@@ -149,7 +149,7 @@ function setupStudyTools(container, unitId, cards) {
     ensureFlashcardOverlay();
     if (window.initFlashcard) window.initFlashcard(cards, unitId);
     if (window.initQuiz) window.initQuiz(cards);
-    window.renderProgressBadge?.(unitId, cards.length);
+    window.renderProgressBadge?.(unitId, cards.length, cards.map(c => c.id));
 }
 
 /** Prev/Next unit footer for the six unit_* pages. */
@@ -275,7 +275,7 @@ const isDraft = (d) => d.status === 'draft';
 window.formatStandalonePos = (pos) => {
     if (!pos) return '';
     const clean = pos.trim().replace(/^\(+|\)+$/g, '').toLowerCase();
-    return clean ? `(${clean})` : '';
+    return clean ? `(${escapeHtml(clean)})` : '';
 };
 
 window.formatWordWithPos = (word) => {
@@ -308,6 +308,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     /* Shared tab bar on the six unit_* pages (rendered from JS) */
     renderUnitSubnav(location.pathname.split('/').pop() || 'unit_detail.html');
+
+    /* Sync bookmark star buttons immediately when cloud auth resolves */
+    onStoreAuthChanged(() => {
+        document.querySelectorAll('.bookmark-btn[data-bm], .bookmark-btn[data-id]').forEach(btn => {
+            const key = btn.dataset.bm || btn.dataset.id;
+            if (!key) return;
+            const starred = !!getBookmark(key);
+            btn.classList.toggle('active', starred);
+            btn.innerHTML = starred ? '&#9733;' : '&#9734;';
+            btn.setAttribute('aria-pressed', String(starred));
+            btn.title = starred ? 'Remove bookmark' : 'Bookmark this';
+        });
+    });
 
     /* Render dynamic Unit Detail Header */
     const headerContainer = document.getElementById('unit-detail-header-container');
@@ -361,7 +374,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 getCountFromServer(collection(db, 'units')),
                 getCountFromServer(collection(db, 'grammar_lessons'))
             ]);
-            if (window.updateIndexStats) window.updateIndexStats(v.data(), u.data(), g.data());
+            if (window.updateIndexStats) window.updateIndexStats(v.data().count, u.data().count, g.data().count);
         } catch (e) {
             console.error(e);
             if (statVocab) statVocab.textContent = '–';
@@ -612,10 +625,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                             btn.addEventListener('click', () => {
                                 const id = btn.dataset.id;
                                 const item = vocabs.find(x => x.id === id);
-                                if (getBookmark(id)) setBookmark(id, null);
-                                else if (item) setBookmark(id, { word: item.word, def: item.def, example: item.example, pron: item.pron, syllables: item.syllables || '', unitId });
-                                window.announce?.(getBookmark(id) ? `Bookmarked ${item?.word || ''}`.trim() : 'Bookmark removed');
-                                rerender();
+                                const nowStarred = !getBookmark(id);
+                                if (!nowStarred) setBookmark(id, null);
+                                else if (item) setBookmark(id, { word: item.word, def: item.def, example: item.example, pron: item.pron, audio: item.audio || '', syllables: item.syllables || '', unitId });
+                                window.announce?.(nowStarred ? `Bookmarked ${item?.word || ''}`.trim() : 'Bookmark removed');
+                                if (onlyStarred) {
+                                    rerender();
+                                } else {
+                                    btn.classList.toggle('active', nowStarred);
+                                    btn.innerHTML = nowStarred ? '&#9733;' : '&#9734;';
+                                    btn.setAttribute('aria-pressed', String(nowStarred));
+                                    btn.title = nowStarred ? 'Remove bookmark' : 'Bookmark this';
+                                }
                             });
                         });
 
@@ -670,7 +691,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         `);
                     }
                     if (window.initFlashcard) window.initFlashcard(vocabs, unitId);
-                    window.renderProgressBadge?.(unitId, vocabs.length);
+                    window.renderProgressBadge?.(unitId, vocabs.length, vocabs.map(v => v.id));
 
                     if (window.initQuiz) window.initQuiz(vocabs);
                 } catch (e) {
@@ -868,7 +889,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 if (f.audios && f.audios.length > 0) {
                                     audiosHtml = f.audios.map(a => {
                                         const audioHtml = window.buildCustomAudioPlayer
-                                            ? window.buildCustomAudioPlayer(a.url, a.pron)
+                                            ? window.buildCustomAudioPlayer(a.url, f.title || '')
                                             : (a.url ? `<audio controls preload="none" src="${escapeHtml(a.url)}"></audio>` : '');
                                         return `
                                             <div class="vocab-audio-group">

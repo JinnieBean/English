@@ -199,7 +199,12 @@ export function setLessonLearned(key, learned) {
 
 /* ================= activity & streak ================= */
 
-export function todayKey(d = new Date()) { return d.toISOString().slice(0, 10); }
+export function todayKey(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
 
 export function recordActivity(n = 1) {
     const k = todayKey();
@@ -252,12 +257,12 @@ export function srsGrade(wordId, unitId, wasKnown, src) {
         e.box = (e.box || 0) + 1;
         const days = SRS_INTERVALS[Math.min(e.box - 1, SRS_INTERVALS.length - 1)];
         d.setDate(d.getDate() + days);
-        e.next = d.toISOString().slice(0, 10);
+        e.next = todayKey(d);
         if (e.box > SRS_INTERVALS.length) e.next = '9999-12-31'; // graduated
     } else {
         e.box = 0;
         d.setDate(d.getDate() + 1);
-        e.next = d.toISOString().slice(0, 10);
+        e.next = todayKey(d);
     }
     e.unitId = unitId || e.unitId || null;
     if (src) e.src = src;
@@ -340,11 +345,13 @@ export function initStore() {
             setLocalOwner(u.uid);
             await pullAndMerge(u.uid);
         } else {
-            // Signed out: account data lives in the cloud only; this device
-            // starts a fresh anonymous (local-only) state.
-            state = blankState();
-            persistNow();
-            setLocalOwner(null);
+            // Only clear local state when an authenticated user signs out.
+            // Anonymous learners keep their local-only progress across reloads.
+            if (localOwner() !== null) {
+                state = blankState();
+                persistNow();
+                setLocalOwner(null);
+            }
         }
         authCallbacks.forEach(cb => { try { cb(currentUser); } catch {} });
     });

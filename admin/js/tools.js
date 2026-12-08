@@ -11,11 +11,14 @@ import { vocabData, phrasalData, patternData, wordformData, wordexpData, fetchAl
 const ALL_COLLECTIONS = [
     'books', 'units', 'vocabularies', 'phrasal_verbs', 'prep_phrases',
     'word_formations', 'word_patterns', 'word_expansions',
-    'grammar_categories', 'grammar_lessons', 'grammar_units',
-    'pronunciation_categories', 'pronunciation_lessons', 'pronunciation_units'
+    'grammar_categories', 'grammar_lessons', 'grammar_units', 'grammar_intro',
+    'pronunciation_categories', 'pronunciation_lessons', 'pronunciation_units', 'pronunciation_intro'
 ];
 
-document.getElementById('export-all-btn')?.addEventListener('click', async () => {
+document.getElementById('export-all-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
+    btn.disabled = true;
     try {
         window.showToast('Collecting data…', 'info');
         const dump = {};
@@ -38,6 +41,8 @@ document.getElementById('export-all-btn')?.addEventListener('click', async () =>
     } catch (err) {
         console.error(err);
         window.showToast(friendlyError(err), 'error');
+    } finally {
+        btn.disabled = false;
     }
 });
 
@@ -46,7 +51,9 @@ function stripMeta(obj) {
     return clean;
 }
 
-document.getElementById('import-btn')?.addEventListener('click', async () => {
+document.getElementById('import-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
     const collName = document.getElementById('import-collection')?.value;
     const fileInput = document.getElementById('import-file');
     const file = fileInput?.files?.[0];
@@ -54,6 +61,7 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
         window.showToast('Choose a collection and a JSON file first.', 'info');
         return;
     }
+    btn.disabled = true;
     try {
         const text = await file.text();
         const parsed = JSON.parse(text);
@@ -90,7 +98,7 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
                 const isNew = !raw.id || !existingIds.has(raw.id);
                 if (isNew) data.createdAt = serverTimestamp();
                 const ref = raw.id ? doc(db, collName, raw.id) : doc(collection(db, collName));
-                batch.set(ref, data, { merge: false });
+                batch.set(ref, data, { merge: !isNew });
             }
             await batch.commit();
             done += Math.min(CHUNK, docs.length - i);
@@ -103,6 +111,8 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
     } catch (err) {
         console.error(err);
         window.showToast(friendlyError(err), 'error');
+    } finally {
+        btn.disabled = false;
     }
 });
 

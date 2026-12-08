@@ -5,7 +5,7 @@
  *          Progress Indicator (#11), Breadcrumb (#5), Stats (#8)
  */
 import { escapeHtml, formatTime, applyAudioVersion, recordLastStudied, getLastStudied, debounce, iconSvg } from './utils.js';
-import { ensureSearchIndex, searchItems } from './search-index.js';
+import { ensureSearchIndex, getCachedSearchIndex, searchItems } from './search-index.js';
 import {
     initStore, getKnownSet, markKnown,
     srsGrade, srsDueList, getUser, signInWithGoogle, signOutUser,
@@ -185,6 +185,12 @@ function ttsButton(text) {
     `;
 }
 
+const AUDIO_SPEEDS = [1, 0.75, 1.5, 0.5];
+function getSavedAudioSpeed() {
+    const saved = parseFloat(localStorage.getItem('tn-audio-speed') || '1');
+    return AUDIO_SPEEDS.includes(saved) ? saved : 1;
+}
+
 function buildCustomAudioPlayer(src, ttsText) {
     if (!src) {
         return `<span class="audio-group-tts">${ttsButton(ttsText)}</span>`;
@@ -195,8 +201,10 @@ function buildCustomAudioPlayer(src, ttsText) {
     const effectiveSrc = applyAudioVersion(src);
     const id = 'ap-' + Math.random().toString(36).slice(2, 10);
     const safeSrc = escapeHtml(effectiveSrc);
+    const safeTts = escapeHtml(ttsText || '');
+    const initSpeed = getSavedAudioSpeed();
     return `
-        <div class="custom-audio-player" id="${id}" data-src="${safeSrc}">
+        <div class="custom-audio-player" id="${id}" data-src="${safeSrc}" data-tts="${safeTts}">
             <button class="audio-play-btn" aria-label="Play audio" type="button">
                 <svg viewBox="0 0 24 24">${_PLAY_SVG}</svg>
             </button>
@@ -204,7 +212,7 @@ function buildCustomAudioPlayer(src, ttsText) {
                 value="0" aria-label="Seek">
             <span class="audio-duration" id="${id}-dur">--:--</span>
             <div class="audio-controls-extra">
-                <button class="audio-speed-btn" type="button" title="Playback speed" aria-label="Playback speed">1x</button>
+                <button class="audio-speed-btn" type="button" title="Playback speed" aria-label="Playback speed">${initSpeed}x</button>
                 <button class="audio-loop-btn" type="button" title="Repeat" aria-label="Repeat" aria-pressed="false">${iconSvg('repeat')}</button>
                 <a class="audio-download-btn" href="${safeSrc}" download title="Download" aria-label="Download audio">${iconSvg('download')}</a>
             </div>
@@ -221,6 +229,13 @@ function playerIdOfAudio(audioEl) {
 
 function showAudioError(container) {
     if (!container) return;
+    const ttsText = container.dataset.tts;
+    if (ttsText && 'speechSynthesis' in window) {
+        const durEl = container.querySelector('.audio-duration');
+        if (durEl) durEl.textContent = 'TTS';
+        window.speakText({ dataset: { say: ttsText } });
+        return;
+    }
     container.classList.add('audio-error');
     const durEl = container.querySelector('.audio-duration');
     if (durEl) durEl.textContent = 'unavailable';
@@ -242,6 +257,7 @@ window.toggleAudio = function (playerId) {
     window._audioInstances[playerId] = audio;
 
     if (audio.paused) {
+        audio.playbackRate = getSavedAudioSpeed();
         audio.play().catch(() => {
             // One retry after forcing a fresh load (helps stale/blocked metadata),
             // then surface the failure visibly instead of failing silently.
@@ -278,15 +294,14 @@ window.toggleAudioSpeed = function (playerId) {
     const btn = container.querySelector('.audio-speed-btn');
     if (!btn) return;
 
-    // Cycle speeds: 1x -> 1.5x -> 2x -> 0.5x -> 1x
-    let speed = audio.playbackRate;
-    if (speed === 1) speed = 1.5;
-    else if (speed === 1.5) speed = 2;
-    else if (speed === 2) speed = 0.5;
-    else speed = 1;
+    // Cycle speeds: 1x -> 0.75x -> 1.5x -> 0.5x -> 1x (persisted)
+    const cur = getSavedAudioSpeed();
+    const nextIdx = (AUDIO_SPEEDS.indexOf(cur) + 1) % AUDIO_SPEEDS.length;
+    const speed = AUDIO_SPEEDS[nextIdx];
 
+    localStorage.setItem('tn-audio-speed', String(speed));
     audio.playbackRate = speed;
-    btn.textContent = speed + 'x';
+    document.querySelectorAll('.audio-speed-btn').forEach(b => { b.textContent = speed + 'x'; });
 };
 
 window.toggleAudioLoop = function (playerId) {
@@ -428,12 +443,20 @@ function highlightWordInExample(exampleEl, word) {
     if (!cleanWord) return;
 
     const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match word boundaries (case insensitive); textContent is safe here —
-    // we only wrap matched plain text, never inject raw data.
-    const regex = new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi');
-    const text = exampleEl.textContent;
-    if (regex.test(text)) {
-        exampleEl.innerHTML = text.replace(regex, '<span class="highlight-word">$1</span>');
+    const regex = new RegExp(`\\b(${escaped}(?:ed|ing|s|d|er|est|ly)?)\\b`, 'gi');
+    const text = exampleEl.textContent || '';
+    let lastIdx = 0;
+    let out = '';
+    let matched = false;
+    for (const m of text.matchAll(regex)) {
+        matched = true;
+        out += escapeHtml(text.slice(lastIdx, m.index));
+        out += `<span class="highlight-word">${escapeHtml(m[0])}</span>`;
+        lastIdx = m.index + m[0].length;
+    }
+    if (matched) {
+        out += escapeHtml(text.slice(lastIdx));
+        exampleEl.innerHTML = out;
     }
 }
 
@@ -460,10 +483,16 @@ window.announce = announce;
    #11 — PROGRESS INDICATOR (driven by flashcard/SRS results)
    Backed by progress-store.js (local-first, cloud-synced when signed in)
    ============================================== */
-function renderProgressBadge(unitId, total) {
+function renderProgressBadge(unitId, total, cardIds) {
     const badge = document.getElementById(`progress-badge-${unitId}`);
     if (!badge) return;
-    const count = Math.min(getKnownSet(unitId).size, total);
+    if (Array.isArray(cardIds)) badge._cardIds = cardIds;
+    const ids = badge._cardIds;
+    const knownSet = getKnownSet(unitId);
+    const rawCount = Array.isArray(ids)
+        ? ids.filter(id => knownSet.has(id)).length
+        : knownSet.size;
+    const count = Math.min(rawCount, total);
     const pct = total > 0 ? (count / total) * 100 : 0;
     const complete = total > 0 && count >= total;
     badge.innerHTML = `
@@ -484,6 +513,7 @@ window.renderProgressBadge = renderProgressBadge;
    Keyboard: Space/Enter/F = flip · ←/→ = navigate ·
              1 = still learning · 2 = known · Esc = close
    ============================================== */
+let _flashcardBaseData = [];
 let _flashcardData = [];
 let _flashcardIndex = 0;
 let _flashcardRevealed = false;
@@ -521,6 +551,7 @@ function trapTab(e, overlay) {
 
 function initFlashcard(vocabs, unitId) {
     if (!vocabs || !vocabs.length) return;
+    _flashcardBaseData = [...vocabs];
     _flashcardData = [...vocabs].sort(() => Math.random() - 0.5);
     // unitId===undefined  -> infer from words (normal unit page)
     // unitId===null        -> MIXED units (review page); grade per-card below
@@ -586,8 +617,15 @@ function bindFlashcardEvents(btn, overlay) {
         if (!fcOpen()) return;
         trapTab(e, overlay);
         switch (e.key) {
-            case ' ': case 'Enter': case 'f': case 'F':
+            case ' ': case 'Enter': {
+                const tag = document.activeElement?.tagName;
+                if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') break;
                 e.preventDefault(); flipFlashcard(); break;
+            }
+            case 'f': case 'F':
+                e.preventDefault(); flipFlashcard(); break;
+            case 'a': case 'A': case 'r': case 'R':
+                e.preventDefault(); playCurrentFlashcardAudio(); break;
             case 'ArrowRight': e.preventDefault(); handleFcAction('next'); break;
             case 'ArrowLeft': e.preventDefault(); handleFcAction('prev'); break;
             case '1': handleFcAction('unknown'); break;
@@ -661,13 +699,29 @@ function closeFlashcards() {
         _flashcardUnitId = _fcRestore.unitId;
         _fcKnown = _fcRestore.known;
         _fcRestore = null;
+    } else if (_flashcardBaseData.length) {
+        _flashcardData = [..._flashcardBaseData];
     }
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     pauseAllAudio();
     persistKnown();
+    window.dispatchEvent(new CustomEvent('tn:flashcard-closed'));
     if (_lastFocused instanceof HTMLElement) _lastFocused.focus();
+}
+
+function isFcAutoplay() {
+    return localStorage.getItem('tn-fc-autoplay') === 'true';
+}
+
+function playCurrentFlashcardAudio() {
+    const area = document.getElementById('flashcard-card-area');
+    if (!area) return;
+    const playBtn = area.querySelector('.audio-play-btn');
+    if (playBtn) { playBtn.click(); return; }
+    const ttsBtn = area.querySelector('.audio-tts-btn');
+    if (ttsBtn) ttsBtn.click();
 }
 
 /** Stop every playing audio instance (used when leaving a flashcard). */
@@ -679,7 +733,8 @@ function pauseAllAudio() {
 
 function persistKnown() {
     if (_flashcardUnitId) {
-        renderProgressBadge(_flashcardUnitId, document.querySelectorAll('.vocab-item').length || _flashcardData.length);
+        const deck = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+        renderProgressBadge(_flashcardUnitId, deck.length, deck.map(v => v.id));
         // refresh the review-count badge in the sidebar too
         updateReviewBadge();
     }
@@ -723,11 +778,29 @@ case 'known': {
             advanceOrFinish();
             break;
         }
-        case 'restart-all': pauseAllAudio(); restartFlashcards(_flashcardData); break;
+        case 'restart-all': {
+            pauseAllAudio();
+            const full = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+            restartFlashcards(full);
+            break;
+        }
         case 'restart-unknown': {
             pauseAllAudio();
-            const rest = _flashcardData.filter(v => !_fcKnown.has(v.id));
-            restartFlashcards(rest.length ? rest : _flashcardData);
+            const source = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+            const rest = source.filter(v => !_fcKnown.has(v.id));
+            restartFlashcards(rest.length ? rest : source);
+            break;
+        }
+        case 'toggle-autoplay': {
+            const next = !isFcAutoplay();
+            localStorage.setItem('tn-fc-autoplay', String(next));
+            const btn = document.querySelector('[data-fc-action="toggle-autoplay"]');
+            if (btn) {
+                btn.setAttribute('aria-pressed', String(next));
+                btn.classList.toggle('fc-active', next);
+                btn.title = next ? 'Auto-play audio: ON (A to replay)' : 'Auto-play audio: OFF (A to replay)';
+            }
+            if (next) playCurrentFlashcardAudio();
             break;
         }
     }
@@ -751,7 +824,7 @@ function finishSession() {
     const fill = document.getElementById('fc-progress-fill');
     if (counter) counter.textContent = 'Done!';
     if (fill) fill.style.width = '100%';
-    const knownCount = _fcKnown.size;
+    const knownCount = _flashcardData.filter(v => _fcKnown.has(v.id)).length;
     const total = _flashcardData.length;
     announce(`Flashcard session complete: ${knownCount} of ${total} words marked as known.`);
     if (cardArea) {
@@ -793,12 +866,23 @@ function renderFlashcard() {
 
     const cleanWord = (v.word || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
     const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const rawExample = v.example ? escapeHtml(v.example) : '';
-    const exHighlight = rawExample
-        ? rawExample.replace(new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi'), '<span class="highlight-word">$1</span>')
-        : '';
+    let exHighlight = '';
+    if (v.example && cleanWord) {
+        const re = new RegExp(`\\b(${escaped}(?:ed|ing|s|d|er|est|ly)?)\\b`, 'gi');
+        const rawText = String(v.example);
+        let lastIdx = 0;
+        for (const m of rawText.matchAll(re)) {
+            exHighlight += escapeHtml(rawText.slice(lastIdx, m.index));
+            exHighlight += `<span class="highlight-word">${escapeHtml(m[0])}</span>`;
+            lastIdx = m.index + m[0].length;
+        }
+        exHighlight += escapeHtml(rawText.slice(lastIdx));
+    } else if (v.example) {
+        exHighlight = escapeHtml(v.example);
+    }
 
     const isKnown = _fcKnown.has(v.id);
+    const autoOn = isFcAutoplay();
 
     if (actionsBar) actionsBar.innerHTML = `
         <button class="fc-btn fc-btn-unknown ${!isKnown ? 'fc-active' : ''}" type="button" data-fc-action="unknown" title="Still learning (1)">&#10007; Learning</button>
@@ -806,13 +890,14 @@ function renderFlashcard() {
         <button class="fc-btn fc-btn-flip" type="button" data-fc-action="flip" title="Flip (Space)">Flip</button>
         <button class="fc-btn fc-btn-next" type="button" data-fc-action="next" title="Next (&rarr;)">Next &rarr;</button>
         <button class="fc-btn fc-btn-known ${isKnown ? 'fc-active' : ''}" type="button" data-fc-action="known" title="Known (2)">&#10003; Known</button>
+        <button class="fc-btn fc-btn-secondary ${autoOn ? 'fc-active' : ''}" type="button" data-fc-action="toggle-autoplay" aria-pressed="${autoOn}" title="${autoOn ? 'Auto-play audio: ON (A to replay)' : 'Auto-play audio: OFF (A to replay)'}">&#128266; Auto</button>
     `;
 
     if (cardArea) {
-        // Same Longman audio as the vocabulary list; TTS only as fallback
-        // when the word has no stored audio URL.
+        // Same Longman audio as the vocabulary list; TTS automatically used as fallback
+        // when the word has no stored audio URL or if the audio fails to load.
         const audioHtml = v.audio
-            ? `<div class="flashcard-audio">${buildCustomAudioPlayer(v.audio)}</div>`
+            ? `<div class="flashcard-audio">${buildCustomAudioPlayer(v.audio, cleanWord)}</div>`
             : ttsButton(cleanWord);
         // Both faces are rendered ONCE; flipping only toggles a CSS class,
         // so audio keeps playing and the 3D rotation stays smooth.
@@ -822,7 +907,7 @@ function renderFlashcard() {
                     <div class="flashcard-word">${escapeHtml(v.word || '')}</div>
                     <div class="flashcard-pron">${escapeHtml(v.pron || '')}</div>
                     ${audioHtml}
-                    <div class="flashcard-hint">Tap card or press Space to reveal meaning</div>
+                    <div class="flashcard-hint">Tap card or press Space to flip &middot; A to replay audio</div>
                 </div>
                 <div class="flashcard-back fc-face fc-face--back">
                     <div class="flashcard-def">${escapeHtml(v.def || '')}</div>
@@ -831,6 +916,9 @@ function renderFlashcard() {
                 </div>
             </div>
         `;
+        if (autoOn && !_flashcardRevealed) {
+            setTimeout(() => { if (fcOpen() && !_fcSessionDone) playCurrentFlashcardAudio(); }, 120);
+        }
     }
 }
 
@@ -891,11 +979,17 @@ function ensureQuizOverlay() {
         if (!openNow) return;
         trapTab(e, overlay);
         if (e.key === 'Escape') closeQuiz();
-        if (_quizMode === 'choice' && /^[1-4]$/.test(e.key)) {
+        if ((_quizMode === 'choice' || _quizMode === 'listening') && /^[1-4]$/.test(e.key)) {
             document.querySelector(`.quiz-option[data-index="${+e.key - 1}"]`)?.click();
         }
-        if (_quizMode === 'typing' && e.key === 'Enter') {
-            document.getElementById('typing-check-btn')?.click();
+        if (e.key === 'Enter') {
+            if (_quizAnswered) {
+                const nextBtn = document.getElementById('quiz-next-btn');
+                if (nextBtn && !nextBtn.disabled) { e.preventDefault(); nextBtn.click(); }
+            } else if (_quizMode === 'typing') {
+                e.preventDefault();
+                document.getElementById('typing-check-btn')?.click();
+            }
         }
     });
 }
@@ -1103,9 +1197,10 @@ function restoreAnsweredState(q, area) {
         if (b.dataset.correct === '1') b.classList.add('correct');
         if (+b.dataset.index === q.chosen && b.dataset.correct !== '1') b.classList.add('wrong');
     });
+    const answerText = _quizMode === 'choice' ? (q.def || '') : stripPos(q.word);
     if (fb) fb.innerHTML = q.correct
             ? `<span class="qfb qfb-ok">${iconSvg('check')} Correct!</span>`
-            : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(stripPos(q.word))}</span>`;
+            : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(answerText)}</span>`;
 }
 
 /* ---------- mode: multiple choice ---------- */
@@ -1142,9 +1237,10 @@ function settleChoice(area, correct, chosenBtn, q) {
     });
     if (!correct) chosenBtn.classList.add('wrong');
     const fb = document.getElementById('quiz-feedback');
+    const answerText = _quizMode === 'choice' ? (q.def || '') : stripPos(q.word);
     if (fb) fb.innerHTML = correct
         ? `<span class="qfb qfb-ok">${iconSvg('check')} Correct!</span>`
-        : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(stripPos(q.word))}</span>`;
+        : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(answerText)}</span>`;
     quizGrade(q, correct);
     updateQuizNextBtn();
 }
@@ -1276,15 +1372,15 @@ function renderQuizSummary() {
         if (open || reviewList.dataset.built) return;
         reviewList.dataset.built = '1';
         reviewList.innerHTML = _quizData.map((q, i) => {
-            let prompt, mine, right;
+            let promptHtml, mine, right;
             if (_quizMode === 'typing') {
-                prompt = q.def; mine = q.typed || '—'; right = stripPos(q.word);
+                promptHtml = escapeHtml(q.def || ''); mine = q.typed || '—'; right = stripPos(q.word);
             } else if (_quizMode === 'listening') {
-                prompt = `&#9835; ${stripPos(q.word)}`;
+                promptHtml = `&#9835; ${escapeHtml(stripPos(q.word))}`;
                 mine = q.chosen != null ? stripPos(q.options[q.chosen]) : '—';
                 right = stripPos(q.word);
             } else {
-                prompt = stripPos(q.word);
+                promptHtml = escapeHtml(stripPos(q.word));
                 mine = q.chosen != null ? q.options[q.chosen] : '—';
                 right = q.def;
             }
@@ -1292,7 +1388,7 @@ function renderQuizSummary() {
                 <div class="qr-row ${q.correct ? 'qr-ok' : 'qr-bad'}">
                     <span class="qr-num">${i + 1}</span>
                     <div class="qr-body">
-                        <div class="qr-prompt">${_quizMode === 'choice' ? escapeHtml(prompt) : prompt}</div>
+                        <div class="qr-prompt">${promptHtml}</div>
                         <div class="qr-mine">${q.correct ? '&#10003;' : '&#10007;'} Your answer: ${escapeHtml(mine)}</div>
                         ${q.correct ? '' : `<div class="qr-right">Correct: ${escapeHtml(right)}</div>`}
                     </div>
@@ -1474,11 +1570,11 @@ function initDictPopup() {
         return null;
     };
 
-    const ZONE_SEL = '.vocab-example, .phrasal-example, .wf-example-line, .vocab-def, .phrasal-def';
+    const ZONE_SEL = '.vocab-example, .phrasal-example, .wf-example-line, .vocab-def, .phrasal-def, .wf-def-line, .lesson-content';
     const cleanWord = (t) => String(t || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
 
     document.addEventListener('dblclick', (e) => {
-        const zone = e.target.closest('.vocab-example, .phrasal-example, .wf-example-line');
+        const zone = e.target.closest(ZONE_SEL);
         if (!zone) return;
         const sel = window.getSelection();
         const wordRaw = cleanWord(String(sel || ''));
@@ -1526,8 +1622,9 @@ function initDictPopup() {
         pop = document.createElement('div');
         pop.className = 'dict-pop';
         const slug = encodeURIComponent(wordRaw.toLowerCase());
-        const audioBtn = hit
-            ? `<button type="button" class="audio-tts-btn" data-say="${escapeHtml(hit.word)}" title="Read aloud">${iconSvg('volume')}</button>`
+        const sayText = hit?.word || wordRaw;
+        const audioBtn = ('speechSynthesis' in window)
+            ? `<button type="button" class="audio-tts-btn" data-say="${escapeHtml(sayText)}" title="Read aloud" aria-label="Read aloud">${iconSvg('volume')}</button>`
             : '';
         pop.innerHTML = `
             <div class="dp-word">${escapeHtml(wordRaw)} ${audioBtn}</div>
@@ -1539,19 +1636,32 @@ function initDictPopup() {
                 <a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener">Cambridge &#8599;</a>
             </div>`;
 
+        // Fallback lookup in cached site-wide search index (0 Firestore reads)
+        if (!hit) {
+            const curPop = pop;
+            getCachedSearchIndex().then((idxItems) => {
+                if (!idxItems || pop !== curPop) return;
+                const forms = baseForms(wordRaw.toLowerCase());
+                const found = idxItems.find(it => it.d && forms.has((it.label || '').replace(/\s*\([^)]*\)\s*$/g, '').trim().toLowerCase()));
+                if (!found) return;
+                const defEl = curPop.querySelector('.dp-def');
+                if (defEl) {
+                    defEl.classList.remove('dp-muted');
+                    defEl.innerHTML = `${escapeHtml(found.d)}${found.url ? ` <a href="${escapeHtml(found.url)}" style="font-size:0.85em;white-space:nowrap;">(${escapeHtml(found.sub || found.t)})</a>` : ''}`;
+                }
+            }).catch(() => {});
+        }
+
         document.body.appendChild(pop);
         const pw = pop.offsetWidth, ph = pop.offsetHeight;
         let left = rect.left + window.scrollX + rect.width / 2 - pw / 2;
         let top = rect.top + window.scrollY - ph - 8;
         if (top < window.scrollY + 8) top = (rect.bottom || rect.top) + window.scrollY + 8;
         const vw = document.documentElement.clientWidth;
-        if (vw < 480) left = Math.max(8, (vw - pw) / 2); else left = Math.max(window.scrollX + 8, left);
+        if (vw < 480) left = Math.max(8, (vw - pw) / 2);
+        else left = Math.min(window.scrollX + vw - pw - 8, Math.max(window.scrollX + 8, left));
         pop.style.left = left + 'px';
         pop.style.top = top + 'px';
-
-        pop.querySelector('.audio-tts-btn')?.addEventListener('click', function () {
-            window.speakText(this);
-        });
 
         setTimeout(() => {
             const off = (ev) => {

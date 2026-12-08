@@ -9,7 +9,8 @@ import {
 } from './progress-store.js';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
-import { escapeHtml, iconSvg } from './utils.js';
+import { cachedLoad } from './idb-cache.js';
+import { escapeHtml, iconSvg, normalizeSearch } from './utils.js';
 
 /* src tag -> the unit_* page that hosts the row (for jump-back links) */
 const SRC_PAGE = {
@@ -27,12 +28,20 @@ const SRC_LABEL = {
     lexical: 'Word expansion' // legacy tag
 };
 
+let _unitTitlesCache = null;
+let _bmFilterQuery = '';
+
 async function fetchUnitTitles() {
+    if (_unitTitlesCache) return _unitTitlesCache;
     try {
-        const snap = await getDocs(collection(db, 'units'));
-        const titles = {};
-        snap.docs.forEach(d => { titles[d.id] = d.data().title; });
-        return titles;
+        const { data } = await cachedLoad('units:titles', async () => {
+            const snap = await getDocs(collection(db, 'units'));
+            const titles = {};
+            snap.docs.forEach(d => { titles[d.id] = d.data().title; });
+            return titles;
+        });
+        _unitTitlesCache = data || {};
+        return _unitTitlesCache;
     } catch {
         return {}; // unit titles are cosmetic — fall back to raw ids
     }
@@ -43,7 +52,7 @@ function cardFromBookmark(id, b) {
     return {
         id: b.sid || id,
         word: b.word || '', def: b.def || '', example: b.example || '',
-        pron: b.pron || '', audio: '', unitId: b.unitId || null,
+        pron: b.pron || '', audio: b.audio || '', unitId: b.unitId || null,
         src: b.src || undefined
     };
 }
@@ -126,30 +135,40 @@ function renderToolbar(marks) {
             <span class="bm-tools-spacer"></span>
             <button type="button" class="rv-secondary" id="bm-export-txt">${iconSvg('download')} Export .txt</button>
             <button type="button" class="rv-secondary" id="bm-export-json">${iconSvg('download')} Export .json</button>
+        </div>
+        <div class="vocab-search-container" style="margin-top:0.85rem;">
+            <input type="search" id="bm-filter-input" class="vocab-search-input"
+                placeholder="Filter bookmarked words or definitions..."
+                aria-label="Filter bookmarked words" value="${escapeHtml(_bmFilterQuery)}">
         </div>`;
     bar.querySelector('#bm-fc-btn')?.addEventListener('click', () => startFlashcards(cards));
     bar.querySelector('#bm-qz-btn')?.addEventListener('click', () => startQuiz(cards));
     bar.querySelector('#bm-export-txt')?.addEventListener('click', () => exportTxt(marks));
     bar.querySelector('#bm-export-json')?.addEventListener('click', () => exportJson(marks));
+    bar.querySelector('#bm-filter-input')?.addEventListener('input', (e) => {
+        _bmFilterQuery = e.target.value;
+        renderListOnly();
+    });
 }
 
-async function render() {
+async function renderListOnly() {
     const list = document.getElementById('bm-list');
     if (!list) return;
+    const allMarks = Object.entries(allBookmarks());
+    if (!allMarks.length) {
+        render();
+        return;
+    }
+    const q = normalizeSearch(_bmFilterQuery);
+    const marks = q
+        ? allMarks.filter(([, b]) =>
+            normalizeSearch(b?.word || '').includes(q) ||
+            normalizeSearch(b?.def || '').includes(q) ||
+            normalizeSearch(b?.example || '').includes(q))
+        : allMarks;
 
-    const marks = Object.entries(allBookmarks());
-    renderToolbar(marks);
     if (!marks.length) {
-        list.innerHTML = `
-            <div class="rv-empty">
-                <span class="rv-empty-icon">${iconSvg('bookmark')}</span>
-                <p class="es-title">No bookmarks yet</p>
-                <p>No bookmarked words yet. Open any unit and press the
-                &#9734; button next to a word to keep it here.
-                Stars work on all six unit tabs &mdash; vocabulary, phrasal verbs,
-                prepositional phrases, word forms, patterns and word expansions.</p>
-                <a href="book.html" class="btn-retry">Browse vocabulary</a>
-            </div>`;
+        list.innerHTML = `<p class="empty-state">No bookmarked words match &ldquo;${escapeHtml(_bmFilterQuery.trim())}&rdquo;.</p>`;
         return;
     }
 
@@ -177,6 +196,9 @@ async function render() {
                 const page = SRC_PAGE[b.src] || 'unit_detail.html';
                 const jump = uid === '_other' ? '' :
                     `<a class="bm-jump" href="${page}?id=${encodeURIComponent(uid)}" title="Open in unit">&#8599;</a>`;
+                const audioHtml = window.buildCustomAudioPlayer
+                    ? window.buildCustomAudioPlayer(b.audio || '', b.word || '')
+                    : '';
                 return `
             <div class="vocab-item bm-item reveal">
                 <button type="button" class="bookmark-btn active" data-id="${escapeHtml(b.id)}"
@@ -189,6 +211,7 @@ async function render() {
                     </div>
                     <div class="vocab-audio-group">
                         <span class="vocab-pronunciation">${escapeHtml(b.pron || '')}</span>
+                        ${audioHtml}
                     </div>
                 </div>
                 <div class="vocab-right">
@@ -215,6 +238,29 @@ async function render() {
     });
 
     requestAnimationFrame(() => window.initRevealAnimations?.());
+}
+
+async function render() {
+    const list = document.getElementById('bm-list');
+    if (!list) return;
+
+    const marks = Object.entries(allBookmarks());
+    renderToolbar(marks);
+    if (!marks.length) {
+        list.innerHTML = `
+            <div class="rv-empty">
+                <span class="rv-empty-icon">${iconSvg('bookmark')}</span>
+                <p class="es-title">No bookmarks yet</p>
+                <p>No bookmarked words yet. Open any unit and press the
+                &#9734; button next to a word to keep it here.
+                Stars work on all six unit tabs &mdash; vocabulary, phrasal verbs,
+                prepositional phrases, word forms, patterns and word expansions.</p>
+                <a href="book.html" class="btn-retry">Browse vocabulary</a>
+            </div>`;
+        return;
+    }
+
+    await renderListOnly();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

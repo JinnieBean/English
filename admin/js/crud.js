@@ -1509,8 +1509,16 @@ const viewBtn = (coll, item) => {
 
 /* ---------- bulk selection bar ---------- */
 let _bulkBar = null;
+function activeTabPane() {
+    return [...document.querySelectorAll('.tab-pane')].find(p => p.style.display !== 'none') || document;
+}
+
+function clearAllChecks(scope = document) {
+    scope.querySelectorAll('.bulk-check:checked, [id^="check-all-"]:checked').forEach(c => { c.checked = false; });
+}
+
 function refreshBulkBar() {
-    const checked = [...document.querySelectorAll('.bulk-check:checked')];
+    const checked = [...activeTabPane().querySelectorAll('.bulk-check:checked')];
     if (!_bulkBar) return;
     _bulkBar.hidden = checked.length === 0;
     const countEl = _bulkBar.querySelector('.bulk-count');
@@ -1523,9 +1531,10 @@ function refreshBulkBar() {
 }
 
 function getSelection() {
-    const checked = [...document.querySelectorAll('.bulk-check:checked')];
+    const checked = [...activeTabPane().querySelectorAll('.bulk-check:checked')];
     const tab = checked[0]?.dataset.tab;
-    return { tab, coll: BULK_COLL[tab], ids: checked.map(c => c.dataset.id).filter(Boolean) };
+    const sameTab = tab ? checked.filter(c => c.dataset.tab === tab) : [];
+    return { tab, coll: BULK_COLL[tab], ids: sameTab.map(c => c.dataset.id).filter(Boolean) };
 }
 
 const docCollFor = (tab, coll, id) =>
@@ -1541,12 +1550,17 @@ async function bulkDelete() {
     });
     if (!ok) return;
     try {
-        const batch = writeBatch(db);
-        ids.forEach(id => batch.delete(doc(db, docCollFor(tab, coll, id), id)));
-        await batch.commit();
+        const CHUNK = 300;
+        for (let i = 0; i < ids.length; i += CHUNK) {
+            const batch = writeBatch(db);
+            ids.slice(i, i + CHUNK).forEach(id => batch.delete(doc(db, docCollFor(tab, coll, id), id)));
+            await batch.commit();
+        }
         await logAudit('bulk-delete', coll, ids.join(','), `${ids.length} items`);
         window.showToast(`Deleted ${ids.length} item(s).`, 'success');
+        clearAllChecks(activeTabPane());
         await hooks.reload(coll);
+        refreshBulkBar();
     } catch (err) { console.error(err); window.showToast(friendlyError(err), 'error'); }
 }
 
@@ -1554,12 +1568,17 @@ async function bulkSetStatus(status) {
     const { tab, coll, ids } = getSelection();
     if (!coll || !ids.length) return;
     try {
-        const batch = writeBatch(db);
-        ids.forEach(id => batch.update(doc(db, docCollFor(tab, coll, id), id), { status, updatedAt: serverTimestamp() }));
-        await batch.commit();
+        const CHUNK = 300;
+        for (let i = 0; i < ids.length; i += CHUNK) {
+            const batch = writeBatch(db);
+            ids.slice(i, i + CHUNK).forEach(id => batch.update(doc(db, docCollFor(tab, coll, id), id), { status, updatedAt: serverTimestamp() }));
+            await batch.commit();
+        }
         await logAudit(`set-${status}`, coll, ids.join(','), `${ids.length} items`);
         window.showToast(`${ids.length} item(s) marked ${status}.`, 'success');
+        clearAllChecks(activeTabPane());
         await hooks.reload(coll);
+        refreshBulkBar();
     } catch (err) { console.error(err); window.showToast(friendlyError(err), 'error'); }
 }
 
@@ -1597,17 +1616,23 @@ function ensureBulkBar() {
         _bulkBar.appendChild(clear);
     };
     addBtns();
-    _bulkBar.addEventListener('click', (e) => {
+    _bulkBar.addEventListener('click', async (e) => {
         const act = e.target.closest('[data-bulk-action]')?.dataset.bulkAction;
         if (!act) return;
-        if (act === 'clear') { document.querySelectorAll('.bulk-check:checked').forEach(c => c.checked = false); }
-        else if (act === 'delete') bulkDelete();
-        else if (act === 'draft') bulkSetStatus('draft');
-        else if (act === 'publish') bulkSetStatus('published');
-        refreshBulkBar();
+        if (act === 'clear') { clearAllChecks(activeTabPane()); refreshBulkBar(); }
+        else if (act === 'delete') await bulkDelete();
+        else if (act === 'draft') await bulkSetStatus('draft');
+        else if (act === 'publish') await bulkSetStatus('published');
     });
 }
 ensureBulkBar();
+
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.nav-item')) {
+        clearAllChecks();
+        refreshBulkBar();
+    }
+});
 
 document.addEventListener('change', (e) => {
     if (e.target.classList?.contains('bulk-check')) refreshBulkBar();
@@ -1648,7 +1673,9 @@ document.addEventListener('dblclick', async (e) => {
     }
 
     const orig = td.innerHTML;
-    const cur = td.textContent.trim();
+    const clone = td.cloneNode(true);
+    clone.querySelectorAll('.badge, small, button, a').forEach(n => n.remove());
+    const cur = clone.textContent.trim();
     td.innerHTML = `<input type="text" class="input-field" style="padding:.25rem .5rem;"
         value="${cur.replace(/"/g, '&quot;')}">`;
     const input = td.querySelector('input');
@@ -1663,7 +1690,8 @@ document.addEventListener('dblclick', async (e) => {
         if (!v) { cancel(); return; }
         settled = true;
         try {
-            await updateDoc(doc(db, coll, id), field === 'order' ? { order: v } : { [field]: v });
+            const payload = field === 'order' ? { order: v, updatedAt: serverTimestamp() } : { [field]: v, updatedAt: serverTimestamp() };
+            await updateDoc(doc(db, coll, id), payload);
             await logAudit('inline-edit', coll, id, `${field}=${v}`);
             await hooks.reload(coll);
             window.showToast('Updated.', 'success');

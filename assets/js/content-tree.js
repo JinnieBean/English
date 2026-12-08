@@ -15,7 +15,7 @@ import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/fireba
 import { db } from './firebase-config.js';
 import { escapeHtml, iconSvg } from './utils.js';
 import {
-    lessonLearned, setLessonLearned, recordActivity
+    lessonLearned, setLessonLearned, recordActivity, onStoreAuthChanged
 } from './progress-store.js';
 import { lessonCards } from './card-loader.js';
 import { cachedLoad } from './idb-cache.js';
@@ -111,10 +111,19 @@ export async function initContentTree(cfg) {
                 }).join('');
 
                 // B5 — put a check mark next to lessons already marked as learned
-                overviewContainer.querySelectorAll('[data-lp-key]').forEach(a => {
-                    if (!lessonLearned(a.dataset.lpKey)) return;
-                    a.insertAdjacentHTML('beforeend', '<span class="lp-done" title="Learned">&#10003;</span>');
-                });
+                const syncOverviewLearned = () => {
+                    overviewContainer.querySelectorAll('[data-lp-key]').forEach(a => {
+                        const existing = a.querySelector('.lp-done');
+                        const done = lessonLearned(a.dataset.lpKey);
+                        if (done && !existing) {
+                            a.insertAdjacentHTML('beforeend', '<span class="lp-done" title="Learned">&#10003;</span>');
+                        } else if (!done && existing) {
+                            existing.remove();
+                        }
+                    });
+                };
+                syncOverviewLearned();
+                onStoreAuthChanged(syncOverviewLearned);
 
                 requestAnimationFrame(() => window.initRevealAnimations?.());
             } catch (e) {
@@ -133,7 +142,7 @@ export async function initContentTree(cfg) {
 
         const loadLesson = async () => {
             if (!lessonId) {
-                lessonContainer.innerHTML = '<p class="error-state"><p>Lesson ID missing from the URL.</p></p>';
+                lessonContainer.innerHTML = '<div class="error-state"><p>Lesson ID missing from the URL.</p></div>';
                 return;
             }
 
@@ -210,14 +219,21 @@ export async function initContentTree(cfg) {
                     </div>
                 `;
 
-                document.getElementById('lesson-learned-btn')?.addEventListener('click', function () {
+                const learnedBtn = document.getElementById('lesson-learned-btn');
+                const syncLearnedBtn = () => {
+                    if (!learnedBtn) return;
+                    const isDone = lessonLearned(lpKey);
+                    learnedBtn.classList.toggle('learned', isDone);
+                    learnedBtn.setAttribute('aria-pressed', String(isDone));
+                    learnedBtn.innerHTML = isDone ? '&#10003; Learned' : '&#9711; Mark as learned';
+                };
+                learnedBtn?.addEventListener('click', () => {
                     const nowLearned = !lessonLearned(lpKey);
                     setLessonLearned(lpKey, nowLearned);
                     if (nowLearned) recordActivity(1);
-                    this.classList.toggle('learned', nowLearned);
-                    this.setAttribute('aria-pressed', String(nowLearned));
-                    this.innerHTML = nowLearned ? '&#10003; Learned' : '&#9711; Mark as learned';
+                    syncLearnedBtn();
                 });
+                onStoreAuthChanged(syncLearnedBtn);
 
                 // B-flashcards — derive Q/A cards from the lesson headings and
                 // offer a flashcard/quiz session (SRS-graded, reviewable).
@@ -408,6 +424,36 @@ function enhanceLessonPage() {
     onScroll();
 
     /* Font size controls (persisted) */
+    const FONT_SIZES = { sm: '0.95rem', md: '1.05rem', lg: '1.22rem' };
+    const applyLessonFont = (sizeKey) => {
+        const key = FONT_SIZES[sizeKey] ? sizeKey : 'md';
+        content.style.fontSize = FONT_SIZES[key];
+        localStorage.setItem('tn-lesson-font', key);
+        document.querySelectorAll('.lesson-font-btn').forEach(b => {
+            const active = b.dataset.size === key;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+        });
+    };
+    const headerEl = content.parentElement?.querySelector('.lesson-header');
+    if (headerEl && !headerEl.querySelector('.lesson-font-controls')) {
+        const savedFont = localStorage.getItem('tn-lesson-font') || 'md';
+        const fc = document.createElement('div');
+        fc.className = 'lesson-font-controls';
+        fc.setAttribute('role', 'group');
+        fc.setAttribute('aria-label', 'Reading font size');
+        fc.innerHTML = `
+            <button type="button" class="lesson-font-btn" data-size="sm" title="Smaller text">A&minus;</button>
+            <button type="button" class="lesson-font-btn" data-size="md" title="Default text">A</button>
+            <button type="button" class="lesson-font-btn" data-size="lg" title="Larger text">A+</button>`;
+        fc.addEventListener('click', (ev) => {
+            const b = ev.target.closest('.lesson-font-btn');
+            if (b) applyLessonFont(b.dataset.size);
+        });
+        headerEl.appendChild(fc);
+        applyLessonFont(savedFont);
+    }
+
     /* Table of contents from h2/h3 */
     const headings = [...content.querySelectorAll('h2, h3')];
     const existingToc = document.getElementById('lesson-toc');

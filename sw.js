@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v19';
+const CACHE = 'tn-cache-v20';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -55,7 +55,9 @@ const PRECACHE = [
     'assets/js/idb-cache.js',
     'assets/js/search-index.js',
     'assets/js/search.js',
-    'assets/images/logo.png'
+    'assets/images/logo.png',
+    'assets/images/icon-192.png',
+    'assets/images/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -93,10 +95,12 @@ self.addEventListener('fetch', (event) => {
             return;
         }
         event.respondWith((async () => {
+            const cache = await caches.open(CACHE);
             try {
-                return await fetch(req);
+                const fresh = await fetch(req);
+                if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
+                return fresh;
             } catch {
-                const cache = await caches.open(CACHE);
                 const cached = await cache.match(req.url, { ignoreSearch: true });
                 if (cached) return cached;
                 const offline = await cache.match(OFFLINE_URL);

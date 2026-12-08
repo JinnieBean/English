@@ -308,21 +308,21 @@ export function publicUrlFor(coll, item) {
     const u = item.unitId ? encodeURIComponent(item.unitId) : null;
     const id = encodeURIComponent(item.id || '');
     switch (coll) {
-        case 'books': return 'book.html';
-        case 'units': return item.bookId ? `units.html?bookId=${encodeURIComponent(item.bookId)}` : null;
-        case 'vocabularies': return u && `unit_detail.html?id=${u}`;
-        case 'phrasal_verbs': return u && `unit_phrasal.html?id=${u}`;
-        case 'prep_phrases': return u && `unit_prep.html?id=${u}`;
-        case 'word_formations': return u && `unit_wordform.html?id=${u}`;
-        case 'word_patterns': return u && `unit_pattern.html?id=${u}`;
-        case 'word_expansions': return u && `unit_wordexp.html?id=${u}`;
-        case 'lexical_expansions': return u && `unit_wordexp.html?id=${u}`; // legacy name
-        case 'grammar_categories': return 'grammar.html';
-        case 'grammar_lessons': return `grammar_lesson.html?id=${id}&type=lesson`;
-        case 'grammar_units': return `grammar_lesson.html?id=${id}&type=unit`;
-        case 'pronunciation_categories': return 'pronunciation.html';
-        case 'pronunciation_lessons': return `pronunciation_lesson.html?id=${id}&type=lesson`;
-        case 'pronunciation_units': return `pronunciation_lesson.html?id=${id}&type=unit`;
+        case 'books': return '../book.html';
+        case 'units': return item.bookId ? `../units.html?bookId=${encodeURIComponent(item.bookId)}` : null;
+        case 'vocabularies': return u && `../unit_detail.html?id=${u}`;
+        case 'phrasal_verbs': return u && `../unit_phrasal.html?id=${u}`;
+        case 'prep_phrases': return u && `../unit_prep.html?id=${u}`;
+        case 'word_formations': return u && `../unit_wordform.html?id=${u}`;
+        case 'word_patterns': return u && `../unit_pattern.html?id=${u}`;
+        case 'word_expansions': return u && `../unit_wordexp.html?id=${u}`;
+        case 'lexical_expansions': return u && `../unit_wordexp.html?id=${u}`; // legacy name
+        case 'grammar_categories': return '../grammar.html';
+        case 'grammar_lessons': return `../grammar_lesson.html?id=${id}&type=lesson`;
+        case 'grammar_units': return `../grammar_lesson.html?id=${id}&type=unit`;
+        case 'pronunciation_categories': return '../pronunciation.html';
+        case 'pronunciation_lessons': return `../pronunciation_lesson.html?id=${id}&type=lesson`;
+        case 'pronunciation_units': return `../pronunciation_lesson.html?id=${id}&type=unit`;
         default: return null;
     }
 }
