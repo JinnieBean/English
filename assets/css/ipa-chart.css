@@ -488,8 +488,247 @@ body.ipa-chart-dim .ipa-tile:not(.hovered) .ipa-play-corner {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ipa-tile, .ipa-word-menu, .ipa-toast {
+    .ipa-tile, .ipa-word-menu, .ipa-toast, .ipa-modal-overlay, .ipa-modal {
         transition-duration: .01ms !important;
         animation-duration: .01ms !important;
+    }
+}
+
+/* ---------- Phoneme Articulation Popup Modal ---------- */
+.ipa-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    animation: ipaFadeIn .14s ease-out;
+}
+
+.ipa-modal {
+    width: min(820px, 95vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border: 1.5px solid var(--line-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 1.5rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    animation: ipaModalIn .16s ease-out;
+}
+
+.ipa-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ipa-modal-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.ipa-modal-symbol {
+    font-family: "Times New Roman", "Noto Serif", Georgia, serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent-color);
+    line-height: 1;
+}
+
+.ipa-modal-kind {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-color);
+    background: var(--accent-soft);
+    padding: 0.22rem 0.6rem;
+    border-radius: var(--radius-full);
+}
+
+.ipa-modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.ipa-modal-close:hover {
+    background: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+.ipa-modal-visual {
+    width: 100%;
+    border: 2px solid var(--line-color);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    padding: 1rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    transition: border-color .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+
+.ipa-modal-visual:hover {
+    border-color: var(--accent-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.ipa-modal-visual:active {
+    transform: scale(0.99);
+}
+
+.ipa-modal-visual.playing {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ipa-modal-imgs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: center;
+}
+
+.ipa-modal-fig {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.ipa-modal-fig img {
+    width: 100%;
+    min-height: 180px;
+    max-height: 320px;
+    object-fit: contain;
+    display: block;
+}
+
+.ipa-modal-fig figcaption {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.ipa-modal-visual-fallback {
+    padding: 2rem 1rem;
+    background: var(--accent-soft);
+}
+
+.ipa-modal-big-symbol {
+    font-family: "Times New Roman", "Noto Serif", Georgia, serif;
+    font-size: 4rem;
+    line-height: 1;
+    color: var(--accent-color);
+}
+
+.ipa-modal-replay-hint {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent-color);
+}
+
+.ipa-modal-words {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ipa-modal-words-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+}
+
+.ipa-modal-words-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ipa-modal-word-btn {
+    border: 1px solid var(--line-color);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-radius: var(--radius-full);
+    padding: 0.45rem 0.9rem;
+    font: 600 0.92rem var(--font-body);
+    cursor: pointer;
+    transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.ipa-modal-word-btn:hover,
+.ipa-modal-word-btn.playing {
+    background: var(--accent-soft);
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.ipa-modal-footer {
+    border-top: 1px solid var(--line-color);
+    padding-top: 0.75rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.ipa-modal-lesson-link {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+.ipa-modal-lesson-link:hover {
+    text-decoration: underline;
+}
+
+@keyframes ipaFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ipaModalIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 600px) {
+    .ipa-modal {
+        padding: 1.1rem;
+    }
+    .ipa-modal-imgs {
+        gap: 0.65rem;
+    }
+    .ipa-modal-fig img {
+        min-height: 120px;
+        max-height: 210px;
     }
 }

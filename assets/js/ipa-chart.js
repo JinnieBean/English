@@ -802,10 +802,83 @@ const DATA = {
 };
 
 const AUDIO_BASE = 'assets/audio/ipa/';
+const IMG_BASE = 'assets/images/ipa/';
+
+// Articulation diagrams (mouth position + side diagram) and lesson links
+// extracted from pronunciation_units and stored locally as lightweight SVGs.
+const PHONEME_MEDIA = {
+    'iː': { mouth: 'tom/020.svg', diagram: 'bubble/020.svg', unitId: 'nFOK3nuebCCBSC1hpfWd', kind: 'Long vowel' },
+    'ɪ':  { mouth: 'tom/030.svg', diagram: 'bubble/030.svg', unitId: 'MlAWtPO3L7EnSmrUEIki', kind: 'Short vowel' },
+    'ʊ':  { mouth: 'tom/120.svg', diagram: 'bubble/120.svg', unitId: '6UyURVLc8Fu4Kku5IAZK', kind: 'Short vowel' },
+    'uː': { mouth: 'tom/110.svg', diagram: 'bubble/110.svg', unitId: 'RP2icrHAHRpPQsYJSVCN', kind: 'Long vowel' },
+    'e':  { mouth: 'tom/050.svg', diagram: 'bubble/050.svg', unitId: 'hiMnXA7u0axzBw1mOe1W', kind: 'Short vowel' },
+    'ə':  { mouth: 'tom/070.svg', diagram: 'bubble/070.svg', unitId: 'p0SV4yusYCElxArmM6qY', kind: 'Schwa vowel' },
+    'ɜː': { mouth: 'tom/100.svg', diagram: 'bubble/100.svg', unitId: '1IMKfOlQO7sywlxWm5NQ', kind: 'Long vowel' },
+    'ɔː': { mouth: 'tom/140.svg', diagram: 'bubble/140.svg', unitId: 'nOukHz2Opo85K79CGveV', kind: 'Long vowel' },
+    'æ':  { mouth: 'tom/060.svg', diagram: 'bubble/060.svg', unitId: 'OuGtK0kL3CsqbBohwWLN', kind: 'Short vowel' },
+    'ʌ':  { mouth: 'tom/080.svg', diagram: 'bubble/080.svg', unitId: '4fP6P3kHWcXLulTkeaUB', kind: 'Short vowel' },
+    'ɑː': { mouth: 'tom/090.svg', diagram: 'bubble/090.svg', unitId: '4VFuyIayzxpz2ZdIxZwZ', kind: 'Long vowel' },
+    'ɒ':  { kind: 'Short vowel (UK)' },
+    'ɪə': { kind: 'Diphthong (UK)' },
+    'eə': { kind: 'Diphthong (UK)' },
+    'əʊ': { mouth: 'tom/130.svg', diagram: 'bubble/130.svg', unitId: 'E1hlDcp8EtgkbV0IbpMU', kind: 'Diphthong' },
+    'aʊ': { mouth: 'tom/090.svg', diagram: 'bubble/090.svg', unitId: 'O2C9oZ6EI3XOQwcccRo8', kind: 'Diphthong' },
+    'ʊə': { kind: 'Diphthong (UK)' },
+    'eɪ': { mouth: 'tom/040.svg', diagram: 'bubble/040.svg', unitId: 'MQSGoOrdugKavNAIpXhJ', kind: 'Diphthong' },
+    'aɪ': { mouth: 'tom/090.svg', diagram: 'bubble/090.svg', unitId: 'ePLS3B0SSr2egSBiNHt3', kind: 'Diphthong' },
+    'ɔɪ': { mouth: 'tom/140.svg', diagram: 'bubble/140.svg', unitId: '60KLx7pj6OswDti5e5Ln', kind: 'Diphthong' },
+    'p':  { mouth: 'tom/150.svg', diagram: 'bubble/150.svg', unitId: '1YzJ09CRDlLRlJxZg4B6', kind: 'Voiceless consonant' },
+    'f':  { mouth: 'tom/200.svg', diagram: 'bubble/180.svg', unitId: 'ejsWqoedt1gSM5Flo5rZ', kind: 'Voiceless consonant' },
+    't':  { mouth: 'tom/170.svg', diagram: 'bubble/160.svg', unitId: 'GOUmhbvW382rzsvto2my', kind: 'Voiceless consonant' },
+    'θ':  { mouth: 'tom/210.svg', diagram: 'bubble/190.svg', unitId: 'slwtmYsa5zilkt9FAtKC', kind: 'Voiceless consonant' },
+    'tʃ': { mouth: 'tom/190.svg', diagram: 'bubble/210.svg', unitId: 'SrdHhWl3qFNVqjGCHceD', kind: 'Voiceless consonant' },
+    's':  { mouth: 'tom/180.svg', diagram: 'bubble/200.svg', unitId: 'WfSDWwKKiFJ0xBxPxVCp', kind: 'Voiceless consonant' },
+    'ʃ':  { mouth: 'tom/190.svg', diagram: 'bubble/210.svg', unitId: 'fjKRQUzDyU0E1B7kqtiz', kind: 'Voiceless consonant' },
+    'k':  { mouth: 'tom/160.svg', diagram: 'bubble/170.svg', unitId: 't2c8nMvSh1rVyl208vNu', kind: 'Voiceless consonant' },
+    'b':  { mouth: 'tom/150.svg', diagram: 'bubble/151.svg', unitId: 'sitNGkg9kImH5NOfPyDx', kind: 'Voiced consonant' },
+    'v':  { mouth: 'tom/200.svg', diagram: 'bubble/181.svg', unitId: '65Xd4YYUMqL5UzEcOLF3', kind: 'Voiced consonant' },
+    'd':  { mouth: 'tom/170.svg', diagram: 'bubble/161.svg', unitId: 'Qlbb3Y50ContjYqALCJQ', kind: 'Voiced consonant' },
+    'ð':  { mouth: 'tom/210.svg', diagram: 'bubble/191.svg', unitId: 'LqmaOpKALMkBeixnMfoW', kind: 'Voiced consonant' },
+    'dʒ': { mouth: 'tom/190.svg', diagram: 'bubble/211.svg', unitId: '5LJUOzoSuazlrDAO2fbD', kind: 'Voiced consonant' },
+    'z':  { mouth: 'tom/180.svg', diagram: 'bubble/201.svg', unitId: '7J0nJvxPp2mp6uQy9RDN', kind: 'Voiced consonant' },
+    'ʒ':  { mouth: 'tom/190.svg', diagram: 'bubble/211.svg', unitId: 'rvBopz8w84REKn64hrfb', kind: 'Voiced consonant' },
+    'g':  { mouth: 'tom/160.svg', diagram: 'bubble/171.svg', unitId: 'CYh8OxqdjMGOKU28EMc3', kind: 'Voiced consonant' },
+    'h':  { mouth: 'tom/160.svg', diagram: 'bubble/220.svg', unitId: 'pYypwqVHao29ZAfem9CR', kind: 'Voiceless consonant' },
+    'm':  { mouth: 'tom/150.svg', diagram: 'bubble/240.svg', unitId: 'JSrrsVNqqNUwFn1LkOkK', kind: 'Nasal consonant' },
+    'n':  { mouth: 'tom/170.svg', diagram: 'bubble/230.svg', unitId: 'BShqCgzw3fq8HPyVJ54S', kind: 'Nasal consonant' },
+    'ŋ':  { mouth: 'tom/160.svg', diagram: 'bubble/250.svg', unitId: 'PgEl5QrwG12oU9f0kbBZ', kind: 'Nasal consonant' },
+    'r':  { mouth: 'tom/220.svg', diagram: 'bubble/270.svg', unitId: '5EnvIyHLHOmQrfmUw7MY', kind: 'Consonant' },
+    'l':  { mouth: 'tom/170.svg', diagram: 'bubble/260.svg', unitId: 'AcsnbC7AECTn5J6hYHnf', kind: 'Consonant' },
+    'w':  { mouth: 'tom/230.svg', diagram: 'bubble/280.svg', unitId: 'TwYSFGstWDYFTNsu6XJu', kind: 'Consonant' },
+    'j':  { mouth: 'tom/240.svg', diagram: 'bubble/290.svg', unitId: 'o0vIAjwQEaBINn3qtgOr', kind: 'Consonant' }
+};
+
 const audioCache = new Map();
+const preloadedImages = new Set();
+
+function preloadPhoneme(item) {
+    if (!item) return;
+    if (item.imageSoundName && !audioCache.has(item.imageSoundName)) {
+        const audio = new Audio(`${AUDIO_BASE}${encodeURIComponent(item.imageSoundName)}.mp3`);
+        audio.preload = 'auto';
+        audioCache.set(item.imageSoundName, audio);
+    }
+    const meta = PHONEME_MEDIA[item.character];
+    if (meta?.mouth && !preloadedImages.has(meta.mouth)) {
+        preloadedImages.add(meta.mouth);
+        const img = new Image();
+        img.src = `${IMG_BASE}${meta.mouth}`;
+    }
+    if (meta?.diagram && !preloadedImages.has(meta.diagram)) {
+        preloadedImages.add(meta.diagram);
+        const img = new Image();
+        img.src = `${IMG_BASE}${meta.diagram}`;
+    }
+}
 
 let curAudio = null;
 let wordMenu = null;
+let soundModal = null;
 let activeTile = null;
 let hoverClearTimer = null;
 
@@ -819,8 +892,8 @@ function showToast(msg) {
 }
 
 function clearPlaying() {
-    document.querySelectorAll('.ipa-tile.playing').forEach(x => x.classList.remove('playing'));
-    document.querySelectorAll('.ipa-word-menu button.playing').forEach(x => x.classList.remove('playing'));
+    document.querySelectorAll('.ipa-tile.playing, .ipa-word-menu button.playing, .ipa-modal-visual.playing, .ipa-modal-word-btn.playing')
+        .forEach(x => x.classList.remove('playing'));
 }
 
 function playSound(name, targetEl) {
@@ -966,6 +1039,88 @@ function showWordMenu(item, el) {
     positionWordMenu(el);
 }
 
+function closeSoundModal() {
+    if (!soundModal) return;
+    const old = soundModal;
+    soundModal = null;
+    old.remove();
+}
+
+function openSoundModal(item) {
+    closeWordMenu();
+    clearHover();
+    closeSoundModal();
+
+    const meta = PHONEME_MEDIA[item.character] || {};
+    const overlay = document.createElement('div');
+    overlay.className = 'ipa-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `Phoneme ${item.character}`);
+
+    const visualHtml = (meta.mouth && meta.diagram)
+        ? `<button type="button" class="ipa-modal-visual" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
+                <div class="ipa-modal-imgs">
+                    <figure class="ipa-modal-fig">
+                        <img src="${IMG_BASE}${meta.mouth}" alt="Mouth position for /${escapeHtml(item.character)}/" decoding="async">
+                        <figcaption>Mouth position</figcaption>
+                    </figure>
+                    <figure class="ipa-modal-fig">
+                        <img src="${IMG_BASE}${meta.diagram}" alt="Articulation diagram for /${escapeHtml(item.character)}/" decoding="async">
+                        <figcaption>Articulation diagram</figcaption>
+                    </figure>
+                </div>
+                <span class="ipa-modal-replay-hint">🔊 Tap image to replay /${escapeHtml(item.character)}/</span>
+           </button>`
+        : `<button type="button" class="ipa-modal-visual ipa-modal-visual-fallback" title="Click to replay /${escapeHtml(item.character)}/" aria-label="Replay /${escapeHtml(item.character)}/ sound">
+                <span class="ipa-modal-big-symbol">/${escapeHtml(item.character)}/</span>
+                <span class="ipa-modal-replay-hint">🔊 Tap to replay /${escapeHtml(item.character)}/</span>
+           </button>`;
+
+    const wordsHtml = (item.optionLetter || []).map(opt => {
+        const displayWord = opt.sound === 'throwoption' ? 'throw' : opt.sound;
+        return `<button type="button" class="ipa-modal-word-btn" data-sound="${escapeHtml(opt.sound)}">🔊 ${escapeHtml(displayWord)}</button>`;
+    }).join('');
+
+    const lessonHtml = meta.unitId
+        ? `<a class="ipa-modal-lesson-link" href="pronunciation_lesson.html?id=${encodeURIComponent(meta.unitId)}&type=unit">Full pronunciation guide &rarr;</a>`
+        : '';
+
+    overlay.innerHTML = `
+        <div class="ipa-modal">
+            <div class="ipa-modal-header">
+                <div class="ipa-modal-title-group">
+                    <span class="ipa-modal-symbol">/${escapeHtml(item.character)}/</span>
+                    ${meta.kind ? `<span class="ipa-modal-kind">${escapeHtml(meta.kind)}</span>` : ''}
+                </div>
+                <button type="button" class="ipa-modal-close" aria-label="Close">&times;</button>
+            </div>
+            ${visualHtml}
+            <div class="ipa-modal-words">
+                <span class="ipa-modal-words-label">Example words:</span>
+                <div class="ipa-modal-words-list">${wordsHtml}</div>
+            </div>
+            ${lessonHtml ? `<div class="ipa-modal-footer">${lessonHtml}</div>` : ''}
+        </div>
+    `;
+
+    const visualBtn = overlay.querySelector('.ipa-modal-visual');
+    visualBtn?.addEventListener('click', () => playSound(item.imageSoundName, visualBtn));
+
+    overlay.querySelectorAll('.ipa-modal-word-btn').forEach(btn => {
+        btn.addEventListener('click', () => playSound(btn.dataset.sound, btn));
+    });
+
+    overlay.querySelector('.ipa-modal-close')?.addEventListener('click', closeSoundModal);
+    overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeSoundModal();
+    });
+
+    document.body.appendChild(overlay);
+    soundModal = overlay;
+    playSound(item.imageSoundName, visualBtn);
+}
+
 function createTile(item) {
     const el = document.createElement('div');
     el.className = 'ipa-tile';
@@ -974,17 +1129,22 @@ function createTile(item) {
     el.setAttribute('aria-label', `Play phoneme ${item.character}`);
     el.innerHTML = `<button type="button" class="ipa-play-corner" aria-label="Show example words for ${escapeHtml(item.character)}"></button><span class="ipa-symbol">${escapeHtml(item.character)}</span>`;
 
-    el.addEventListener('mouseenter', () => setHover(el));
+    el.addEventListener('mouseenter', () => {
+        setHover(el);
+        preloadPhoneme(item);
+    });
+    el.addEventListener('focus', () => preloadPhoneme(item));
+    el.addEventListener('touchstart', () => preloadPhoneme(item), { passive: true });
     el.addEventListener('mouseleave', e => scheduleHoverClear(el, e.relatedTarget));
     el.addEventListener('click', e => {
         if (e.target.closest('.ipa-play-corner')) return;
         e.stopPropagation();
-        playSound(item.imageSoundName, el);
+        openSoundModal(item);
     });
     el.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            playSound(item.imageSoundName, el);
+            openSoundModal(item);
         }
     });
     el.querySelector('.ipa-play-corner').addEventListener('click', e => {
@@ -1046,6 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+            closeSoundModal();
             closeWordMenu();
             clearHover();
             helpPanel?.classList.remove('open');
