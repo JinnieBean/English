@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v23';
+const CACHE = 'tn-cache-v29';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -27,6 +27,12 @@ const PRECACHE = [
     'pronunciation.html',
     'pronunciation_lesson.html',
     'pronunciation_ipa.html',
+    'chinese.html',
+    'chinese_pinyin.html',
+    'chinese_tones.html',
+    'chinese_chart.html',
+    'chinese_sounds.html',
+    'chinese_hanzi.html',
     'review.html',
     'mylearning.html',
     'bookmarks.html',
@@ -39,6 +45,7 @@ const PRECACHE = [
     'assets/css/english.css',
     'assets/css/grammar-styles.css',
     'assets/css/ipa-chart.css',
+    'assets/css/chinese.css',
     'assets/js/ui.js',
     'assets/js/main.js',
     'assets/js/utils.js',
@@ -48,6 +55,17 @@ const PRECACHE = [
     'assets/js/grammar.js',
     'assets/js/pronunciation.js',
     'assets/js/ipa-chart.js',
+    'assets/js/chinese-audio.js',
+    'assets/js/chinese-chart.js',
+    'assets/js/chinese-pinyin.js',
+    'assets/js/chinese-hanzi.js',
+    'assets/js/chinese-hanzi-data.js',
+    'assets/js/chinese-notes.js',
+    'assets/js/chinese-quiz.js',
+    'assets/js/chinese-tones.js',
+    'assets/js/chinese-sounds.js',
+    'assets/js/chinese-sound-pairs.js',
+    'assets/js/chinese-pinyin-data.js',
     'assets/js/review.js',
     'assets/js/mylearning.js',
     'assets/js/bookmarks.js',
@@ -55,6 +73,11 @@ const PRECACHE = [
     'assets/js/idb-cache.js',
     'assets/js/search-index.js',
     'assets/js/search.js',
+    'assets/images/chinese-pinyin.svg',
+    'assets/images/chinese-tones.svg',
+    'assets/images/chinese-sounds.svg',
+    'assets/images/chinese-chart.svg',
+    'assets/images/chinese-hanzi.svg',
     'assets/images/logo.png',
     'assets/images/icon-192.png',
     'assets/images/icon-512.png'

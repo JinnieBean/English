@@ -432,22 +432,6 @@ body {
     border-color: rgba(13, 112, 120, 0.25);
 }
 
-/* "Coming soon" chip under the English card image (G8) — the old
-   full-size Chinese card wasted 50% of the hero grid. Sits in normal
-   flow below the circle so it never covers the artwork. */
-.soon-chip {
-    margin: -1rem 0 1rem;
-    font-size: .72rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    padding: .3rem .85rem;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent-dark);
-    border: 1px solid var(--accent-color);
-    white-space: nowrap;
-}
-
 .note-image img {
     width: 100%;
     height: 100%;
