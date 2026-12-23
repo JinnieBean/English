@@ -27,14 +27,16 @@ function voicedSpan(buffer) {
         for (let k = i; k < i + size; k++) sum += (data[k] - data[k - 1]) ** 2;
         levels.push(Math.sqrt(sum / size));
     }
-    const sorted = levels.toSorted((a, b) => a - b);
-    const limit = Math.min(sorted[Math.floor(sorted.length / 10)] * 1.6, sorted.at(-1) * 0.2);
+    const sorted = [...levels].sort((a, b) => a - b);
+    const limit = Math.min(sorted[Math.floor(sorted.length / 10)] * 1.6, sorted[sorted.length - 1] * 0.2);
     const voiced = (_, i) => levels[i] > limit && levels[i + 1] > limit; // two in a row: not a click
     const first = levels.findIndex(voiced);
     if (first < 0) return { from: 0, to: buffer.duration };
+    let last = levels.length - 1;
+    while (!voiced(null, last)) last--;
     return {
         from: Math.max(0, first * FRAME - 0.04),
-        to: Math.min(buffer.duration, (levels.findLastIndex(voiced) + 2) * FRAME + 0.06)
+        to: Math.min(buffer.duration, (last + 2) * FRAME + 0.06)
     };
 }
 
@@ -50,10 +52,16 @@ function levelGain(buffer) {
     return Math.min(TARGET_RMS / Math.sqrt(sum / n), 0.95 / peak, MAX_GAIN);
 }
 
+function createContext() {
+    // iPhones mute Web Audio when the ring switch is on silent, unless the page says it is media
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    return new AudioContext();
+}
+
 function clip(syllable, tone) {
     const url = syllableAudioUrl(syllable, tone);
     if (!clips.has(url)) {
-        ctx ??= new AudioContext();
+        ctx ??= createContext();
         const loading = fetch(url)
             .then(res => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -111,7 +119,7 @@ export async function playWord(syllables, btn) {
             }
             return source;
         });
-        playing.at(-1).onended = () => { if (id === playId) stopAudio(); };
+        playing[playing.length - 1].onended = () => { if (id === playId) stopAudio(); };
         return true;
     } catch {
         if (id !== playId) return true;

@@ -99,7 +99,7 @@ function renderDecks() {
         <div class="zh-decks">${PINYIN_DECKS.map(d => {
             const n = knownIn(d.cards);
             return `
-            <a class="zh-deck" href="?deck=${d.id}" data-deck="${d.id}">
+            <a class="zh-deck" href="?deck=${d.id}#practice" data-deck="${d.id}">
                 <span class="zh-deck-title">${escapeHtml(d.title)}</span>
                 <span class="zh-deck-note">${escapeHtml(d.note)}</span>
                 <span class="zh-deck-count">${n} / ${d.cards.length} known</span>
@@ -141,7 +141,7 @@ function renderStudy() {
     document.title = `${deck.title} · Pinyin — Thor's Notes`;
     app.innerHTML = `
         <div class="zh-study">
-            <a class="zh-back" href="chinese_pinyin.html" data-deck="">&larr; All groups</a>
+            <a class="zh-back" href="chinese_pinyin.html#practice" data-deck="">&larr; All groups</a>
             <div class="zh-study-head">
                 <h2>${escapeHtml(deck.title)}</h2>
                 <span class="zh-counter" aria-live="polite">${done ? 'Done' : `${index + 1} / ${cards.length}`}</span>

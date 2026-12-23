@@ -36,5 +36,7 @@ document.getElementById('main-content').addEventListener('click', async (e) => {
 
 const fromUrl = () => location.hash === '#practice' ||
     (location.hash !== '#notes' && new URLSearchParams(location.search).has('deck')) ? 'practice' : 'notes';
-window.addEventListener('hashchange', () => show(fromUrl()));
+window.addEventListener('hashchange', () => {
+    if (location.hash !== '#main-content') show(fromUrl()); // the skip link must not switch sides
+});
 show(fromUrl());
