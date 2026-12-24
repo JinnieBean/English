@@ -357,23 +357,27 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 
     .sidebar:not(.mobile-open) .zh-nav-group { flex: 1; min-width: 0; }
     .sidebar:not(.mobile-open) .zh-nav-group > summary { height: 100%; }
-    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary { border-top-color: var(--nav-active-border); border-radius: 0; }
+    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary { color: var(--glass-active); }
+    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); view-transition-name: tab-pill; }
     .sidebar:not(.mobile-open) .zh-nav-chevron { display: none; }
     .sidebar:not(.mobile-open):not(.zh-nav-ready) .zh-nav-links { display: none; }
     .sidebar:not(.mobile-open) .zh-nav-links {
         position: fixed;
-        left: var(--space-2);
-        right: var(--space-2);
-        bottom: calc(73px + env(safe-area-inset-bottom));
+        left: 12px;
+        right: 12px;
+        max-width: 520px;
+        bottom: calc(var(--bar-top) + 8px);
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-1);
-        margin: 0;
+        margin: 0 auto;
         padding: var(--space-2);
-        border: 1px solid var(--line-color);
-        border-radius: var(--radius-lg);
-        background: var(--sidebar-bg);
-        box-shadow: var(--shadow-lg);
+        border: 0;
+        border-radius: 24px;
+        background: var(--glass-panel);
+        -webkit-backdrop-filter: blur(16px) saturate(1.8);
+        backdrop-filter: blur(16px) saturate(1.8);
+        box-shadow: var(--glass-rim), var(--shadow-lg);
     }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link {
         flex-direction: row;
@@ -381,9 +385,9 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
         gap: var(--space-3);
         min-height: 48px;
         padding: 0 var(--space-3);
-        border-top: 0;
-        border-radius: var(--radius-md);
+        border-radius: 16px;
     }
+    .sidebar:not(.mobile-open) .zh-nav-links .nav-link::before { content: none; }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link.active { background: var(--nav-active-bg); }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link-text { font-size: var(--text-sm); }
     .sidebar:not(.mobile-open) .zh-nav-group[open] .zh-nav-links { animation: zh-panel-in .2s ease-out; }

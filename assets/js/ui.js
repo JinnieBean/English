@@ -1954,6 +1954,17 @@ function initSidebar() {
         }
     }
 
+    // The tapped tab stays lit until the next page is ready to show
+    sidebar?.addEventListener('click', (e) => {
+        const link = e.target.closest('a.nav-link');
+        if (!link || !phone.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const tab = link.closest('.zh-nav-group')?.querySelector('summary') || link;
+        if (!tab.matches('.active, .has-active > *')) tab.classList.add('is-pressed');
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('.nav-link.is-pressed').forEach(el => el.classList.remove('is-pressed'));
+    });
+
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     if (mobileMenuBtn && sidebar) {
         // The sidebar element is both the bottom bar and the drawer. While it is the
