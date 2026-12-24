@@ -3,7 +3,8 @@
  *
  * A question is { options: [{ syllable, tone }], answer, category } where answer
  * is an index into options. An option may instead carry clips, a list of
- * [syllable, tone] played in a row. Totals stay in localStorage under storeKey, separate
+ * [syllable, tone] played in a row. q.ask is a clip list to play instead of the
+ * right option, and q.columns sets how many options sit side by side. Totals stay in localStorage under storeKey, separate
  * from the English progress store, as { "<category>": [right, asked] }. */
 import { escapeHtml } from './utils.js';
 import { TONE_CONTOURS, markedPinyin } from './chinese-pinyin-data.js';
@@ -26,6 +27,7 @@ export const contourSvg = (tone) => `<svg class="zh-contour" viewBox="0 0 28 24"
  *   groups       [{ id, title, note, makeRound() }]
  *   categories   [{ id, icon, label }] in display order (icon is HTML)
  *   heading(q)   big text above the question before it is answered
+ *   promptFor(q) prompt for this question, when it differs from prompt
  *   reveal(q)    text that replaces it afterwards (default: the marked pinyin)
  *   option(q, i) HTML of one option; q.chosen is null until answered
  *   verdict(q)   HTML shown after "Correct" / the wrong choice
@@ -43,6 +45,7 @@ export function createListeningQuiz(config) {
     const target = (q) => q.options[q.answer];
     const clipsOf = (o) => o.clips || [[o.syllable, o.tone]];
     const preloadOption = (o) => clipsOf(o).forEach(([syllable, tone]) => preload(syllable, tone));
+    const asked = (q) => (q.ask ? { clips: q.ask } : target(q));
     const reveal = config.reveal || ((q) => markedPinyin(target(q).syllable, target(q).tone));
 
     /* ---------- Totals ---------- */
@@ -79,9 +82,9 @@ export function createListeningQuiz(config) {
         if (!ok) show('Could not play this sound. Check your connection and try again.');
     }
     function ask() {
-        sound(target(current()), '[data-act="replay"]');
+        sound(asked(current()), '[data-act="replay"]');
         const next = round[index + 1];
-        if (next) preloadOption(target(next));
+        if (next) preloadOption(asked(next));
     }
 
     function choose(i) {
@@ -155,9 +158,9 @@ export function createListeningQuiz(config) {
                     <button type="button" class="zh-play" data-act="replay">${PLAY_ICON} Play again</button>
                     <p class="zh-verdict ${done ? (right ? 'is-right' : 'is-wrong') : ''}" aria-live="polite">${done
                         ? `${right ? '&#10003; Correct.' : '&#10007; Not quite.'} ${config.verdict(q)}`
-                        : escapeHtml(config.prompt)}</p>
+                        : escapeHtml(config.promptFor?.(q) || config.prompt)}</p>
                 </div>
-                <div class="zh-options" style="--zh-options:${q.options.length}">${q.options.map((o, i) => `
+                <div class="zh-options" style="--zh-options:${q.columns || q.options.length}">${q.options.map((o, i) => `
                     <button type="button" class="zh-option ${!done ? '' : i === q.answer ? 'is-right' : i === q.chosen ? 'is-wrong' : ''}" data-option="${i}">
                         ${config.option(q, i)}
                     </button>`).join('')}</div>
@@ -197,7 +200,7 @@ export function createListeningQuiz(config) {
     /* ---------- Input ---------- */
     const actions = {
         home: () => { renderHome(); focus('.zh-title'); },
-        replay: () => sound(target(current()), '[data-act="replay"]'),
+        replay: () => sound(asked(current()), '[data-act="replay"]'),
         next,
         again: () => start(group.makeRound()),
         retry: () => start(shuffled(round.filter(q => !isRight(q))))

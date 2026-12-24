@@ -37,11 +37,6 @@ document.getElementById('main-content').addEventListener('click', async (e) => {
 
 const fromUrl = () => location.hash === '#practice' ||
     (location.hash !== '#notes' && new URLSearchParams(location.search).has('deck')) ? 'practice' : 'notes';
-// The phone menu bar scrolls sideways; bring the current page's link into it
-const link = document.querySelector('.sidebar-nav .nav-link.active');
-const bar = link?.closest('.sidebar-nav');
-if (bar) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
-
 window.addEventListener('hashchange', () => {
     if (location.hash !== '#main-content') show(fromUrl()); // the skip link must not switch sides
 });

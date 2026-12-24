@@ -337,17 +337,56 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
     .zh-detail-tone .zh-meaning { font-size: var(--text-xs); }
 }
 
-/* ---------- Phone bottom bar ----------
- * The Chinese links do not all fit, so the bar scrolls sideways. My Learning and
- * the account box show only in the drawer behind the round menu button. */
+/* ---------- Sidebar groups ---------- */
+.zh-nav-group > summary { list-style: none; cursor: pointer; }
+.zh-nav-group > summary::-webkit-details-marker { display: none; }
+.zh-nav-chevron { margin-left: auto; flex: none; transition: transform var(--dur-fast); }
+.zh-nav-group[open] .zh-nav-chevron { transform: rotate(180deg); }
+.zh-nav-group.has-active > summary { color: var(--nav-active-color); font-weight: 600; }
+.zh-nav-group > summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.sidebar:not(.collapsed) .zh-nav-links { margin-left: var(--space-4); border-left: 1px solid var(--line-color); }
+.zh-nav-links .nav-link { padding-block: .55rem; }
+.zh-nav-links .icon, .zh-nav-links .icon svg { width: 20px; height: 20px; }
+.sidebar.collapsed .zh-nav-chevron, html.sidebar-will-collapse .zh-nav-chevron { display: none; }
+
 @media (max-width: 768px) {
+    /* My Learning and the account box show only in the drawer behind the round menu button */
     .sidebar:not(.mobile-open) .nav-section + .nav-section,
     .sidebar:not(.mobile-open) .tn-auth-box { display: none; }
     .sidebar:not(.mobile-open) .sidebar-bottom { flex: none; width: auto; }
-    .sidebar:not(.mobile-open) .sidebar-nav { justify-content: flex-start; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    .sidebar:not(.mobile-open) .sidebar-nav::-webkit-scrollbar { display: none; }
-    .sidebar:not(.mobile-open) .nav-section { flex: 1 0 auto; width: auto; }
-    .sidebar:not(.mobile-open) .nav-link { flex: 1 0 54px; }
+
+    .sidebar:not(.mobile-open) .zh-nav-group { flex: 1; min-width: 0; }
+    .sidebar:not(.mobile-open) .zh-nav-group > summary { height: 100%; }
+    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary { border-top-color: var(--nav-active-border); border-radius: 0; }
+    .sidebar:not(.mobile-open) .zh-nav-chevron { display: none; }
+    .sidebar:not(.mobile-open):not(.zh-nav-ready) .zh-nav-links { display: none; }
+    .sidebar:not(.mobile-open) .zh-nav-links {
+        position: fixed;
+        left: var(--space-2);
+        right: var(--space-2);
+        bottom: calc(73px + env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-1);
+        margin: 0;
+        padding: var(--space-2);
+        border: 1px solid var(--line-color);
+        border-radius: var(--radius-lg);
+        background: var(--sidebar-bg);
+        box-shadow: var(--shadow-lg);
+    }
+    .sidebar:not(.mobile-open) .zh-nav-links .nav-link {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: var(--space-3);
+        min-height: 48px;
+        padding: 0 var(--space-3);
+        border-top: 0;
+        border-radius: var(--radius-md);
+    }
+    .sidebar:not(.mobile-open) .zh-nav-links .nav-link.active { background: var(--nav-active-bg); }
+    .sidebar:not(.mobile-open) .zh-nav-links .nav-link-text { font-size: var(--text-sm); }
+    .zh-panel-open .mobile-menu-btn { visibility: hidden; }
 }
 
 /* ---------- Notes ---------- */
@@ -537,7 +576,7 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 .zh-digit-n, .zh-digit small { font-size: var(--text-sm); color: var(--text-secondary); }
 .zh-digit .zh-hanzi { font-size: var(--text-4xl); }
 .zh-num-table .zh-hanzi { white-space: nowrap; }
-.zh-num-read { display: block; }
+.zh-num-read { display: block; font-weight: 400; }
 .zh-num-table tbody th { font-variant-numeric: tabular-nums; }
 .zh-split4 { display: flex; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0; text-align: center; }
 .zh-split4 span { padding: var(--space-3) var(--space-4); border: 1px solid var(--line-color); border-radius: var(--radius-md); background: var(--card-bg); }
@@ -575,5 +614,30 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 #time-app .zh-syllable { font-size: clamp(2rem, 10vw, 3.25rem); }
 .zh-note a { color: var(--accent-color); }
 
-/* The odd last card on the hub sits in the middle */
-.zh-center { grid-column: 1 / -1; }
+/* ---------- Greetings ---------- */
+.zh-phrases .zh-num-read { font-size: var(--text-sm); }
+#greetings-app .zh-syllable { font-size: clamp(1.75rem, 8vw, 2.75rem); }
+.zh-intro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--line-color); border-radius: var(--radius-lg); background: var(--card-bg); }
+.zh-intro label { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); }
+.zh-intro select, .zh-intro input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-md);
+    background: var(--bg-color);
+    color: var(--text-primary);
+    font: 500 var(--text-base) var(--font-body);
+}
+.zh-intro select:focus-visible, .zh-intro input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.zh-note .zh-lines { margin: var(--space-4) 0; padding: 0; list-style: none; }
+.zh-note .zh-lines li { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) 0; border-bottom: 1px solid var(--line-color); }
+.zh-lines .zh-play { flex: none; }
+.zh-lines .zh-line { flex: 1; min-width: 0; }
+.zh-lines .zh-hanzi { font-size: var(--text-xl); }
+.zh-lines small { display: block; font-size: var(--text-sm); color: var(--text-secondary); }
+.zh-lines .zh-who { flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--accent-soft); font-weight: 600; line-height: 1.75em; text-align: center; }
+
+@media (max-width: 520px) {
+    .zh-intro { grid-template-columns: 1fr; gap: var(--space-3); padding: var(--space-4); }
+}

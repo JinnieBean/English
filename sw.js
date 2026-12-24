@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v31';
+const CACHE = 'tn-cache-v32';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -35,6 +35,7 @@ const PRECACHE = [
     'chinese_hanzi.html',
     'chinese_numbers.html',
     'chinese_time.html',
+    'chinese_greetings.html',
     'review.html',
     'mylearning.html',
     'bookmarks.html',
@@ -67,6 +68,9 @@ const PRECACHE = [
     'assets/js/chinese-number-reader.js',
     'assets/js/chinese-time.js',
     'assets/js/chinese-time-reader.js',
+    'assets/js/chinese-greetings.js',
+    'assets/js/chinese-phrases.js',
+    'assets/js/chinese-nav.js',
     'assets/js/chinese-quiz.js',
     'assets/js/chinese-tones.js',
     'assets/js/chinese-sounds.js',
@@ -86,6 +90,7 @@ const PRECACHE = [
     'assets/images/chinese-hanzi.svg',
     'assets/images/chinese-numbers.svg',
     'assets/images/chinese-time.svg',
+    'assets/images/chinese-greetings.svg',
     'assets/images/logo.png',
     'assets/images/icon-192.png',
     'assets/images/icon-512.png'
