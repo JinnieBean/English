@@ -1201,9 +1201,12 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 
 .flashcard-actions {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     justify-content: center;
 }
+/* Three to a row: all six do not fit side by side in the card */
+.flashcard-actions .fc-btn { flex: 1 0 28%; }
 
 .fc-btn {
     flex: 1;
@@ -1455,8 +1458,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     .sidebar.collapsed .dark-mode-toggle { width: 52px; }
     /* Five or six buttons do not fit in one row */
     .flashcard-modal { padding: var(--space-5) var(--space-4); }
-    .flashcard-actions { flex-wrap: wrap; gap: var(--space-2); }
-    .flashcard-actions .fc-btn { flex: 1 0 28%; max-width: none; }
+    .flashcard-actions .fc-btn { max-width: none; }
     .course-header { font-size: 1.8rem; }
 }
 
