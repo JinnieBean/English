@@ -158,11 +158,17 @@ export function iconSvg(name) {
    - a github.com "blob" address is a web page, not an image: use the raw file
    - WordPress serves a small WebP when asked for a width */
 export const DEFAULT_COVER = 'assets/images/book_cover.webp';
+// Remote covers that have a copy in this site, by file name
+const LOCAL_COVERS = {
+    '600-essential-words-for-the-toeic-3rd-edition-.jpg': 'assets/images/book_toeic_600.webp'
+};
 export function coverUrl(value) {
     const src = String(value || '').trim();
     if (!src || /(^|\/)assets\/images\/book_cover\.\w+(\?.*)?$/i.test(src)) return DEFAULT_COVER;
     let url;
     try { url = new URL(src); } catch { return src; }   // a path inside this site
+    const local = LOCAL_COVERS[url.pathname.split('/').pop()];
+    if (local) return local;
     if (url.hostname === 'github.com' && url.pathname.includes('/blob/')) {
         return `https://raw.githubusercontent.com${url.pathname.replace('/blob/', '/')}`;
     }
