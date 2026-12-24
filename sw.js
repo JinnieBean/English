@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v37';
+const CACHE = 'tn-cache-v38';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -95,6 +95,7 @@ const PRECACHE = [
     'assets/images/chinese-numbers.svg',
     'assets/images/chinese-time.svg',
     'assets/images/chinese-greetings.svg',
+    'assets/images/book_cover.webp',
     'assets/images/logo.png',
     'assets/images/icon-192.png',
     'assets/images/icon-512.png'
@@ -171,6 +172,7 @@ self.addEventListener('fetch', (event) => {
         url.origin === location.origin ||
         url.hostname.endsWith('gstatic.com') ||
         url.hostname.endsWith('googleapis.com') ||
+        url.hostname.endsWith('.wordpress.com') || // book covers
         url.hostname.endsWith('ldoceonline.com');
     if (!cacheable) return;
 

@@ -152,3 +152,23 @@ export function iconSvg(name) {
     if (!paths) return '';
     return `<svg class="tn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
+
+/* Book covers: the address stored with a book, made quick to load.
+   - the placeholder cover is always the copy in this site
+   - a github.com "blob" address is a web page, not an image: use the raw file
+   - WordPress serves a small WebP when asked for a width */
+export const DEFAULT_COVER = 'assets/images/book_cover.webp';
+export function coverUrl(value) {
+    const src = String(value || '').trim();
+    if (!src || /(^|\/)assets\/images\/book_cover\.\w+(\?.*)?$/i.test(src)) return DEFAULT_COVER;
+    let url;
+    try { url = new URL(src); } catch { return src; }   // a path inside this site
+    if (url.hostname === 'github.com' && url.pathname.includes('/blob/')) {
+        return `https://raw.githubusercontent.com${url.pathname.replace('/blob/', '/')}`;
+    }
+    if (url.hostname.endsWith('.wordpress.com') && !url.searchParams.has('w')) {
+        url.searchParams.set('w', '400');
+        return url.href;
+    }
+    return src;
+}

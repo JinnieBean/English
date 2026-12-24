@@ -1,8 +1,8 @@
 import { collection, getDocs, getDoc, doc, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
-import { escapeHtml, normalizeSearch, iconSvg, debounce } from './utils.js';
+import { escapeHtml, normalizeSearch, iconSvg, debounce, coverUrl, DEFAULT_COVER } from './utils.js';
 import { allBookmarks, getBookmark, getKnownSet, setBookmark, onStoreAuthChanged } from './progress-store.js';
-import { cachedLoad } from './idb-cache.js';
+import { cachedLoad, cacheGet } from './idb-cache.js';
 
 /* ---------- Shared page helpers ---------- */
 
@@ -386,56 +386,65 @@ document.addEventListener('DOMContentLoaded', async () => {
     /* Books Page */
     const booksListContainer = document.getElementById('books-list-container');
     if (booksListContainer) {
+        let shown = '';
+        const renderBooks = (books) => {
+            books.sort((a, b) => (a.order || 0) - (b.order || 0));
+            const html = books.map((book, i) => `
+                <div class="book-container reveal">
+                    <div class="book-cover img-loading">
+                        <img src="${escapeHtml(coverUrl(book.image))}"
+                            alt="Cover of ${escapeHtml(book.title)}"
+                            ${i < 3 ? 'fetchpriority="high"' : 'loading="lazy"'}
+                            decoding="async">
+                    </div>
+                    <div class="book-details">
+                        <h2 class="book-title">${escapeHtml(book.title)}</h2>
+                        ${book.subtitle ? `<h3 class="book-subtitle">${escapeHtml(book.subtitle)}</h3>` : ''}
+                        ${book.desc ? `<p class="book-desc">${escapeHtml(book.desc)}</p>` : ''}
+                        <a href="units.html?bookId=${encodeURIComponent(book.id)}" class="btn-learn-more" aria-label="Open ${escapeHtml(book.title)}">Open book</a>
+                    </div>
+                </div>
+            `).join('') || '<p class="empty-state">No books have been created yet.</p>';
+            if (html === shown) return;
+            shown = html;
+            booksListContainer.innerHTML = html;
+            // Fade covers in as they arrive; fall back to the local
+            // placeholder cover when a remote image fails.
+            requestAnimationFrame(() => {
+                booksListContainer.querySelectorAll('.book-cover').forEach(cover => {
+                    const img = cover.querySelector('img');
+                    if (!img) return;
+                    const reveal = () => cover.classList.remove('img-loading');
+                    const failed = () => {
+                        if (img.dataset.fallback) { reveal(); return; }
+                        img.dataset.fallback = '1';
+                        img.src = DEFAULT_COVER;
+                    };
+                    img.addEventListener('load', reveal, { once: true });
+                    img.addEventListener('error', failed);
+                    // It may have finished, or failed, before the listeners existed
+                    if (img.complete) img.naturalWidth > 0 ? reveal() : failed();
+                });
+                window.initRevealAnimations?.();
+            });
+        };
         const loadBooks = async () => {
+            shown = '';
             showSkeleton(booksListContainer, 2);
             try {
-                const { data: books } = await cachedLoad('books', async () => {
+                const loading = cachedLoad('books', async () => {
                     const snap = await getDocs(collection(db, "books"));
+                    if (snap.empty && snap.metadata.fromCache) throw new Error('offline');
                     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
                         .filter(b => !isDraft(b));
                 });
-                books.sort((a, b) => (a.order || 0) - (b.order || 0));
-
-                if (books.length === 0) {
-                    booksListContainer.innerHTML = '<p class="empty-state">No books have been created yet.</p>';
-                    return;
-                }
-                booksListContainer.innerHTML = books.map((book, i) => `
-                    <div class="book-container reveal">
-                        <div class="book-cover img-loading">
-                            <img src="${escapeHtml(book.image || 'assets/images/book_cover.webp')}"
-                                alt="Cover of ${escapeHtml(book.title)}"
-                                ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}
-                                decoding="async">
-                        </div>
-                        <div class="book-details">
-                            <h2 class="book-title">${escapeHtml(book.title)}</h2>
-                            ${book.subtitle ? `<h3 class="book-subtitle">${escapeHtml(book.subtitle)}</h3>` : ''}
-                            ${book.desc ? `<p class="book-desc">${escapeHtml(book.desc)}</p>` : ''}
-                            <a href="units.html?bookId=${encodeURIComponent(book.id)}" class="btn-learn-more" aria-label="Open ${escapeHtml(book.title)}">Open book</a>
-                        </div>
-                    </div>
-                `).join('');
-
-                // Fade covers in as they arrive; fall back to the local
-                // placeholder cover when a remote image fails.
-                requestAnimationFrame(() => {
-                    booksListContainer.querySelectorAll('.book-cover').forEach(cover => {
-                        const img = cover.querySelector('img');
-                        if (!img) return;
-                        const reveal = () => cover.classList.remove('img-loading');
-                        const failed = () => {
-                            if (img.dataset.fallback) { reveal(); return; }
-                            img.dataset.fallback = '1';
-                            img.src = 'assets/images/book_cover.webp';
-                        };
-                        img.addEventListener('load', reveal, { once: true });
-                        img.addEventListener('error', failed);
-                        // It may have finished, or failed, before the listeners existed
-                        if (img.complete) img.naturalWidth > 0 ? reveal() : failed();
-                    });
-                    window.initRevealAnimations?.();
-                });
+                // Show the copy saved on the last visit at once; the fresh list replaces it
+                // only if something changed
+                let fresh = false;
+                loading.then(() => { fresh = true; }, () => {});
+                const saved = await cacheGet('books').catch(() => null);
+                if (saved?.length && !fresh) renderBooks(saved);
+                renderBooks((await loading).data);
             } catch (e) {
                 console.error(e);
                 showError(booksListContainer, 'Could not load books. Please check your connection.', loadBooks);

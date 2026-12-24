@@ -46,6 +46,8 @@ export async function cacheGet(key) {
 export async function cachedLoad(key, loader) {
     try {
         const fresh = await loader();
+        // Offline, Firestore answers a list query with an empty list instead of failing
+        if (Array.isArray(fresh) && !fresh.length && !navigator.onLine) throw new Error('offline');
         cachePut(key, fresh).catch(() => { /* quota/private mode */ });
         return { data: fresh, fromCache: false };
     } catch (e) {
