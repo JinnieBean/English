@@ -1,7 +1,7 @@
 import { collection, getDocs, getDoc, doc, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
 import { escapeHtml, normalizeSearch, iconSvg, debounce } from './utils.js';
-import { allBookmarks, getBookmark, setBookmark, onStoreAuthChanged } from './progress-store.js';
+import { allBookmarks, getBookmark, getKnownSet, setBookmark, onStoreAuthChanged } from './progress-store.js';
 import { cachedLoad } from './idb-cache.js';
 
 /* ---------- Shared page helpers ---------- */
@@ -410,9 +410,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                         <div class="book-details">
                             <h2 class="book-title">${escapeHtml(book.title)}</h2>
-                            <h3 class="book-subtitle">${escapeHtml(book.subtitle || '')}</h3>
-                            <p class="book-desc">${escapeHtml(book.desc || '')}</p>
-                            <a href="units.html?bookId=${encodeURIComponent(book.id)}" class="btn-learn-more">Learn More</a>
+                            ${book.subtitle ? `<h3 class="book-subtitle">${escapeHtml(book.subtitle)}</h3>` : ''}
+                            ${book.desc ? `<p class="book-desc">${escapeHtml(book.desc)}</p>` : ''}
+                            <a href="units.html?bookId=${encodeURIComponent(book.id)}" class="btn-learn-more" aria-label="Open ${escapeHtml(book.title)}">Open book</a>
                         </div>
                     </div>
                 `).join('');
@@ -424,16 +424,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const img = cover.querySelector('img');
                         if (!img) return;
                         const reveal = () => cover.classList.remove('img-loading');
-                        if (img.complete && img.naturalWidth > 0) { reveal(); return; }
+                        const failed = () => {
+                            if (img.dataset.fallback) { reveal(); return; }
+                            img.dataset.fallback = '1';
+                            img.src = 'assets/images/book_cover.webp';
+                        };
                         img.addEventListener('load', reveal, { once: true });
-                        img.addEventListener('error', () => {
-                            if (!img.dataset.fallback) {
-                                img.dataset.fallback = '1';
-                                img.src = 'assets/images/book_cover.webp';
-                            } else {
-                                reveal();
-                            }
-                        }, { once: true });
+                        img.addEventListener('error', failed);
+                        // It may have finished, or failed, before the listeners existed
+                        if (img.complete) img.naturalWidth > 0 ? reveal() : failed();
                     });
                     window.initRevealAnimations?.();
                 });
@@ -490,33 +489,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 const sectionMap = [
-                    { id: 'vocab', name: 'Topic Vocabulary', url: 'unit_detail.html' },
-                    { id: 'phrasal', name: 'Phrasal Verbs', url: 'unit_phrasal.html' },
-                    { id: 'prep', name: 'Prepositional Phrases', url: 'unit_prep.html' },
-                    { id: 'wordform', name: 'Word Formation', url: 'unit_wordform.html' },
-                    { id: 'pattern', name: 'Word Patterns', url: 'unit_pattern.html' },
-                    { id: 'wordexp', name: 'Word Expansion', url: 'unit_wordexp.html' }
+                    { id: 'vocab', url: 'unit_detail.html' },
+                    { id: 'phrasal', url: 'unit_phrasal.html' },
+                    { id: 'prep', url: 'unit_prep.html' },
+                    { id: 'wordform', url: 'unit_wordform.html' },
+                    { id: 'pattern', url: 'unit_pattern.html' },
+                    { id: 'wordexp', url: 'unit_wordexp.html' }
                 ];
 
+                // One link per unit: the page it opens has tabs for every section
                 unitsListContainer.innerHTML = units.map(unit => {
-                    let sectionsHtml;
-                    if (unit.sections && unit.sections.length > 0) {
-                        sectionsHtml = sectionMap
-                            // 'lexical' is the legacy unit.sections id (pre-rename)
-                            .filter(sec => unit.sections.includes(sec.id)
-                                || (sec.id === 'wordexp' && unit.sections.includes('lexical')))
-                            .map(sec => `<a href="${sec.url}?id=${encodeURIComponent(unit.id)}" class="unit-tab-btn">${sec.name}</a>`)
-                            .join('');
-                    } else {
-                        sectionsHtml = `<a href="unit_detail.html?id=${encodeURIComponent(unit.id)}" class="unit-tab-btn">Topic Vocabulary</a>`;
-                    }
+                    const sections = unit.sections || [];
+                    // 'lexical' is the legacy unit.sections id (pre-rename)
+                    const has = (sec) => sections.includes(sec.id) || (sec.id === 'wordexp' && sections.includes('lexical'));
+                    const first = sectionMap.find(has) || sectionMap[0];
+                    const learned = getKnownSet(unit.id).size;
                     return `
-                        <div class="unit-item reveal" style="flex-direction: column; align-items: flex-start; gap: 1rem;">
+                        <a class="unit-item reveal" href="${first.url}?id=${encodeURIComponent(unit.id)}">
                             <span class="unit-name">${escapeHtml(unit.title)}</span>
-                            <div class="unit-sections">
-                                ${sectionsHtml}
-                            </div>
-                        </div>`;
+                            ${learned ? `<span class="unit-learned">${learned} learned</span>` : ''}
+                            <svg class="unit-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+                        </a>`;
                 }).join('');
 
                 requestAnimationFrame(() => {
@@ -1023,7 +1016,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div class="phrasal-item reveal">
                             ${bmStarHtml({ ...p, unitId: p.unitId || unitId }, 'pattern', p.id)}
                             <div class="phrasal-left pattern-left" style="flex-direction: column; align-items: flex-start;">
-                                <div class="vocab-word-group" style="margin-bottom: 1rem; align-items: baseline; flex-wrap: nowrap; white-space: nowrap;">
+                                <div class="vocab-word-group">
                                     <span class="phrasal-word">${window.formatWordWithPos(escapeHtml(p.word))}</span>
                                     <span class="vocab-pos">${window.formatStandalonePos(p.pos)}</span>
                                 </div>

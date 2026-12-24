@@ -386,8 +386,10 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
     }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link.active { background: var(--nav-active-bg); }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link-text { font-size: var(--text-sm); }
+    .sidebar:not(.mobile-open) .zh-nav-group[open] .zh-nav-links { animation: zh-panel-in .2s ease-out; }
     .zh-panel-open .mobile-menu-btn { visibility: hidden; }
 }
+@keyframes zh-panel-in { from { opacity: 0; transform: translateY(12px); } }
 
 /* ---------- Notes ---------- */
 .zh-tabs { display: flex; justify-content: center; margin-bottom: var(--space-6); }

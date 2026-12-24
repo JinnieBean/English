@@ -62,17 +62,33 @@ function initDarkMode() {
 /* ==============================================
    #9 — INTERSECTION OBSERVER FADE-IN
    ============================================== */
+/** Resolves once the card's picture can be painted, or after a second. */
+function pictureReady(el) {
+    const img = el.matches('.note-card, .topic-card') && el.querySelector('img');
+    if (!img) return null;
+    return Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
+}
+
 function initRevealAnimations() {
     const elements = document.querySelectorAll('.reveal:not(.visible)');
     if (!elements.length) return;
 
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-                observer.unobserve(entry.target);
-            }
+    const show = (el) => {
+        el.classList.add('visible');
+        // Hand the element back to its own styles, so hover is not delayed
+        Promise.allSettled((el.getAnimations?.() || []).map(a => a.finished)).then(() => {
+            el.style.transitionDelay = '';
+            if (el.matches('.note-card, .topic-card:not(.coming-soon)')) el.classList.remove('reveal', 'visible');
         });
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        // Cards that arrive together wait for each other's pictures
+        const arrived = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        arrived.forEach(el => observer.unobserve(el));
+        const cards = arrived.filter(el => el.matches('.note-card, .topic-card'));
+        arrived.filter(el => !cards.includes(el)).forEach(show);
+        if (cards.length) Promise.all(cards.map(pictureReady)).then(() => cards.forEach(show));
     }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
     elements.forEach((el, i) => {
@@ -208,6 +224,8 @@ function buildCustomAudioPlayer(src, ttsText) {
             <button class="audio-play-btn" aria-label="Play audio" type="button">
                 <svg viewBox="0 0 24 24">${_PLAY_SVG}</svg>
             </button>
+            <button class="audio-more-btn" type="button" title="Speed, repeat, download" aria-label="Audio options" aria-expanded="false" aria-controls="${id}-panel">${iconSvg('more')}</button>
+            <div class="audio-panel" id="${id}-panel" hidden>
             <input type="range" class="audio-seek-slider" id="${id}-seek" min="0" max="100" step="0.1"
                 value="0" aria-label="Seek">
             <span class="audio-duration" id="${id}-dur">--:--</span>
@@ -216,12 +234,22 @@ function buildCustomAudioPlayer(src, ttsText) {
                 <button class="audio-loop-btn" type="button" title="Repeat" aria-label="Repeat" aria-pressed="false">${iconSvg('repeat')}</button>
                 <a class="audio-download-btn" href="${safeSrc}" download title="Download" aria-label="Download audio">${iconSvg('download')}</a>
             </div>
+            </div>
             <audio id="${id}-audio" preload="none" src="${safeSrc}"></audio>
         </div>
     `;
 }
 
 window._audioInstances = {};
+
+/** Closes open audio option panels, except the one inside `keep`. */
+function closeAudioPanels(keep) {
+    document.querySelectorAll('.audio-panel:not([hidden])').forEach(panel => {
+        if (keep?.contains(panel)) return;
+        panel.hidden = true;
+        panel.parentElement.querySelector('.audio-more-btn').setAttribute('aria-expanded', 'false');
+    });
+}
 
 function playerIdOfAudio(audioEl) {
     return audioEl?.id?.replace(/-audio$/, '') || null;
@@ -344,6 +372,7 @@ function wireGlobalAudio() {
         }
 
         const player = e.target.closest('.custom-audio-player');
+        closeAudioPanels(player);
         if (!player) return;
         const pid = player.id;
         if (!pid) return;
@@ -351,6 +380,15 @@ function wireGlobalAudio() {
         if (e.target.closest('.audio-play-btn')) {
             e.preventDefault();
             window.toggleAudio(pid);
+        } else if (e.target.closest('.audio-more-btn')) {
+            const more = e.target.closest('.audio-more-btn');
+            const panel = player.querySelector('.audio-panel');
+            panel.hidden = !panel.hidden;
+            more.setAttribute('aria-expanded', String(!panel.hidden));
+            // Keep it on screen when the button sits near the right edge
+            panel.style.left = '';
+            const over = panel.getBoundingClientRect().right - document.documentElement.clientWidth + 12;
+            if (over > 0) panel.style.left = `${-over}px`;
         } else if (e.target.closest('.audio-speed-btn')) {
             window.toggleAudioSpeed(pid);
         } else if (e.target.closest('.audio-loop-btn')) {
@@ -358,6 +396,15 @@ function wireGlobalAudio() {
         }
         // .audio-download-btn is a real link — let it behave natively
     });
+
+    document.addEventListener('keydown', (e) => {
+        const open = e.key === 'Escape' && document.querySelector('.audio-panel:not([hidden])');
+        if (!open) return;
+        const more = open.parentElement.querySelector('.audio-more-btn');
+        closeAudioPanels();
+        more.focus();
+        e.stopImmediatePropagation(); // leave the flashcard dialog open
+    }, true);
 
     /* ---- Seek slider ---- */
     document.addEventListener('input', (e) => {
@@ -1430,7 +1477,7 @@ function initGlobalSearch() {
     wrap.className = 'global-search';
     wrap.innerHTML = `
         <svg class="gs-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input type="search" class="gs-input" placeholder="Search words, meanings, grammar… ( / )" aria-label="Search the whole site">
+        <input type="search" class="gs-input" placeholder="Search words, lessons" title="Press / to search" aria-label="Search the whole site">
         <div class="gs-results" hidden></div>`;
     headerContent.appendChild(wrap);
 
@@ -1800,6 +1847,22 @@ async function initResumeSlot() {
     const last = getLastStudied();
     if (!last) return;
 
+    const href = `${last.page}?id=${encodeURIComponent(last.id)}${last.kind === 'lesson' ? `&type=${last.type}` : ''}`;
+    const render = (title) => slots.forEach(el => {
+        el.innerHTML = `
+        <a class="resume-link" href="${escapeHtml(href)}">
+            <span class="resume-icon" aria-hidden="true">&#9654;</span>
+            <span class="resume-text">
+                <strong>Continue where you left off</strong>
+                <small>${escapeHtml(title) || '&nbsp;'}</small>
+            </span>
+            <span class="resume-cta">Resume &rarr;</span>
+        </a>`;
+        el.hidden = false;
+    });
+    // Take up the space right away: appearing later would push the page down
+    render(last.title || '');
+
     let title = '';
     try {
         const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
@@ -1808,20 +1871,14 @@ async function initResumeSlot() {
             : `${last.page.startsWith('grammar') ? 'grammar' : 'pronunciation'}_${last.type === 'unit' ? 'units' : 'lessons'}`;
         const snap = await getDoc(doc(db, coll, last.id));
         if (snap.exists() && snap.data().status !== 'draft') title = snap.data().title || '';
-    } catch { /* offline or deleted — keep the slot hidden */ }
-    if (!title) return;
-
-    const href = `${last.page}?id=${encodeURIComponent(last.id)}${last.kind === 'lesson' ? `&type=${last.type}` : ''}`;
-    const html = `
-        <a class="resume-link" href="${escapeHtml(href)}">
-            <span class="resume-icon" aria-hidden="true">&#9654;</span>
-            <span class="resume-text">
-                <strong>Continue where you left off</strong>
-                <small>${escapeHtml(title)}</small>
-            </span>
-            <span class="resume-cta">Resume &rarr;</span>
-        </a>`;
-    slots.forEach(el => { el.innerHTML = html; el.hidden = false; });
+    } catch { return; /* offline — the link still opens the cached page */ }
+    if (!title) { // deleted or unpublished
+        slots.forEach(el => { el.hidden = true; });
+        return;
+    }
+    if (title === last.title) return;
+    recordLastStudied({ ...last, title });
+    slots.forEach(el => { el.querySelector('small').textContent = title; });
 }
 
 /* ==============================================
@@ -1864,17 +1921,22 @@ function initSidebar() {
     const sidebarToggle = document.getElementById('sidebar-toggle-expanded');
     const sidebarBrandContainer = document.querySelector('.sidebar-brand-container');
     const sidebar = document.querySelector('.sidebar');
+    const phone = window.matchMedia('(max-width: 768px)');
 
     if (sidebar) {
         // Apply collapsed state immediately (no-transition to avoid flash)
-        if (localStorage.getItem('sidebar-collapsed') === 'true') {
-            sidebar.classList.add('collapsed', 'no-transition');
-        }
+        // Collapsing is a desktop state; the phone bar and drawer ignore it
+        const applyCollapsed = () => sidebar.classList.toggle('collapsed',
+            !phone.matches && localStorage.getItem('sidebar-collapsed') === 'true');
+        sidebar.classList.add('no-transition');
+        applyCollapsed();
+        phone.addEventListener('change', applyCollapsed);
         // Remove the pre-collapse class from <html> and re-enable transitions
         document.documentElement.classList.remove('sidebar-will-collapse');
         setTimeout(() => sidebar.classList.remove('no-transition'), 50);
 
         const toggleSidebar = () => {
+            if (phone.matches) return;
             sidebar.classList.toggle('collapsed');
             localStorage.setItem('sidebar-collapsed', String(sidebar.classList.contains('collapsed')));
         };
@@ -1894,31 +1956,74 @@ function initSidebar() {
 
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     if (mobileMenuBtn && sidebar) {
-        const setMobileOpen = (on) => {
-            sidebar.classList.toggle('mobile-open', on);
-            document.body.classList.toggle('sidebar-lock', on);
-            mobileMenuBtn.setAttribute('aria-expanded', String(on));
-            mobileMenuBtn.setAttribute('aria-label', on ? 'Close menu' : 'Open menu');
-        };
-        mobileMenuBtn.addEventListener('click', () => {
-            setMobileOpen(!sidebar.classList.contains('mobile-open'));
-        });
-        // Esc closes the mobile drawer (and restores scrolling)
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && sidebar.classList.contains('mobile-open')) {
-                setMobileOpen(false);
-                mobileMenuBtn.focus();
-            }
-        });
+        // The sidebar element is both the bottom bar and the drawer. While it is the
+        // drawer, an inert copy of the bar stays in place under the scrim, so the
+        // drawer slides over the page and the bar never jumps.
+        const scrim = document.createElement('div');
+        scrim.className = 'sidebar-scrim';
+        document.body.appendChild(scrim);
+        const page = document.querySelector('.main-content');
+        const isOpen = () => sidebar.classList.contains('drawer-in');
+        let barCopy = null;
+        let closeTimer = 0;
 
-        // Close sidebar when clicking outside on mobile
-        document.addEventListener('click', (e) => {
-            if (window.innerWidth <= 768 && sidebar.classList.contains('mobile-open')) {
-                if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                    setMobileOpen(false);
-                }
+        // Bar and drawer style the same links differently. Swap in one step, or each
+        // link would animate its border and padding from one look to the other.
+        const swap = (change) => {
+            sidebar.classList.add('no-transition');
+            change();
+            void sidebar.offsetWidth;
+            sidebar.classList.remove('no-transition');
+        };
+        const finishClose = () => {
+            clearTimeout(closeTimer);
+            swap(() => sidebar.classList.remove('mobile-open', 'drawer-in', 'drawer-closing'));
+            barCopy?.remove();
+            barCopy = null;
+        };
+        const setMobileOpen = (on) => {
+            if (on === isOpen()) return;
+            clearTimeout(closeTimer);
+            if (on && !barCopy) {
+                barCopy = sidebar.cloneNode(true);
+                barCopy.classList.add('sidebar-bar-copy');
+                barCopy.inert = true;
+                barCopy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                sidebar.after(barCopy);
+                swap(() => sidebar.classList.add('mobile-open')); // now off-screen, ready to slide
+                sidebar.scrollTop = 0;
             }
+            sidebar.classList.toggle('drawer-in', on);
+            sidebar.classList.toggle('drawer-closing', !on);
+            document.body.classList.toggle('sidebar-lock', on);
+            if (page) page.inert = on;
+            mobileMenuBtn.setAttribute('aria-expanded', String(on));
+            if (on) sidebarToggle?.focus({ preventScroll: true });
+            else {
+                mobileMenuBtn.focus({ preventScroll: true });
+                closeTimer = setTimeout(finishClose, 320); // in case transitionend never comes
+            }
+        };
+        sidebar.addEventListener('transitionend', (e) => {
+            if (e.target === sidebar && e.propertyName === 'transform' && !isOpen()) finishClose();
         });
+        mobileMenuBtn.addEventListener('click', () => setMobileOpen(true));
+        scrim.addEventListener('click', () => setMobileOpen(false));
+        // Hold the page still without overflow:hidden, which would drop the scrollbar
+        // and shift the bar sideways
+        const holdPage = (e) => {
+            if (isOpen() && (e.currentTarget === scrim || sidebar.scrollHeight <= sidebar.clientHeight)) e.preventDefault();
+        };
+        [scrim, sidebar].forEach(el => ['wheel', 'touchmove'].forEach(type =>
+            el.addEventListener(type, holdPage, { passive: false })));
+        // In the drawer the header button closes it instead of collapsing the sidebar
+        sidebarToggle?.addEventListener('click', () => { if (phone.matches) setMobileOpen(false); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOpen()) setMobileOpen(false);
+        });
+        const closeNow = () => { if (barCopy) { setMobileOpen(false); finishClose(); } };
+        phone.addEventListener('change', closeNow);
+        window.addEventListener('pagehide', closeNow); // Back must not return to an open drawer
     }
 }
 

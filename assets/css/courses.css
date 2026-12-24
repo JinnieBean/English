@@ -4,15 +4,19 @@
 .book-container {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 5rem;
-    min-height: 60vh;
-    padding: 2rem 0;
+    gap: var(--space-6);
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--space-5);
+    border: 1px solid var(--line-color);
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
 }
 
 /* Glassmorphism book cover (#17) */
 .book-cover {
-    flex: 0 0 350px;
+    flex: 0 0 180px;
     box-shadow: var(--shadow-md, 0 10px 30px rgba(0,0,0,0.15));
     border-radius: 12px;
     overflow: hidden;
@@ -63,29 +67,28 @@
 
 .book-details {
     flex: 1;
-    max-width: 500px;
+    min-width: 0;
 }
 
 .book-title {
     font-family: var(--font-heading);
-    font-size: 3.5rem;
+    font-size: var(--text-3xl);
     color: var(--text-primary);
-    line-height: 1.1;
-    margin-bottom: 0.5rem;
+    line-height: 1.2;
+    margin-bottom: var(--space-2);
 }
 
 .book-subtitle {
     font-family: var(--font-heading);
-    font-size: 2.8rem;
-    color: var(--text-primary);
-    margin-bottom: 2rem;
-    line-height: 1.1;
+    font-size: var(--text-xl);
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-3);
 }
 
 .book-desc {
-    font-size: 1.1rem;
-    color: var(--text-primary);
-    margin-bottom: 2.5rem;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-5);
 }
 
 /* Gradient button (#16) */
@@ -93,11 +96,11 @@
     display: inline-block;
     background: linear-gradient(135deg, var(--accent-color, #0d7078), var(--accent-dark, #074d53));
     color: #fff;
-    padding: 0.8rem 2.5rem;
+    padding: 0.7rem 1.6rem;
     border-radius: 30px;
     text-decoration: none;
-    font-size: 1.2rem;
-    font-weight: 400;
+    font-size: var(--text-base);
+    font-weight: 500;
     transition: all 0.3s ease;
     box-shadow: 0 4px 15px rgba(13, 112, 120, 0.3);
 }
@@ -111,7 +114,7 @@
 .units-container {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 2rem 2rem;
+    padding: 0;
 }
 
 .course-header {
@@ -126,37 +129,26 @@
     flex-direction: column;
 }
 
-/* Hover effect unit-item (#18) */
 .unit-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 1.5rem 0.75rem;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-3);
     border-bottom: 1px solid var(--line-color);
-    border-radius: 8px;
-    transition: background-color 0.2s ease, transform 0.2s ease, padding-left 0.2s ease;
-}
-
-.unit-item:hover {
-    background-color: var(--nav-hover-bg, #f7fafc);
-    padding-left: 1.25rem;
-}
-
-.unit-item:last-child {
-    border-bottom: 1px solid var(--line-color);
-}
-
-.unit-name {
-    font-family: var(--font-heading);
-    font-size: var(--text-3xl, 2.2rem);
-    font-weight: 700;
     color: var(--text-primary);
-    transition: color 0.2s ease;
+    text-decoration: none;
 }
-
-.unit-item:hover .unit-name {
-    color: var(--accent-color, #0d7078);
+.unit-item:hover { background-color: var(--card-bg); }
+.unit-item:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.unit-name {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-heading);
+    font-size: var(--text-2xl);
+    font-weight: 600;
 }
+.unit-learned { flex: none; font-size: var(--text-sm); color: var(--text-secondary); }
+.unit-arrow { flex: none; width: 20px; height: 20px; color: var(--accent-color); }
 
 /* Gradient btn-more (#16) */
 .btn-more {
@@ -256,7 +248,7 @@
 .unit-subnav.subnav-overflow-right::after { opacity: 1; }
 
 .subnav-link {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.85rem;
     border: none;
     border-radius: 20px;
     text-decoration: none;
@@ -285,9 +277,9 @@
 
 .unit-detail-title {
     font-family: var(--font-heading);
-    font-size: 2.5rem;
+    font-size: var(--text-3xl);
     color: var(--text-primary);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0;
 }
 
 .book-header-title {
@@ -307,39 +299,6 @@
     flex-wrap: wrap;
 }
 
-.unit-sections {
-    display: flex;
-    gap: 0.8rem;
-    flex-wrap: nowrap;
-    width: 100%;
-}
-
-.unit-tab-btn {
-    flex: 1 1 0;
-    padding: 0.5rem 1rem;
-    border-radius: 40px;
-    border: 1.5px solid var(--text-primary);
-    color: var(--text-primary);
-    text-decoration: none;
-    font-weight: 500;
-    white-space: nowrap;
-    text-align: center;
-    transition: all 0.25s ease;
-}
-
-.unit-tab-btn:hover, .unit-tab-btn.active {
-    background: linear-gradient(135deg, var(--accent-color, #0d7078), var(--accent-dark, #074d53));
-    color: white;
-    border-color: transparent;
-    box-shadow: 0 4px 12px rgba(13,112,120,0.3);
-    transform: translateY(-1px);
-}
-
-@media (max-width: 1024px) {
-    .unit-sections { flex-wrap: wrap; }
-    .unit-tab-btn { flex: 1 1 auto; }
-}
-
 .unit-detail-meta {
     font-size: 0.85rem;
     color: var(--text-secondary);
@@ -348,17 +307,17 @@
 
 .vocab-section-title {
     font-family: var(--font-heading);
-    font-size: var(--text-3xl, 1.8rem);
+    font-size: var(--text-xl);
     color: var(--accent-color, #0d7078);
     font-weight: 400;
-    margin-bottom: 2rem;
+    margin-bottom: var(--space-4);
+    flex-wrap: wrap;
 }
 
 .vocab-list {
     display: flex;
     flex-direction: column;
     gap: 3rem;
-    padding-left: 2rem;
 }
 
 .vocab-item {
@@ -379,7 +338,7 @@
 
 .vocab-word {
     font-family: var(--font-body);
-    font-size: 2.8rem;
+    font-size: var(--text-4xl);
     color: var(--text-primary);
     font-weight: 500;
 }
@@ -465,22 +424,23 @@
 }
 
 @media (max-width: 1024px) {
-    .book-container {
-        flex-direction: column;
-        text-align: center;
-        gap: 3rem;
-    }
-    .book-cover {
-        flex-basis: auto;
-        width: min(280px, 80%);
-    }
     .vocab-item {
         flex-direction: column;
-        gap: 1rem;
+        align-items: stretch;
+        gap: 0;
 }
     .vocab-left {
         flex: auto;
     }
+}
+@media (max-width: 768px) {
+    .book-container { align-items: flex-start; gap: var(--space-4); padding: var(--space-4); }
+    .book-cover { flex-basis: 110px; }
+    .book-title { font-size: var(--text-xl); }
+    .unit-detail-title { font-size: var(--text-2xl); }
+    .unit-name { font-size: var(--text-lg); }
+    .vocab-word { font-size: var(--text-3xl); overflow-wrap: anywhere; }
+    .vocab-def, .vocab-example { font-size: var(--text-lg); }
 }
 
 /* Phrasal Verbs Section */
@@ -500,6 +460,7 @@
 }
 
 .phrasal-item {
+    position: relative;
     display: flex;
     gap: 2rem;
     align-items: center;
@@ -579,7 +540,7 @@
 
 .wf-root {
     font-family: var(--font-body);
-    font-size: 2.8rem;
+    font-size: var(--text-4xl);
     color: var(--text-primary);
     font-weight: 500;
     min-width: 120px;
@@ -635,8 +596,11 @@
     gap: 1rem;
 }
 
+/* The star sits next to the word here, not in a card corner */
+.wf-form-title-row .bookmark-btn { position: static; }
+
 .wf-form-title {
-    font-size: 2.8rem;
+    font-size: var(--text-4xl);
     font-weight: 500;
     color: var(--text-primary);
     margin-bottom: 0.5rem;
@@ -694,8 +658,18 @@
 }
 
 @media (max-width: 768px) {
+    .phrasal-list, .wf-list { padding-left: 0; }
+    .phrasal-word { font-size: var(--text-3xl); overflow-wrap: anywhere; }
+    .phrasal-def, .phrasal-example { font-size: var(--text-lg); }
+    .wf-root, .wf-form-title { font-size: var(--text-3xl); }
+    .wf-form-block { align-items: flex-start; }
+    .vocab-word-group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+    /* Keep long words clear of the star in the corner */
+    .vocab-item .vocab-word-group, .phrasal-item .phrasal-left { padding-right: 2.5rem; }
+    .wf-words { min-width: 0; overflow-wrap: anywhere; }
     .wf-main {
         flex-direction: column;
+        align-items: flex-start;
         gap: 1rem;
     }
 }
@@ -718,8 +692,5 @@
         display: block;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
-    }
-    .custom-audio-player {
-        flex-wrap: wrap;
     }
 }

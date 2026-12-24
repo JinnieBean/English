@@ -85,7 +85,7 @@ export function sanitizeRichText(html) {
    player normalises the URL through applyAudioVersion().
    When Longman bumps the version, ONLY this constant changes.
    ========================================================= */
-export const AUDIO_VERSION = '1.2.93';
+export const AUDIO_VERSION = '1.2.94';
 
 const AUDIO_VERSIONED_HOST = /(^|\.)ldoceonline\.com$/i;
 
@@ -111,6 +111,9 @@ export function applyAudioVersion(url) {
 const LAST_STUDIED_KEY = 'tn-last-studied';
 
 export function recordLastStudied(entry) {
+    // Reopening the same lesson keeps its title, so the shortcut can show it at once
+    const prev = getLastStudied();
+    if (!entry.title && prev?.id === entry.id && prev.title) entry = { ...entry, title: prev.title };
     try { localStorage.setItem(LAST_STUDIED_KEY, JSON.stringify(entry)); } catch { /* ignore */ }
 }
 
@@ -128,6 +131,7 @@ export function getLastStudied(maxAgeDays = 30) {
 
 /* ---- Inline SVG icon factory (stroke style matches the sidebar icons) ---- */
 const _ICON_PATHS = {
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     repeat: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',

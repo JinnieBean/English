@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v32';
+const CACHE = 'tn-cache-v33';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -83,6 +83,10 @@ const PRECACHE = [
     'assets/js/idb-cache.js',
     'assets/js/search-index.js',
     'assets/js/search.js',
+    'assets/images/english-pronunciation.webp',
+    'assets/images/english-conversation.webp',
+    'assets/images/english-vocabulary.webp',
+    'assets/images/english-grammar.webp',
     'assets/images/chinese-pinyin.svg',
     'assets/images/chinese-tones.svg',
     'assets/images/chinese-sounds.svg',
