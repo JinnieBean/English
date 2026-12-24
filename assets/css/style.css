@@ -31,8 +31,13 @@
     --glass-active: #063c40;
     --glass-tint-solid: rgba(255, 255, 255, .97);
     --glass-panel: rgba(255, 255, 255, .84);
-    --glass-pill: rgba(13, 112, 120, .15);
-    --glass-pill-rim: inset 0 0 0 1px rgba(13, 112, 120, .08);
+    --glass-pill: linear-gradient(180deg, rgba(13, 112, 120, .1), rgba(13, 112, 120, .19));
+    --glass-pill-rim: inset 0 0 0 .5px rgba(13, 112, 120, .22), inset 1px 1.5px 1.5px -.5px rgba(255, 255, 255, .95),
+        inset -1px -1.5px 1.5px -.5px rgba(255, 255, 255, .8), 0 1px 4px rgba(4, 38, 42, .1);
+    --glass-lens: linear-gradient(180deg, rgba(13, 112, 120, .03), rgba(13, 112, 120, .13) 55%, rgba(13, 112, 120, .07));
+    --glass-lens-rim: inset 0 0 0 .75px rgba(13, 112, 120, .38), inset 2px 2.5px 2px -1.5px #fff,
+        inset -2px -2.5px 2px -1.5px #fff, inset 0 -8px 12px -8px rgba(13, 112, 120, .3),
+        0 8px 22px rgba(4, 38, 42, .24), 0 1px 4px rgba(4, 38, 42, .16);
     --glass-rim: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 1.5px 2px 2px -1px #fff,
         inset -1.5px -2px 2px -1px rgba(255, 255, 255, .85), inset 0 -6px 10px -8px rgba(10, 79, 84, .3);
     --shadow-sm: 0 4px 12px rgba(10, 79, 84, 0.06);
@@ -143,8 +148,12 @@
     --glass-active: #d8fbfd;
     --glass-tint-solid: rgba(17, 31, 35, .98);
     --glass-panel: rgba(17, 31, 35, .86);
-    --glass-pill: rgba(125, 226, 232, .17);
-    --glass-pill-rim: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    --glass-pill: linear-gradient(180deg, rgba(125, 226, 232, .22), rgba(125, 226, 232, .12));
+    --glass-pill-rim: inset 0 0 0 .5px rgba(255, 255, 255, .16), inset 1px 1.5px 1.5px -.5px rgba(255, 255, 255, .45),
+        inset -1px -1.5px 1.5px -.5px rgba(255, 255, 255, .22), 0 1px 4px rgba(0, 0, 0, .25);
+    --glass-lens: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, .13));
+    --glass-lens-rim: inset 0 0 0 .5px rgba(255, 255, 255, .25), inset 2px 2.5px 2px -1.5px rgba(255, 255, 255, .75),
+        inset -2px -2.5px 2px -1.5px rgba(255, 255, 255, .45), 0 8px 22px rgba(0, 0, 0, .45);
     --glass-rim: inset 0 0 0 .5px rgba(255, 255, 255, .2), inset 1.5px 2px 2px -1px rgba(255, 255, 255, .5),
         inset -1.5px -2px 2px -1px rgba(255, 255, 255, .28);
 }
@@ -2859,6 +2868,31 @@ button.wf-toggle {
     .sidebar:not(.mobile-open) .nav-link { -webkit-tap-highlight-color: transparent; }
     .sidebar:not(.mobile-open) .nav-link:not(.active):active::before,
     .sidebar:not(.mobile-open) .nav-link.is-pressed::before { background: var(--glass-pill); opacity: .55; }
+    /* Hold a tab and slide: initTabSlide() in ui.js replaces the highlight with .tab-lens,
+       a glass drop behind the labels that follows the finger */
+    .sidebar:not(.mobile-open) .nav-link { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .sidebar:not(.mobile-open) .zh-nav-links .nav-link { touch-action: auto; }
+    .sidebar:not(.mobile-open) .nav-link > .icon,
+    .sidebar:not(.mobile-open) .nav-link > .nav-link-text { transition: transform .2s ease-out; }
+    .sidebar.is-sliding:not(.mobile-open) .nav-link::before { content: none !important; }
+    .sidebar.is-sliding:not(.mobile-open) .nav-link:not(.is-under, .zh-nav-links *) { color: var(--nav-text); }
+    .sidebar.is-sliding:not(.mobile-open) .nav-link.is-under { color: var(--glass-active); }
+    .sidebar.is-lifted:not(.mobile-open) .nav-link.is-under > .icon { transform: translateY(-1px) scale(1.1); }
+    .sidebar.is-lifted:not(.mobile-open) .nav-link.is-under > .nav-link-text { transform: scale(1.05); }
+    .tab-lens { position: absolute; left: 0; top: 5px; bottom: 5px; z-index: -1; pointer-events: none; will-change: transform; }
+    .tab-lens::before,
+    .tab-lens::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        transition: inset .26s cubic-bezier(.3, 1.4, .5, 1), opacity .2s ease-out;
+    }
+    .tab-lens::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); }
+    .tab-lens::after { background: var(--glass-lens); box-shadow: var(--glass-lens-rim); opacity: 0; }
+    .is-lifted > .tab-lens::before { inset: -8px -7px; opacity: 0; }
+    .is-lifted > .tab-lens::after { inset: -8px -7px; opacity: 1; }
+    .sidebar.mobile-open > .tab-lens { display: none; }
     .sidebar:not(.mobile-open) .nav-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -6px; border-radius: 999px; }
 
     /* Lists that replace a loading skeleton, and the hub cards, are simply there:
@@ -2953,6 +2987,7 @@ button.wf-toggle {
 @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
     .sidebar:not(.mobile-open):not(.sidebar-bar-copy) .nav-link.active::before { view-transition-name: tab-pill; }
+    .sidebar:not(.mobile-open):not(.sidebar-bar-copy):not(.is-lifted) > .tab-lens { view-transition-name: tab-pill; }
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
     ::view-transition-group(tab-pill) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, 1.25, .5, 1); }
     ::view-transition-old(tab-pill) { display: none; }
