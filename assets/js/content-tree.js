@@ -399,7 +399,7 @@ function upgradeLessonAudio(content) {
     });
 }
 
-/* ---------- Lesson reading kit: progress bar, TOC, font size ---------- */
+/* ---------- Lesson reading kit: progress bar, TOC ---------- */
 function enhanceLessonPage() {
     const content = document.querySelector('.lesson-content');
     if (!content) return;
@@ -422,37 +422,6 @@ function enhanceLessonPage() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-
-    /* Font size controls (persisted) */
-    const FONT_SIZES = { sm: '0.95rem', md: '1.05rem', lg: '1.22rem' };
-    const applyLessonFont = (sizeKey) => {
-        const key = FONT_SIZES[sizeKey] ? sizeKey : 'md';
-        content.style.fontSize = FONT_SIZES[key];
-        localStorage.setItem('tn-lesson-font', key);
-        document.querySelectorAll('.lesson-font-btn').forEach(b => {
-            const active = b.dataset.size === key;
-            b.classList.toggle('active', active);
-            b.setAttribute('aria-pressed', String(active));
-        });
-    };
-    const headerEl = content.parentElement?.querySelector('.lesson-header');
-    if (headerEl && !headerEl.querySelector('.lesson-font-controls')) {
-        const savedFont = localStorage.getItem('tn-lesson-font') || 'md';
-        const fc = document.createElement('div');
-        fc.className = 'lesson-font-controls';
-        fc.setAttribute('role', 'group');
-        fc.setAttribute('aria-label', 'Reading font size');
-        fc.innerHTML = `
-            <button type="button" class="lesson-font-btn" data-size="sm" title="Smaller text">A&minus;</button>
-            <button type="button" class="lesson-font-btn" data-size="md" title="Default text">A</button>
-            <button type="button" class="lesson-font-btn" data-size="lg" title="Larger text">A+</button>`;
-        fc.addEventListener('click', (ev) => {
-            const b = ev.target.closest('.lesson-font-btn');
-            if (b) applyLessonFont(b.dataset.size);
-        });
-        headerEl.appendChild(fc);
-        applyLessonFont(savedFont);
-    }
 
     /* Table of contents from h2/h3 */
     const headings = [...content.querySelectorAll('h2, h3')];
