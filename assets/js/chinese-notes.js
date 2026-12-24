@@ -29,13 +29,19 @@ document.getElementById('main-content').addEventListener('click', async (e) => {
     const say = e.target.closest('[data-say]');
     if (!say) return;
     error.textContent = '';
-    const syllables = say.dataset.say.split(' ').map(s => [s.slice(0, -1), Number(s.slice(-1))]); // "ni2 hao3"
+    // "ni2 hao3" joins syllables; "多少" plays the recorded word
+    const syllables = say.dataset.say.split(' ').map(s => (/\d$/.test(s) ? [s.slice(0, -1), Number(s.slice(-1))] : [s]));
     const ok = await playWord(syllables, say);
     if (!ok) error.textContent = 'Không phát được âm này. Hãy kiểm tra kết nối mạng rồi thử lại.';
 });
 
 const fromUrl = () => location.hash === '#practice' ||
     (location.hash !== '#notes' && new URLSearchParams(location.search).has('deck')) ? 'practice' : 'notes';
+// The phone menu bar scrolls sideways; bring the current page's link into it
+const link = document.querySelector('.sidebar-nav .nav-link.active');
+const bar = link?.closest('.sidebar-nav');
+if (bar) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+
 window.addEventListener('hashchange', () => {
     if (location.hash !== '#main-content') show(fromUrl()); // the skip link must not switch sides
 });

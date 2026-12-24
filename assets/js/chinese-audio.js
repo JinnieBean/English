@@ -2,7 +2,7 @@
  *
  * Clips are decoded with Web Audio rather than <audio> because the recordings
  * differ a lot in loudness; each one gets a gain that evens it out. */
-import { syllableAudioUrl } from './chinese-pinyin-data.js';
+import { syllableAudioUrl, wordAudioUrl } from './chinese-pinyin-data.js';
 
 export const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 
@@ -58,8 +58,9 @@ function createContext() {
     return new AudioContext();
 }
 
+/** Without a tone, the first argument is a recorded word in hanzi. */
 function clip(syllable, tone) {
-    const url = syllableAudioUrl(syllable, tone);
+    const url = tone ? syllableAudioUrl(syllable, tone) : wordAudioUrl(syllable);
     if (!clips.has(url)) {
         ctx ??= createContext();
         const loading = fetch(url)

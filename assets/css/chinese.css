@@ -338,12 +338,16 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 }
 
 /* ---------- Phone bottom bar ----------
- * Six Chinese links leave no room for the rest, so My Learning and the account
- * box show only in the drawer behind the round menu button. */
+ * The Chinese links do not all fit, so the bar scrolls sideways. My Learning and
+ * the account box show only in the drawer behind the round menu button. */
 @media (max-width: 768px) {
     .sidebar:not(.mobile-open) .nav-section + .nav-section,
     .sidebar:not(.mobile-open) .tn-auth-box { display: none; }
     .sidebar:not(.mobile-open) .sidebar-bottom { flex: none; width: auto; }
+    .sidebar:not(.mobile-open) .sidebar-nav { justify-content: flex-start; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .sidebar:not(.mobile-open) .sidebar-nav::-webkit-scrollbar { display: none; }
+    .sidebar:not(.mobile-open) .nav-section { flex: 1 0 auto; width: auto; }
+    .sidebar:not(.mobile-open) .nav-link { flex: 1 0 54px; }
 }
 
 /* ---------- Notes ---------- */
@@ -533,9 +537,8 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 .zh-digit-n, .zh-digit small { font-size: var(--text-sm); color: var(--text-secondary); }
 .zh-digit .zh-hanzi { font-size: var(--text-4xl); }
 .zh-num-table .zh-hanzi { white-space: nowrap; }
-.zh-num-table small { white-space: normal; }
 .zh-num-read { display: block; }
-.zh-num-table tbody th { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zh-num-table tbody th { font-variant-numeric: tabular-nums; }
 .zh-split4 { display: flex; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0; text-align: center; }
 .zh-split4 span { padding: var(--space-3) var(--space-4); border: 1px solid var(--line-color); border-radius: var(--radius-md); background: var(--card-bg); }
 .zh-split4 span:first-child { border-color: var(--accent-color); background: var(--accent-soft); }
@@ -562,4 +565,15 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 
 @media (max-width: 520px) {
     .zh-digits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .zh-num-table th, .zh-num-table td { padding-inline: var(--space-2); }
+    .zh-num-table .zh-hanzi { font-size: var(--text-xl); }
 }
+
+/* ---------- Dates, time and money ---------- */
+.zh-number-box input[type="date"], .zh-number-box input[type="time"] { width: auto; min-width: 200px; font-size: var(--text-xl); }
+.zh-clock { width: 44px; height: 44px; margin-bottom: var(--space-1); }
+#time-app .zh-syllable { font-size: clamp(2rem, 10vw, 3.25rem); }
+.zh-note a { color: var(--accent-color); }
+
+/* The odd last card on the hub sits in the middle */
+.zh-center { grid-column: 1 / -1; }

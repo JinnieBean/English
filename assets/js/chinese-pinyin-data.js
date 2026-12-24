@@ -13,6 +13,11 @@
 const MAIN_AUDIO = 'https://cdn.jsdelivr.net/gh/davinfifield/mp3-chinese-pinyin-sound@aa25ecce7b7fb02757b2c2b8e3c01aa975812edc/mp3/';
 const FALLBACK_AUDIO = 'https://cdn.jsdelivr.net/gh/hugolpz/audio-cmn@3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k/syllabs/cmn-';
 
+/* Whole words read by one speaker, used where joining syllables would lose a
+   neutral tone: Audio-CMN (CC BY-SA 4.0, 2015), Yue Tan, Nicolas Vion, Hugo Pierre Lopez. */
+const WORD_AUDIO = FALLBACK_AUDIO.replace('syllabs', 'hsk');
+export const wordAudioUrl = (hanzi) => `${WORD_AUDIO}${encodeURIComponent(hanzi)}.mp3`;
+
 const USE_FALLBACK = new Set([
     // Missing from the main source
     'biao1', 'mou3', 'dia1', 'dia2', 'dia3', 'dia4', 'diao1', 'niang1', 'nuo1', 'lin1',
