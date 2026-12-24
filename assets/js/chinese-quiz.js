@@ -1,12 +1,13 @@
-/* Listening quiz shared by chinese_tones.html and chinese_sounds.html: hear a
- * syllable, pick one of the options, see the answer, then a score by category.
+/* Listening quiz shared by the tones, similar sounds and numbers pages: hear a
+ * syllable or a number, pick one of the options, see the answer, then a score by category.
  *
  * A question is { options: [{ syllable, tone }], answer, category } where answer
- * is an index into options. Totals stay in localStorage under storeKey, separate
+ * is an index into options. An option may instead carry clips, a list of
+ * [syllable, tone] played in a row. Totals stay in localStorage under storeKey, separate
  * from the English progress store, as { "<category>": [right, asked] }. */
 import { escapeHtml } from './utils.js';
 import { TONE_CONTOURS, markedPinyin } from './chinese-pinyin-data.js';
-import { PLAY_ICON, play, preload, stopAudio } from './chinese-audio.js';
+import { PLAY_ICON, playWord, preload, stopAudio } from './chinese-audio.js';
 
 export function shuffled(list) {
     const a = [...list];
@@ -25,6 +26,7 @@ export const contourSvg = (tone) => `<svg class="zh-contour" viewBox="0 0 28 24"
  *   groups       [{ id, title, note, makeRound() }]
  *   categories   [{ id, icon, label }] in display order (icon is HTML)
  *   heading(q)   big text above the question before it is answered
+ *   reveal(q)    text that replaces it afterwards (default: the marked pinyin)
  *   option(q, i) HTML of one option; q.chosen is null until answered
  *   verdict(q)   HTML shown after "Correct" / the wrong choice
  *   mixUp(q)     short text naming the confusion behind a wrong answer
@@ -39,6 +41,9 @@ export function createListeningQuiz(config) {
     const answered = (q) => q.chosen !== null;
     const isRight = (q) => q.chosen === q.answer;
     const target = (q) => q.options[q.answer];
+    const clipsOf = (o) => o.clips || [[o.syllable, o.tone]];
+    const preloadOption = (o) => clipsOf(o).forEach(([syllable, tone]) => preload(syllable, tone));
+    const reveal = config.reveal || ((q) => markedPinyin(target(q).syllable, target(q).tone));
 
     /* ---------- Totals ---------- */
     function loadTotals() {
@@ -67,16 +72,16 @@ export function createListeningQuiz(config) {
         ask();
     }
 
-    async function sound({ syllable, tone }, selector) {
+    async function sound(option, selector) {
         const show = (text) => { const el = document.getElementById('zh-error'); if (el) el.textContent = text; };
         show('');
-        const ok = await play(syllable, tone, app.querySelector(selector));
+        const ok = await playWord(clipsOf(option), app.querySelector(selector));
         if (!ok) show('Could not play this sound. Check your connection and try again.');
     }
     function ask() {
         sound(target(current()), '[data-act="replay"]');
         const next = round[index + 1];
-        if (next) preload(target(next).syllable, target(next).tone);
+        if (next) preloadOption(target(next));
     }
 
     function choose(i) {
@@ -88,7 +93,7 @@ export function createListeningQuiz(config) {
         stopAudio();
         q.chosen = i;
         record(q);
-        q.options.forEach(o => preload(o.syllable, o.tone));
+        q.options.forEach(preloadOption);
         renderQuestion();
         focus('[data-act="next"]');
     }
@@ -146,7 +151,7 @@ export function createListeningQuiz(config) {
                 </div>
                 <div class="zh-bar" aria-hidden="true"><span style="width:${((index + 1) / round.length) * 100}%"></span></div>
                 <div class="zh-ask">
-                    <div class="zh-syllable" lang="zh-Latn">${done ? markedPinyin(target(q).syllable, target(q).tone) : escapeHtml(config.heading(q))}</div>
+                    <div class="zh-syllable" lang="zh-Latn">${escapeHtml(done ? reveal(q) : config.heading(q))}</div>
                     <button type="button" class="zh-play" data-act="replay">${PLAY_ICON} Play again</button>
                     <p class="zh-verdict ${done ? (right ? 'is-right' : 'is-wrong') : ''}" aria-live="polite">${done
                         ? `${right ? '&#10003; Correct.' : '&#10007; Not quite.'} ${config.verdict(q)}`

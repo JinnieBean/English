@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Chinese Numbers — Thor's Notes</title>
+    <meta name="description" content="Count in Mandarin from zero to hundreds of millions, with audio and short listening rounds.">
+    <meta property="og:title" content="Chinese Numbers — Thor's Notes">
+    <meta property="og:description" content="Count in Mandarin from zero to hundreds of millions, with audio and short listening rounds.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/images/logo.png">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8f0ec">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1f22">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=Urbanist:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/chinese.css">
+    <script>
+        // Prevent sidebar flash: apply collapsed class immediately if stored
+        (function() {
+            if (localStorage.getItem('sidebar-collapsed') === 'true') {
+                document.documentElement.classList.add('sidebar-will-collapse');
+            }
+            if (localStorage.getItem('theme-dark') === 'true') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <noscript><p style="padding:1rem;text-align:center;">This site needs JavaScript enabled to load study content.</p></noscript>
+    <div class="app-layout">
+        <!-- Sidebar -->
+                <aside class="sidebar" aria-label="Sidebar">
+                        <div class="sidebar-header">
+                <a href="index.html" class="sidebar-brand-container">
+                    <div class="logo-wrapper">
+                        <span class="sidebar-brand-icon" id="logo-icon"><img src="assets/images/logo.png" alt="Logo" class="sidebar-brand-logo"></span>
+                        <span class="sidebar-expand-icon" id="expand-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="15" y1="3" x2="15" y2="21"></line>
+                                <polyline points="8 9 11 12 8 15"></polyline>
+                            </svg>
+                        </span>
+                    </div>
+                    <span class="sidebar-brand-text">Thor's Notes</span>
+                </a>
+                <button type="button" class="sidebar-toggle" id="sidebar-toggle-expanded" aria-label="Toggle sidebar" title="Toggle sidebar">
+                    <svg class="icon-collapse" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                        <polyline points="15 15 12 12 15 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Primary navigation">
+                <div class="nav-section">
+                    <h3 class="nav-section-title">CHINESE</h3>
+                    <a href="chinese.html" class="nav-link" title="Home">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span> <span class="nav-link-text">Home</span>
+                    </a>
+                    <a href="chinese_pinyin.html" class="nav-link" title="Pinyin">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> <span class="nav-link-text">Pinyin</span>
+                    </a>
+                    <a href="chinese_tones.html" class="nav-link" title="Tone listening">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg></span> <span class="nav-link-text">Tones</span>
+                    </a>
+                    <a href="chinese_sounds.html" class="nav-link" title="Similar sounds">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 3 21 7 17 11"></polyline><line x1="21" y1="7" x2="4" y2="7"></line><polyline points="7 13 3 17 7 21"></polyline><line x1="3" y1="17" x2="20" y2="17"></line></svg></span> <span class="nav-link-text">Sounds</span>
+                    </a>
+                    <a href="chinese_chart.html" class="nav-link" title="Pinyin chart">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg></span> <span class="nav-link-text">Chart</span>
+                    </a>
+                    <a href="chinese_hanzi.html" class="nav-link" title="Characters">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path></svg></span> <span class="nav-link-text">Hanzi</span>
+                    </a>
+                    <a href="chinese_numbers.html" class="nav-link active" title="Numbers">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg></span> <span class="nav-link-text">Numbers</span>
+                    </a>
+                    </div>
+                    <div class="nav-section">
+                        <h3 class="nav-section-title">MY LEARNING</h3>
+                        <a href="mylearning.html" class="nav-link nav-study" title="My Learning">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span> <span class="nav-link-text">My Learning</span>
+                        </a>
+                        <a href="review.html" class="nav-link nav-study" title="Review words due today">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span> <span class="nav-link-text">Review</span>
+                        <span class="review-badge" id="review-count-badge" hidden>0</span>
+                        </a>
+                        <a href="bookmarks.html" class="nav-link nav-study" title="Bookmarked words">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></span> <span class="nav-link-text">Bookmarks</span>
+                        </a>
+
+                </div>
+            </nav>
+                <div class="sidebar-bottom">
+            <!-- Dark Mode Toggle (#7) -->
+<button class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle dark mode">
+<span class="dm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><svg class="dm-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="dm-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></svg></span>
+<span class="dm-label"><span class="dm-text-dark">Dark Mode</span><span class="dm-text-light">Light Mode</span></span>
+</button>
+            <div class="tn-auth-box" id="tn-auth-box">
+                <div class="tn-auth-status" role="status"></div>
+                <div class="tn-auth-actions"></div>
+            </div>
+        </div>
+    </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+            <header class="main-header compact">
+        <div class="header-line"></div>
+        <div class="header-content">
+            <a href="index.html">
+                <h1>Thor's Notes</h1>
+            </a>
+            <p>A personal notebook</p>
+        </div>
+        <div class="header-line"></div>
+    </header>
+    <div id="breadcrumb-container" class="breadcrumb-container" data-crumbs='[{"label":"Home","href":"index.html"},{"label":"Chinese","href":"chinese.html"},{"label":"Numbers"}]'></div>
+
+    <main class="container zh-main" id="main-content">
+        <!-- notes:start -->
+        <div class="zh-tabs"><div class="zh-segment" role="group" aria-label="View">
+            <button type="button" data-view="notes" aria-pressed="true">Notes</button>
+            <button type="button" data-view="practice" aria-pressed="false">Practice</button>
+        </div></div>
+        <article class="zh-note" id="zh-notes" lang="vi">
+<h2 class="zh-title" tabindex="-1">Số đếm</h2>
+<p class="zh-note-lead">Thuộc mười một chữ đầu tiên và vài chữ chỉ hàng, bạn ghép được mọi con số.</p>
+<h3>Từ 0 đến 10</h3>
+<p>Bấm vào từng ô để nghe. Dòng cuối là âm Hán Việt, gần với nhiều từ bạn đã biết như “tam giác”, “tứ quý”, “thập kỷ”.</p>
+<div class="zh-digits"><button type="button" class="zh-digit" data-say="ling2"><span class="zh-digit-n">0</span><span class="zh-hanzi" lang="zh-CN">零</span><span class="zh-say-pinyin" lang="zh-Latn">líng</span><small>linh</small></button><button type="button" class="zh-digit" data-say="yi1"><span class="zh-digit-n">1</span><span class="zh-hanzi" lang="zh-CN">一</span><span class="zh-say-pinyin" lang="zh-Latn">yī</span><small>nhất</small></button><button type="button" class="zh-digit" data-say="er4"><span class="zh-digit-n">2</span><span class="zh-hanzi" lang="zh-CN">二</span><span class="zh-say-pinyin" lang="zh-Latn">èr</span><small>nhị</small></button><button type="button" class="zh-digit" data-say="san1"><span class="zh-digit-n">3</span><span class="zh-hanzi" lang="zh-CN">三</span><span class="zh-say-pinyin" lang="zh-Latn">sān</span><small>tam</small></button><button type="button" class="zh-digit" data-say="si4"><span class="zh-digit-n">4</span><span class="zh-hanzi" lang="zh-CN">四</span><span class="zh-say-pinyin" lang="zh-Latn">sì</span><small>tứ</small></button><button type="button" class="zh-digit" data-say="wu3"><span class="zh-digit-n">5</span><span class="zh-hanzi" lang="zh-CN">五</span><span class="zh-say-pinyin" lang="zh-Latn">wǔ</span><small>ngũ</small></button><button type="button" class="zh-digit" data-say="liu4"><span class="zh-digit-n">6</span><span class="zh-hanzi" lang="zh-CN">六</span><span class="zh-say-pinyin" lang="zh-Latn">liù</span><small>lục</small></button><button type="button" class="zh-digit" data-say="qi1"><span class="zh-digit-n">7</span><span class="zh-hanzi" lang="zh-CN">七</span><span class="zh-say-pinyin" lang="zh-Latn">qī</span><small>thất</small></button><button type="button" class="zh-digit" data-say="ba1"><span class="zh-digit-n">8</span><span class="zh-hanzi" lang="zh-CN">八</span><span class="zh-say-pinyin" lang="zh-Latn">bā</span><small>bát</small></button><button type="button" class="zh-digit" data-say="jiu3"><span class="zh-digit-n">9</span><span class="zh-hanzi" lang="zh-CN">九</span><span class="zh-say-pinyin" lang="zh-Latn">jiǔ</span><small>cửu</small></button><button type="button" class="zh-digit" data-say="shi2"><span class="zh-digit-n">10</span><span class="zh-hanzi" lang="zh-CN">十</span><span class="zh-say-pinyin" lang="zh-Latn">shí</span><small>thập</small></button></div>
+<p class="zh-note-tip">Hay nhầm nhất là 4 <span lang="zh-Latn">sì</span> và 10 <span lang="zh-Latn">shí</span>. Số 4 để lưỡi thẳng và giọng rơi xuống. Số 10 cong lưỡi và giọng đi lên.</p>
+<h3>Từ 11 đến 99</h3>
+<p>Ghép giống tiếng Việt: số hàng chục, rồi <span lang="zh-CN">十</span>, rồi số lẻ.</p>
+<div class="zh-parts"><span><b lang="zh-CN">三</b><small>ba</small></span><i>+</i><span><b lang="zh-CN">十</b><small>mươi</small></span><i>+</i><span><b lang="zh-CN">五</b><small>lăm</small></span><i>=</i><span class="is-sum"><b lang="zh-CN">三十五</b><small>35</small></span></div>
+<p>Từ 11 đến 19 bắt đầu thẳng bằng <span lang="zh-CN">十</span>, không thêm “một” ở trước.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">11</th><td><span class="zh-hanzi" lang="zh-CN">十一</span><span class="zh-num-read" lang="zh-Latn">shí yī</span></td><td><button type="button" class="zh-play" data-say="shi2 yi1" aria-label="Nghe shí yī"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">14</th><td><span class="zh-hanzi" lang="zh-CN">十四</span><span class="zh-num-read" lang="zh-Latn">shí sì</span></td><td><button type="button" class="zh-play" data-say="shi2 si4" aria-label="Nghe shí sì"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">20</th><td><span class="zh-hanzi" lang="zh-CN">二十</span><span class="zh-num-read" lang="zh-Latn">èr shí</span></td><td><button type="button" class="zh-play" data-say="er4 shi2" aria-label="Nghe èr shí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">40</th><td><span class="zh-hanzi" lang="zh-CN">四十</span><span class="zh-num-read" lang="zh-Latn">sì shí</span></td><td><button type="button" class="zh-play" data-say="si4 shi2" aria-label="Nghe sì shí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">44</th><td><span class="zh-hanzi" lang="zh-CN">四十四</span><span class="zh-num-read" lang="zh-Latn">sì shí sì</span></td><td><button type="button" class="zh-play" data-say="si4 shi2 si4" aria-label="Nghe sì shí sì"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">99</th><td><span class="zh-hanzi" lang="zh-CN">九十九</span><span class="zh-num-read" lang="zh-Latn">jiǔ shí jiǔ</span></td><td><button type="button" class="zh-play" data-say="jiu3 shi2 jiu3" aria-label="Nghe jiǔ shí jiǔ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h3>Trăm, nghìn, vạn</h3>
+<p>Thêm ba chữ: <span lang="zh-CN">百</span> <span lang="zh-Latn">bǎi</span> (trăm), <span lang="zh-CN">千</span> <span lang="zh-Latn">qiān</span> (nghìn), <span lang="zh-CN">万</span> <span lang="zh-Latn">wàn</span> (vạn, tức mười nghìn). Khác tiếng Việt, phải nói rõ “một” ở trước: 100 là <span lang="zh-CN">一百</span>, không chỉ là <span lang="zh-CN">百</span>.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">100</th><td><span class="zh-hanzi" lang="zh-CN">一百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="yi4 bai3" aria-label="Nghe yì bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">365</th><td><span class="zh-hanzi" lang="zh-CN">三百六十五</span><span class="zh-num-read" lang="zh-Latn">sān bǎi liù shí wǔ</span></td><td><button type="button" class="zh-play" data-say="san1 bai3 liu4 shi2 wu3" aria-label="Nghe sān bǎi liù shí wǔ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">1.000</th><td><span class="zh-hanzi" lang="zh-CN">一千</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> qiān</span></td><td><button type="button" class="zh-play" data-say="yi4 qian1" aria-label="Nghe yì qiān"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">10.000</th><td><span class="zh-hanzi" lang="zh-CN">一万</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yí</b> wàn</span></td><td><button type="button" class="zh-play" data-say="yi2 wan4" aria-label="Nghe yí wàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h4>Đếm theo nhóm bốn số, không phải ba</h4>
+<p>Đây là chỗ người Việt hay vướng. Tiếng Việt ngắt số thành từng nhóm ba chữ số (nghìn, triệu, tỷ). Tiếng Trung ngắt thành từng nhóm bốn: <span lang="zh-CN">万</span> rồi tới <span lang="zh-CN">亿</span> <span lang="zh-Latn">yì</span> (trăm triệu).</p>
+<p>Gặp số lớn, hãy tách bốn chữ số từ bên phải. Phần bên trái là số vạn.</p>
+<div class="zh-split4" role="img" aria-label="350.000 tách thành 35 và 0000, đọc là 三十五万"><span><b>35</b><small lang="zh-CN">三十五万</small></span><span><b>0000</b><small>không cần đọc</small></span></div>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">12.000</th><td><span class="zh-hanzi" lang="zh-CN">一万二千</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yí</b> wàn èr qiān</span></td><td><button type="button" class="zh-play" data-say="yi2 wan4 er4 qian1" aria-label="Nghe yí wàn èr qiān"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">100.000</th><td><span class="zh-hanzi" lang="zh-CN">十万</span><span class="zh-num-read" lang="zh-Latn">shí wàn</span></td><td><button type="button" class="zh-play" data-say="shi2 wan4" aria-label="Nghe shí wàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">350.000</th><td><span class="zh-hanzi" lang="zh-CN">三十五万</span><span class="zh-num-read" lang="zh-Latn">sān shí wǔ wàn</span></td><td><button type="button" class="zh-play" data-say="san1 shi2 wu3 wan4" aria-label="Nghe sān shí wǔ wàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">1.000.000</th><td><span class="zh-hanzi" lang="zh-CN">一百万</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> bǎi wàn</span></td><td><button type="button" class="zh-play" data-say="yi4 bai3 wan4" aria-label="Nghe yì bǎi wàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">10.000.000</th><td><span class="zh-hanzi" lang="zh-CN">一千万</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> qiān wàn</span></td><td><button type="button" class="zh-play" data-say="yi4 qian1 wan4" aria-label="Nghe yì qiān wàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">100.000.000</th><td><span class="zh-hanzi" lang="zh-CN">一亿</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yí</b> yì</span></td><td><button type="button" class="zh-play" data-say="yi2 yi4" aria-label="Nghe yí yì"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<p>Vậy một triệu là <span lang="zh-CN">一百万</span>, nghĩa đen là “một trăm vạn”.</p>
+<h3>Số 0 ở giữa</h3>
+<ul>
+<li>Có số 0 ở giữa thì đọc <span lang="zh-CN">零</span> <span lang="zh-Latn">líng</span>, giống “lẻ” hoặc “linh”.</li>
+<li>Nhiều số 0 liền nhau chỉ đọc một lần.</li>
+<li>Số 0 ở cuối thì không đọc.</li>
+<li>Trong số lớn, 10 ở giữa đọc đủ là <span lang="zh-CN">一十</span>, như 110 là <span lang="zh-CN">一百一十</span>.</li></ul>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">105</th><td><span class="zh-hanzi" lang="zh-CN">一百零五</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> bǎi líng wǔ</span></td><td><button type="button" class="zh-play" data-say="yi4 bai3 ling2 wu3" aria-label="Nghe yì bǎi líng wǔ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">110</th><td><span class="zh-hanzi" lang="zh-CN">一百一十</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> bǎi yī shí</span></td><td><button type="button" class="zh-play" data-say="yi4 bai3 yi1 shi2" aria-label="Nghe yì bǎi yī shí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">150</th><td><span class="zh-hanzi" lang="zh-CN">一百五十</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> <b class="is-changed">bái</b> wǔ shí</span></td><td><button type="button" class="zh-play" data-say="yi4 bai2 wu3 shi2" aria-label="Nghe yì bái wǔ shí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">1.005</th><td><span class="zh-hanzi" lang="zh-CN">一千零五</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> qiān líng wǔ</span></td><td><button type="button" class="zh-play" data-say="yi4 qian1 ling2 wu3" aria-label="Nghe yì qiān líng wǔ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">1.050</th><td><span class="zh-hanzi" lang="zh-CN">一千零五十</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> qiān líng wǔ shí</span></td><td><button type="button" class="zh-play" data-say="yi4 qian1 ling2 wu3 shi2" aria-label="Nghe yì qiān líng wǔ shí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">10.500</th><td><span class="zh-hanzi" lang="zh-CN">一万零五百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yí</b> wàn líng <b class="is-changed">wú</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="yi2 wan4 ling2 wu2 bai3" aria-label="Nghe yí wàn líng wú bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<p class="zh-note-tip">Khi nói nhanh, người ta hay bỏ chữ cuối: <span lang="zh-CN">一百五</span> là 150, không phải 105. Muốn nói 105 phải có <span lang="zh-CN">零</span>: <span lang="zh-CN">一百零五</span>.</p>
+<h3>Số 2 có hai cách nói</h3>
+<dl class="zh-defs">
+<dt><span lang="zh-CN">二</span> <span lang="zh-Latn">èr</span></dt><dd>Dùng khi đếm số, ở hàng chục và hàng đơn vị, và cho thứ tự: <span lang="zh-CN">十二</span> (12), <span lang="zh-CN">二十</span> (20), <span lang="zh-CN">第二</span> (thứ hai).</dd>
+<dt><span lang="zh-CN">两</span> <span lang="zh-Latn">liǎng</span></dt><dd>Dùng khi nói số lượng: <span lang="zh-CN">两个人</span> (hai người), <span lang="zh-CN">两点</span> (hai giờ). Cũng dùng khi 2 đứng đầu, ngay trước nghìn, vạn: <span lang="zh-CN">两千</span>, <span lang="zh-CN">两万</span>.</dd></dl>
+<p>Trước <span lang="zh-CN">百</span>, cả <span lang="zh-CN">两百</span> và <span lang="zh-CN">二百</span> đều đúng. Khi 2 nằm giữa một số lớn thì thường dùng <span lang="zh-CN">二</span>, như <span lang="zh-CN">一万二千</span> (12.000).</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">2</th><td><span class="zh-hanzi" lang="zh-CN">二</span><span class="zh-num-read" lang="zh-Latn">èr</span></td><td><button type="button" class="zh-play" data-say="er4" aria-label="Nghe èr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">12</th><td><span class="zh-hanzi" lang="zh-CN">十二</span><span class="zh-num-read" lang="zh-Latn">shí èr</span></td><td><button type="button" class="zh-play" data-say="shi2 er4" aria-label="Nghe shí èr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">200</th><td><span class="zh-hanzi" lang="zh-CN">两百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">liáng</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="liang2 bai3" aria-label="Nghe liáng bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">2.000</th><td><span class="zh-hanzi" lang="zh-CN">两千</span><span class="zh-num-read" lang="zh-Latn">liǎng qiān</span></td><td><button type="button" class="zh-play" data-say="liang3 qian1" aria-label="Nghe liǎng qiān"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">22.000</th><td><span class="zh-hanzi" lang="zh-CN">两万二千</span><span class="zh-num-read" lang="zh-Latn">liǎng wàn èr qiān</span></td><td><button type="button" class="zh-play" data-say="liang3 wan4 er4 qian1" aria-label="Nghe liǎng wàn èr qiān"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h3>Thử với số của bạn</h3>
+<p>Gõ giá tiền, tiền lương hay bất kỳ số nào rồi nghe cách đọc.</p>
+<div class="zh-number-box">
+<label for="zh-number">Số cần đọc</label>
+<input type="text" id="zh-number" inputmode="numeric" autocomplete="off" maxlength="16" value="35.000">
+<div id="zh-number-result" aria-live="polite"></div>
+</div>
+<p class="zh-note-small">Âm thanh được ghép từ từng tiếng lẻ nên nghe rời hơn khi người thật nói. Tiếng được tô màu là tiếng đã đổi thanh.</p>
+<h3>Đổi thanh trong số đếm</h3>
+<ul>
+<li><span lang="zh-CN">一</span> trước <span lang="zh-CN">百</span> và <span lang="zh-CN">千</span> đọc là <b>yì</b>, trước <span lang="zh-CN">万</span> và <span lang="zh-CN">亿</span> đọc là <b>yí</b>.</li>
+<li><span lang="zh-CN">一</span> vẫn là <b>yī</b> khi đứng cuối, đứng sau <span lang="zh-CN">十</span> hoặc ở hàng chục: <span lang="zh-CN">二十一</span>, <span lang="zh-CN">十一万</span>, <span lang="zh-CN">一百一十</span>.</li>
+<li><span lang="zh-CN">五百</span>, <span lang="zh-CN">九百</span>, <span lang="zh-CN">两百</span> là hai thanh 3 đi liền, nên tiếng đầu đổi thành thanh 2.</li></ul>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Số</th><th scope="col">Cách nói</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row">500</th><td><span class="zh-hanzi" lang="zh-CN">五百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">wú</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="wu2 bai3" aria-label="Nghe wú bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">900</th><td><span class="zh-hanzi" lang="zh-CN">九百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">jiú</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="jiu2 bai3" aria-label="Nghe jiú bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">1.100</th><td><span class="zh-hanzi" lang="zh-CN">一千一百</span><span class="zh-num-read" lang="zh-Latn"><b class="is-changed">yì</b> qiān <b class="is-changed">yì</b> bǎi</span></td><td><button type="button" class="zh-play" data-say="yi4 qian1 yi4 bai3" aria-label="Nghe yì qiān yì bǎi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row">20.001</th><td><span class="zh-hanzi" lang="zh-CN">两万零一</span><span class="zh-num-read" lang="zh-Latn">liǎng wàn líng yī</span></td><td><button type="button" class="zh-play" data-say="liang3 wan4 ling2 yi1" aria-label="Nghe liǎng wàn líng yī"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h3>Dùng số hằng ngày</h3>
+<h4>Đọc từng chữ số</h4>
+<p>Số điện thoại, số phòng và năm được đọc rời từng chữ số. Trong số điện thoại và số phòng, số 1 thường đọc là <span lang="zh-CN">幺</span> <span lang="zh-Latn">yāo</span> để khỏi nhầm với <span lang="zh-CN">七</span> <span lang="zh-Latn">qī</span>.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Từ</th><th scope="col">Đọc</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">二零二六年</span><small>năm 2026</small></th><td lang="zh-Latn">èr líng èr liù nián</td><td><button type="button" class="zh-play" data-say="er4 ling2 er4 liu4 nian2" aria-label="Nghe èr líng èr liù nián"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">幺幺零</span><small>110, số gọi cảnh sát ở Trung Quốc</small></th><td lang="zh-Latn">yāo yāo líng</td><td><button type="button" class="zh-play" data-say="yao1 yao1 ling2" aria-label="Nghe yāo yāo líng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h4>Ngày tháng và thứ tự</h4>
+<p>Nói từ lớn tới nhỏ: năm, tháng, ngày. Thêm <span lang="zh-CN">第</span> <span lang="zh-Latn">dì</span> trước một số thì thành “thứ”.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Từ</th><th scope="col">Đọc</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">十二月</span><small>tháng mười hai</small></th><td lang="zh-Latn">shí èr yuè</td><td><button type="button" class="zh-play" data-say="shi2 er4 yue4" aria-label="Nghe shí èr yuè"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">二十四号</span><small>ngày 24</small></th><td lang="zh-Latn">èr shí sì hào</td><td><button type="button" class="zh-play" data-say="er4 shi2 si4 hao4" aria-label="Nghe èr shí sì hào"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">第一</span><small>thứ nhất</small></th><td lang="zh-Latn">dì yī</td><td><button type="button" class="zh-play" data-say="di4 yi1" aria-label="Nghe dì yī"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">第二</span><small>thứ hai</small></th><td lang="zh-Latn">dì èr</td><td><button type="button" class="zh-play" data-say="di4 er4" aria-label="Nghe dì èr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h4>Giờ, tuổi và tiền</h4>
+<p><span lang="zh-CN">点</span> là giờ, <span lang="zh-CN">岁</span> là tuổi. Khi nói chuyện, tiền thường đếm bằng <span lang="zh-CN">块</span>, còn trên giấy viết <span lang="zh-CN">元</span> <span lang="zh-Latn">yuán</span>.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-num-table"><thead><tr><th scope="col">Từ</th><th scope="col">Đọc</th><th scope="col">Nghe</th></tr></thead><tbody><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">两点</span><small>hai giờ</small></th><td lang="zh-Latn"><b class="is-changed">liáng</b> diǎn</td><td><button type="button" class="zh-play" data-say="liang2 dian3" aria-label="Nghe liáng diǎn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">三点半</span><small>ba giờ rưỡi</small></th><td lang="zh-Latn">sān diǎn bàn</td><td><button type="button" class="zh-play" data-say="san1 dian3 ban4" aria-label="Nghe sān diǎn bàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">二十岁</span><small>20 tuổi</small></th><td lang="zh-Latn">èr shí suì</td><td><button type="button" class="zh-play" data-say="er4 shi2 sui4" aria-label="Nghe èr shí suì"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">五块</span><small>5 tệ</small></th><td lang="zh-Latn">wǔ kuài</td><td><button type="button" class="zh-play" data-say="wu3 kuai4" aria-label="Nghe wǔ kuài"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">两百块</span><small>200 tệ</small></th><td lang="zh-Latn"><b class="is-changed">liáng</b> bǎi kuài</td><td><button type="button" class="zh-play" data-say="liang2 bai3 kuai4" aria-label="Nghe liáng bǎi kuài"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></td></tr></tbody></table></div>
+<h3>Vài điều thú vị</h3>
+<ul>
+<li>Số 8 <span lang="zh-Latn">bā</span> được ưa thích vì gần âm với <span lang="zh-CN">发</span> <span lang="zh-Latn">fā</span> (phát tài).</li>
+<li>Nhiều người tránh số 4 <span lang="zh-Latn">sì</span> vì gần âm với <span lang="zh-CN">死</span> <span lang="zh-Latn">sǐ</span> (chết). Có toà nhà bỏ luôn tầng 4.</li>
+<li>Người Trung Quốc đếm từ 1 tới 10 chỉ bằng một tay. Ví dụ, số 6 là giơ ngón cái và ngón út, số 8 thường là giơ ngón cái và ngón trỏ.</li></ul>
+<p class="zh-note-tip">Mẹo tập: đọc to mọi con số bạn gặp trong ngày, như giá tiền, biển số xe, giờ trên điện thoại.</p>
+<p class="zh-error" id="zh-note-error" role="alert"></p>
+<p class="zh-note-cta"><button type="button" class="fc-btn fc-btn-next" data-view="practice">Luyện nghe số</button></p>
+        </article>
+        <!-- notes:end -->
+        <div id="numbers-app" data-practice hidden></div>
+        <p class="zh-credit">
+            Audio: <a href="https://github.com/davinfifield/mp3-chinese-pinyin-sound" target="_blank" rel="noopener">mp3-chinese-pinyin-sound</a> (Unlicense).
+            Some syllables: <a href="https://github.com/hugolpz/audio-cmn" target="_blank" rel="noopener">Audio-CMN</a>
+            (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, 2015), Chen Wang, Hugo Pierre Lopez.
+        </p>
+    </main>
+        
+            <!-- Footer -->
+            <footer class="site-footer">
+                <p>Made by Đậu nhỏ tung tăng</p>
+            </footer>
+</div>
+    </div>
+
+    <script type="module" src="assets/js/ui.js"></script>
+    <script type="module" src="assets/js/chinese-numbers.js"></script>
+    <script type="module" src="assets/js/chinese-notes.js"></script>
+</body>
+
+</html>
+

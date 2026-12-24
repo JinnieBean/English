@@ -338,7 +338,7 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 }
 
 /* ---------- Phone bottom bar ----------
- * Five Chinese links leave no room for the rest, so My Learning and the account
+ * Six Chinese links leave no room for the rest, so My Learning and the account
  * box show only in the drawer behind the round menu button. */
 @media (max-width: 768px) {
     .sidebar:not(.mobile-open) .nav-section + .nav-section,
@@ -513,4 +513,53 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
     .zh-note .zh-sums { grid-template-columns: 1fr; }
 }
 
-.zh-center { grid-column: 1 / -1; }
+/* ---------- Numbers ---------- */
+.zh-digits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-4) 0; }
+.zh-digit {
+    display: grid;
+    justify-items: center;
+    padding: var(--space-3) var(--space-1);
+    border: 1px solid var(--line-color);
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    line-height: 1.35;
+    cursor: pointer;
+}
+.zh-digit:hover { border-color: var(--accent-color); }
+.zh-digit.is-playing { border-color: var(--accent-color); background: var(--accent-soft); }
+.zh-digit:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.zh-digit-n, .zh-digit small { font-size: var(--text-sm); color: var(--text-secondary); }
+.zh-digit .zh-hanzi { font-size: var(--text-4xl); }
+.zh-num-table .zh-hanzi { white-space: nowrap; }
+.zh-num-table small { white-space: normal; }
+.zh-num-read { display: block; }
+.zh-num-table tbody th { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.zh-split4 { display: flex; justify-content: center; gap: var(--space-2); margin: var(--space-4) 0; text-align: center; }
+.zh-split4 span { padding: var(--space-3) var(--space-4); border: 1px solid var(--line-color); border-radius: var(--radius-md); background: var(--card-bg); }
+.zh-split4 span:first-child { border-color: var(--accent-color); background: var(--accent-soft); }
+.zh-split4 b { display: block; font-size: var(--text-3xl); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.zh-split4 small { color: var(--text-secondary); }
+.zh-number-box { padding: var(--space-5); border: 1px solid var(--line-color); border-radius: var(--radius-lg); background: var(--card-bg); text-align: center; }
+.zh-number-box label { display: block; margin-bottom: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.zh-number-box input {
+    width: 100%;
+    max-width: 320px;
+    min-height: 52px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-md);
+    background: var(--bg-color);
+    color: var(--text-primary);
+    font: 600 var(--text-2xl) var(--font-body);
+    text-align: center;
+}
+.zh-number-box input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.zh-number-hanzi { font-size: var(--text-3xl); overflow-wrap: anywhere; }
+.zh-number-pinyin { font-size: var(--text-lg); }
+.zh-number-box .zh-play { padding: 0 var(--space-5); }
+
+@media (max-width: 520px) {
+    .zh-digits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
