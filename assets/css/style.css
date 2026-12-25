@@ -860,6 +860,11 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     flex-direction: column;
 }
 
+/* "All languages" sits close to the group below it, so the menu still fits a laptop screen */
+@media (min-width: 769px) {
+    .nav-all { margin-bottom: -1rem; }
+}
+
 .nav-section-title {
     font-size: var(--text-xs);
     color: var(--text-secondary);
@@ -2834,6 +2839,7 @@ button.wf-toggle {
     .sidebar .nav-link { transition: none; }
     /* Bottom bar: the four sections and Review. The rest is in the drawer. */
     .sidebar:not(.mobile-open) .nav-section { display: contents !important; }
+    .sidebar:not(.mobile-open) .nav-all,
     .sidebar:not(.mobile-open) .nav-study:not([href="review.html"]),
     .sidebar:not(.mobile-open) .sidebar-bottom { display: none; }
     .sidebar:not(.mobile-open) .review-badge { position: absolute; top: 6px; left: 50%; margin-left: 4px; }
