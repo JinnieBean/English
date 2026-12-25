@@ -16,24 +16,24 @@ const palatal = (a, b) => (s) => {
 
 /* match(): spelling of the partner syllable for the first sound, or null */
 const CONTRASTS = [
-    { id: 'zh-z', group: 'curl', match: swapInitial('zh', 'z'), tip: 'zh curls the tongue tip back; z keeps it flat behind the teeth.' },
-    { id: 'ch-c', group: 'curl', match: swapInitial('ch', 'c'), tip: 'ch curls the tongue tip back; c keeps it flat behind the teeth.' },
-    { id: 'sh-s', group: 'curl', match: swapInitial('sh', 's'), tip: 'sh curls the tongue tip back; s keeps it flat behind the teeth.' },
-    { id: 'j-zh', group: 'palatal', match: palatal('j', 'zh'), tip: 'j has a flat tongue and spread lips; zh curls the tongue tip back.' },
-    { id: 'q-ch', group: 'palatal', match: palatal('q', 'ch'), tip: 'q has a flat tongue and spread lips; ch curls the tongue tip back.' },
-    { id: 'x-sh', group: 'palatal', match: palatal('x', 'sh'), tip: 'x has a flat tongue and spread lips; sh curls the tongue tip back.' },
-    { id: 'an-ang', group: 'nasal', match: swapEnding('an', 'ang'), tip: 'an ends with the tongue touching behind the teeth; ang ends at the back of the mouth.' },
-    { id: 'en-eng', group: 'nasal', match: swapEnding('en', 'eng'), tip: 'en ends with the tongue touching behind the teeth; eng ends at the back of the mouth.' },
-    { id: 'in-ing', group: 'nasal', match: swapEnding('in', 'ing'), tip: 'in ends with the tongue touching behind the teeth; ing ends at the back of the mouth.' },
-    { id: 'b-p', group: 'puff', match: swapInitial('b', 'p'), tip: 'p has a strong puff of air; b has none.' },
-    { id: 'd-t', group: 'puff', match: swapInitial('d', 't'), tip: 't has a strong puff of air; d has none.' },
-    { id: 'g-k', group: 'puff', match: swapInitial('g', 'k'), tip: 'k has a strong puff of air; g has none.' },
-    { id: 'j-q', group: 'puff2', match: swapInitial('j', 'q'), tip: 'q has a strong puff of air; j has none.' },
-    { id: 'zh-ch', group: 'puff2', match: swapInitial('zh', 'ch'), tip: 'ch has a strong puff of air; zh has none.' },
-    { id: 'z-c', group: 'puff2', match: swapInitial('z', 'c'), tip: 'c has a strong puff of air; z has none.' },
-    { id: 'n-l', group: 'liquid', match: swapInitial('n', 'l'), tip: 'n lets air out through the nose; l lets it out around the tongue.' },
-    { id: 'l-r', group: 'liquid', match: swapInitial('l', 'r'), tip: 'l touches the ridge behind the teeth; r curls back without touching.' },
-    { id: 'u-ü', group: 'round', match: (s) => ({ lu: 'lv', nu: 'nv', wu: 'yu' })[s] || null, tip: 'For ü, say i and round your lips; u is made further back.' }
+    { id: 'zh-z', group: 'curl', match: swapInitial('zh', 'z'), tip: 'zh uốn đầu lưỡi ra sau; z để lưỡi thẳng, sát sau răng.' },
+    { id: 'ch-c', group: 'curl', match: swapInitial('ch', 'c'), tip: 'ch uốn đầu lưỡi ra sau; c để lưỡi thẳng, sát sau răng.' },
+    { id: 'sh-s', group: 'curl', match: swapInitial('sh', 's'), tip: 'sh uốn đầu lưỡi ra sau; s để lưỡi thẳng, sát sau răng.' },
+    { id: 'j-zh', group: 'palatal', match: palatal('j', 'zh'), tip: 'j để lưỡi phẳng, môi hơi cười; zh uốn đầu lưỡi ra sau.' },
+    { id: 'q-ch', group: 'palatal', match: palatal('q', 'ch'), tip: 'q để lưỡi phẳng, môi hơi cười; ch uốn đầu lưỡi ra sau.' },
+    { id: 'x-sh', group: 'palatal', match: palatal('x', 'sh'), tip: 'x để lưỡi phẳng, môi hơi cười; sh uốn đầu lưỡi ra sau.' },
+    { id: 'an-ang', group: 'nasal', match: swapEnding('an', 'ang'), tip: 'an kết thúc khi đầu lưỡi chạm lợi trên; ang kết thúc ở cuống lưỡi.' },
+    { id: 'en-eng', group: 'nasal', match: swapEnding('en', 'eng'), tip: 'en kết thúc khi đầu lưỡi chạm lợi trên; eng kết thúc ở cuống lưỡi.' },
+    { id: 'in-ing', group: 'nasal', match: swapEnding('in', 'ing'), tip: 'in kết thúc khi đầu lưỡi chạm lợi trên; ing kết thúc ở cuống lưỡi.' },
+    { id: 'b-p', group: 'puff', match: swapInitial('b', 'p'), tip: 'p bật hơi mạnh; b không bật hơi.' },
+    { id: 'd-t', group: 'puff', match: swapInitial('d', 't'), tip: 't bật hơi mạnh; d không bật hơi.' },
+    { id: 'g-k', group: 'puff', match: swapInitial('g', 'k'), tip: 'k bật hơi mạnh; g không bật hơi.' },
+    { id: 'j-q', group: 'puff2', match: swapInitial('j', 'q'), tip: 'q bật hơi mạnh; j không bật hơi.' },
+    { id: 'zh-ch', group: 'puff2', match: swapInitial('zh', 'ch'), tip: 'ch bật hơi mạnh; zh không bật hơi.' },
+    { id: 'z-c', group: 'puff2', match: swapInitial('z', 'c'), tip: 'c bật hơi mạnh; z không bật hơi.' },
+    { id: 'n-l', group: 'liquid', match: swapInitial('n', 'l'), tip: 'n cho hơi ra mũi; l cho hơi đi hai bên lưỡi.' },
+    { id: 'l-r', group: 'liquid', match: swapInitial('l', 'r'), tip: 'l chạm đầu lưỡi vào lợi trên; r uốn lưỡi lên nhưng không chạm.' },
+    { id: 'u-ü', group: 'round', match: (s) => ({ lu: 'lv', nu: 'nv', wu: 'yu' })[s] || null, tip: 'Đọc i rồi chu tròn môi là ü; còn u thì lưỡi lùi về sau.' }
 ];
 
 /* Pairs left out of the quiz, by first syllable. Acoustic checks of the
@@ -58,13 +58,13 @@ const UNCONFIRMED = {
 };
 
 export const SOUND_GROUPS = [
-    { id: 'curl', title: 'zh ch sh / z c s', note: 'Curled or flat tongue' },
-    { id: 'palatal', title: 'j q x / zh ch sh', note: 'Front or curled tongue' },
+    { id: 'curl', title: 'zh ch sh / z c s', note: 'Uốn lưỡi hay thẳng lưỡi' },
+    { id: 'palatal', title: 'j q x / zh ch sh', note: 'Mặt lưỡi hay uốn lưỡi' },
     { id: 'nasal', title: '-n / -ng', note: 'an ang, en eng, in ing' },
-    { id: 'puff', title: 'b d g / p t k', note: 'Without or with a puff of air' },
-    { id: 'puff2', title: 'j zh z / q ch c', note: 'Without or with a puff of air' },
-    { id: 'liquid', title: 'n / l / r', note: 'Nose, side or curled' },
-    { id: 'round', title: 'u / ü', note: 'Back or front rounded vowel' }
+    { id: 'puff', title: 'b d g / p t k', note: 'Không bật hơi hay bật hơi' },
+    { id: 'puff2', title: 'j zh z / q ch c', note: 'Không bật hơi hay bật hơi' },
+    { id: 'liquid', title: 'n / l / r', note: 'Ra mũi, hai bên hay uốn lưỡi' },
+    { id: 'round', title: 'u / ü', note: 'Lưỡi lùi sau hay đưa ra trước' }
 ];
 
 const cards = new Map(PINYIN_DECKS.flatMap(d => d.cards.map(c => [c.syllable, c])));

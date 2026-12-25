@@ -454,13 +454,13 @@ weng|翁 ông lão|-|-|瓮 cái vò
 };
 
 const DECK_META = [
-    { id: 'bpmf', title: 'b p m f', note: 'Lip sounds' },
-    { id: 'dtnl', title: 'd t n l', note: 'Tongue-tip sounds' },
-    { id: 'gkh', title: 'g k h', note: 'Back-of-tongue sounds' },
-    { id: 'jqx', title: 'j q x', note: 'Front-of-tongue sounds' },
-    { id: 'zhchshr', title: 'zh ch sh r', note: 'Curled-tongue sounds' },
-    { id: 'zcs', title: 'z c s', note: 'Flat-tongue sounds' },
-    { id: 'zero', title: 'a o e y w', note: 'No initial consonant' }
+    { id: 'bpmf', title: 'b p m f', note: 'Âm môi' },
+    { id: 'dtnl', title: 'd t n l', note: 'Âm đầu lưỡi' },
+    { id: 'gkh', title: 'g k h', note: 'Âm cuống lưỡi' },
+    { id: 'jqx', title: 'j q x', note: 'Âm mặt lưỡi' },
+    { id: 'zhchshr', title: 'zh ch sh r', note: 'Âm uốn lưỡi' },
+    { id: 'zcs', title: 'z c s', note: 'Âm thẳng lưỡi' },
+    { id: 'zero', title: 'a o e y w', note: 'Không có thanh mẫu' }
 ];
 
 /** Pitch shape of tones 1-4 as SVG paths in a 28x24 box. */

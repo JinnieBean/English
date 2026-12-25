@@ -47,14 +47,14 @@ const contour = (t) => `<svg class="zh-contour" viewBox="0 0 28 24" fill="none" 
 
 /* ---------- Views ---------- */
 app.innerHTML = `
-    <h2 class="zh-title">Pinyin chart</h2>
-    <p class="zh-lead">Rows are initials, columns are finals. Pick a tone, then choose a syllable to hear it.</p>
+    <h2 class="zh-title">Bảng pinyin</h2>
+    <p class="zh-lead">Hàng là thanh mẫu, cột là vận mẫu. Chọn thanh điệu rồi bấm một âm tiết để nghe.</p>
     <div class="zh-filters">
-        <div class="zh-segment" role="group" aria-label="Finals">${FAMILIES.map(f => `
+        <div class="zh-segment" role="group" aria-label="Vận mẫu">${FAMILIES.map(f => `
             <button type="button" data-family="${f.id}">${f.label}</button>`).join('')}
         </div>
-        <div class="zh-segment" role="group" aria-label="Tone">${TONES.map(t => `
-            <button type="button" data-set-tone="${t}" aria-label="Tone ${t}">${contour(t)}${t}</button>`).join('')}
+        <div class="zh-segment" role="group" aria-label="Thanh điệu">${TONES.map(t => `
+            <button type="button" data-set-tone="${t}" aria-label="Thanh ${t}">${contour(t)}${t}</button>`).join('')}
         </div>
     </div>
     <div class="zh-detail" id="zh-detail"></div>
@@ -74,7 +74,7 @@ function renderChart() {
         <table class="zh-chart">
             <thead><tr><td></td>${family.finals.map(f => `<th scope="col">${f}</th>`).join('')}</tr></thead>
             <tbody>${rows.map(i => `
-                <tr><th scope="row">${i || '<span aria-label="No initial">–</span>'}</th>${family.finals.map(f => {
+                <tr><th scope="row">${i || '<span aria-label="Không có thanh mẫu">–</span>'}</th>${family.finals.map(f => {
                     const card = cells.get(`${i}|${f}`);
                     return card
                         ? `<td><button type="button" class="zh-cell" lang="zh-Latn" data-syllable="${card.syllable}" tabindex="-1">${markedPinyin(card.syllable, tone)}</button></td>`
@@ -98,12 +98,12 @@ function markSelected() {
 
 function renderDetail() {
     if (!selected) {
-        detail.innerHTML = '<p class="zh-detail-empty">Choose a syllable to compare its four tones.</p>';
+        detail.innerHTML = '<p class="zh-detail-empty">Chọn một âm tiết để so sánh bốn thanh.</p>';
         return;
     }
     detail.innerHTML = cards.get(selected).tones.map(t => {
         const pinyin = markedPinyin(selected, t.tone);
-        return `<button type="button" class="zh-detail-tone" data-tone="${t.tone}" aria-label="Play ${pinyin}">
+        return `<button type="button" class="zh-detail-tone" data-tone="${t.tone}" aria-label="Nghe ${pinyin}">
             <span class="zh-pinyin" lang="zh-Latn">${pinyin}</span>
             <span class="zh-hanzi" lang="zh-CN">${escapeHtml(t.hanzi) || '—'}</span>
             <span class="zh-meaning" lang="vi">${escapeHtml(t.meaning)}</span>
@@ -117,7 +117,7 @@ async function sound(t) {
     const error = document.getElementById('zh-error');
     error.textContent = '';
     const ok = await play(selected, t, detail.querySelector(`[data-tone="${t}"]`));
-    if (!ok) error.textContent = 'Could not play this sound. Check your connection and try again.';
+    if (!ok) error.textContent = 'Không phát được âm này. Hãy kiểm tra kết nối mạng rồi thử lại.';
 }
 
 function select(syllable) {

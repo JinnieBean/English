@@ -28,11 +28,11 @@ const name = (q, i) => markedPinyin(q.options[i].syllable, q.pair.tone);
 createListeningQuiz({
     app: document.getElementById('sounds-app'),
     storeKey: 'tn-zh-sounds-v1',
-    title: 'Similar sounds',
-    lead: `Listen and choose which of two similar syllables you hear. Each round has up to ${ROUND_SIZE} questions.`,
-    prompt: 'Which one do you hear?',
+    title: 'Luyện nghe âm dễ nhầm',
+    lead: `Nghe rồi chọn một trong hai âm tiết gần giống nhau. Mỗi lượt có tối đa ${ROUND_SIZE} câu.`,
+    prompt: 'Bạn nghe thấy âm nào?',
     groups: [
-        { id: 'all', title: 'All pairs', note: 'Every contrast mixed together', makeRound: () => makeRound(SOUND_CONTRASTS) },
+        { id: 'all', title: 'Tất cả các cặp', note: 'Trộn mọi cặp âm', makeRound: () => makeRound(SOUND_CONTRASTS) },
         ...SOUND_GROUPS.map(g => ({ ...g, makeRound: () => makeRound(SOUND_CONTRASTS.filter(c => c.group === g.id)) }))
     ],
     categories: SOUND_CONTRASTS,
@@ -45,6 +45,6 @@ createListeningQuiz({
     verdict: (q) => escapeHtml(q.contrast.tip),
     mixUp: (q) => {
         const [first, second] = q.contrast.id.split('-');
-        return q.answer === 0 ? `${first} heard as ${second}` : `${second} heard as ${first}`;
+        return q.answer === 0 ? `${first} nghe thành ${second}` : `${second} nghe thành ${first}`;
     }
 });

@@ -77,22 +77,22 @@ const replyRound = () => shuffled(REPLIES).slice(0, ROUND_SIZE).map(r => questio
     r.answer, REPLIES.filter(o => o.topic !== r.topic).map(o => o.answer), 'replies', { said: r.said, ask: r.said.clips }));
 
 const GROUPS = [
-    { id: 'greetings', title: 'Greetings', note: 'Hello, thanks, sorry, goodbye', makeRound: () => meaningRound('greetings', [GREETINGS]) },
-    { id: 'about', title: 'About you', note: 'Names, age, work', makeRound: () => meaningRound('about', [ABOUT]) },
-    { id: 'words', title: 'Countries and jobs', note: 'Single words', makeRound: () => meaningRound('words', [COUNTRIES, JOBS]) },
-    { id: 'replies', title: 'Choose a reply', note: 'Hear a line, pick the answer', makeRound: replyRound }
+    { id: 'greetings', title: 'Chào hỏi', note: 'Xin chào, cảm ơn, xin lỗi, tạm biệt', makeRound: () => meaningRound('greetings', [GREETINGS]) },
+    { id: 'about', title: 'Về bản thân', note: 'Tên, tuổi, công việc', makeRound: () => meaningRound('about', [ABOUT]) },
+    { id: 'words', title: 'Nước và nghề', note: 'Từng từ một', makeRound: () => meaningRound('words', [COUNTRIES, JOBS]) },
+    { id: 'replies', title: 'Chọn câu đáp', note: 'Nghe một câu rồi chọn câu trả lời', makeRound: replyRound }
 ];
 
 createListeningQuiz({
     app: document.getElementById('greetings-app'),
     storeKey: 'tn-zh-greetings-v1',
-    title: 'Greetings and introductions',
-    lead: `Listen, then choose the meaning or a fitting reply. Each round has ${ROUND_SIZE} questions.`,
-    prompt: 'What do you hear?',
+    title: 'Luyện nghe chào hỏi',
+    lead: `Nghe rồi chọn nghĩa hoặc câu đáp phù hợp. Mỗi lượt có ${ROUND_SIZE} câu.`,
+    prompt: 'Bạn nghe thấy gì?',
     groups: GROUPS,
     categories: GROUPS.map(g => ({ id: g.id, label: g.title })),
     heading: (q) => (q.said ? '…' : '?'),
-    promptFor: (q) => (q.said ? 'Which reply fits?' : null),
+    promptFor: (q) => (q.said ? 'Câu đáp nào phù hợp?' : null),
     reveal: (q) => (q.said || q.options[q.answer]).hanzi,
     option: (q, i) => {
         const o = q.options[i];
@@ -108,6 +108,6 @@ createListeningQuiz({
         return `<span lang="zh-Latn">${p.pinyin}</span>, <span lang="vi">${p.meaning}</span>`;
     },
     mixUp: (q) => (q.said
-        ? `${q.said.hanzi} answered with ${q.options[q.chosen].hanzi}`
-        : `${q.options[q.answer].hanzi} heard as ${q.options[q.chosen].hanzi}`)
+        ? `${q.said.hanzi} được đáp bằng ${q.options[q.chosen].hanzi}`
+        : `${q.options[q.answer].hanzi} nghe thành ${q.options[q.chosen].hanzi}`)
 });

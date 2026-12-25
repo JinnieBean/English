@@ -61,7 +61,9 @@ groups.forEach(group => group.addEventListener('toggle', () => {
     document.body.classList.toggle('zh-panel-open', inBar() && groups.some(g => g.open));
 }));
 document.addEventListener('click', (e) => {
-    if (inBar() && !e.target.closest('.zh-nav-group')) groups.forEach(g => { g.open = false; });
+    // A link to a part of the page already open (#phan-2) does not leave it
+    const here = e.target.closest('.zh-nav-links a')?.pathname === location.pathname;
+    if (inBar() && (here || !e.target.closest('.zh-nav-group'))) groups.forEach(g => { g.open = false; });
 });
 document.addEventListener('keydown', (e) => {
     const open = inBar() && groups.find(g => g.open);

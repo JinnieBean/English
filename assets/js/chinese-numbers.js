@@ -36,7 +36,7 @@ renderNumber();
 /* ---------- Listening practice ---------- */
 const ROUND_SIZE = 10;
 const CHOICES = 4;
-const format = (n) => n.toLocaleString('en-US');
+const format = (n) => n.toLocaleString('vi-VN');
 const between = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
 /** Numbers that are easy to mix up with n: digits swapped, a 0 moved, one digit off. */
@@ -49,7 +49,7 @@ function lookalikes(n, min, max) {
     };
     digits.forEach((_, i) => {
         if (i) { const s = [...digits]; [s[i - 1], s[i]] = [s[i], s[i - 1]]; add(s); }
-        if (digits[i] === '0' && n >= 1000) return; // 179,001 next to 179,000 gives itself away
+        if (digits[i] === '0' && n >= 1000) return; // 179.001 next to 179.000 gives itself away
         for (const step of [1, 9]) {
             const s = [...digits];
             s[i] = (Number(s[i]) + step) % 10;
@@ -85,20 +85,20 @@ function makeRound(range) {
 }
 
 const RANGES = [
-    { id: 'digits', min: 0, max: 10, title: '0 – 10', note: 'The basic digits' },
-    { id: 'tens', min: 11, max: 99, title: '11 – 99', note: 'Built with 十' },
-    { id: 'hundreds', min: 100, max: 999, title: '100 – 999', note: '百, and 零 for a gap' },
-    { id: 'large', min: 1000, max: 999999, title: '1,000 – 999,999', note: '千 and 万' }
+    { id: 'digits', min: 0, max: 10, title: '0 – 10', note: 'Các số cơ bản' },
+    { id: 'tens', min: 11, max: 99, title: '11 – 99', note: 'Ghép với 十' },
+    { id: 'hundreds', min: 100, max: 999, title: '100 – 999', note: '百, và 零 khi khuyết hàng chục' },
+    { id: 'large', min: 1000, max: 999999, title: '1.000 – 999.999', note: '千 và 万' }
 ];
 
 createListeningQuiz({
     app: document.getElementById('numbers-app'),
     storeKey: 'tn-zh-numbers-v1',
-    title: 'Number listening',
-    lead: `Listen to a number and choose the one you hear. Each round has ${ROUND_SIZE} questions.`,
-    prompt: 'Which number do you hear?',
+    title: 'Luyện nghe số',
+    lead: `Nghe một số rồi chọn số bạn nghe được. Mỗi lượt có ${ROUND_SIZE} câu.`,
+    prompt: 'Bạn nghe thấy số nào?',
     groups: RANGES.map(r => ({ ...r, makeRound: () => makeRound(r) })),
-    categories: RANGES.map(r => ({ id: r.id, label: r.title.replace(',000 – 999,999', ',000 +') })),
+    categories: RANGES.map(r => ({ id: r.id, label: r.title.replace(' – 999.999', ' trở lên') })),
     heading: () => '?',
     reveal: (q) => format(q.options[q.answer].value),
     option: (q, i) => {
@@ -110,5 +110,5 @@ createListeningQuiz({
         const { words } = q.options[q.answer];
         return `<span lang="zh-CN">${hanziOf(words)}</span>, <span lang="zh-Latn">${pinyinHtml(words)}</span>`;
     },
-    mixUp: (q) => `${format(q.options[q.answer].value)} heard as ${format(q.options[q.chosen].value)}`
+    mixUp: (q) => `${format(q.options[q.answer].value)} nghe thành ${format(q.options[q.chosen].value)}`
 });

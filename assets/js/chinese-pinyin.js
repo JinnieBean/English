@@ -30,7 +30,7 @@ async function playTone(tone) {
     showError('');
     const btn = app.querySelector(`.zh-face:not([inert]) [data-tone="${tone}"]`);
     const ok = await play(cards[index].syllable, tone, btn);
-    if (!ok) showError('Could not play this sound. Check your connection and try again.');
+    if (!ok) showError('Không phát được âm này. Hãy kiểm tra kết nối mạng rồi thử lại.');
 }
 function showError(text) {
     const el = document.getElementById('zh-error');
@@ -92,17 +92,17 @@ function flip() {
 
 /* ---------- Views ---------- */
 function renderDecks() {
-    document.title = "Pinyin Flashcards — Thor's Notes";
+    document.title = "Pinyin — Thor's Notes";
     app.innerHTML = `
         <h2 class="zh-title" tabindex="-1">Pinyin</h2>
-        <p class="zh-lead">Pick a group of initials. Each card is one syllable, with all four tones to hear on the back.</p>
+        <p class="zh-lead">Chọn một nhóm thanh mẫu. Mỗi thẻ là một âm tiết, mặt sau có đủ bốn thanh để nghe.</p>
         <div class="zh-decks">${PINYIN_DECKS.map(d => {
             const n = knownIn(d.cards);
             return `
             <a class="zh-deck" href="?deck=${d.id}#practice" data-deck="${d.id}">
                 <span class="zh-deck-title">${escapeHtml(d.title)}</span>
                 <span class="zh-deck-note">${escapeHtml(d.note)}</span>
-                <span class="zh-deck-count">${n} / ${d.cards.length} known</span>
+                <span class="zh-deck-count">${n} / ${d.cards.length} đã thuộc</span>
                 <span class="zh-bar" aria-hidden="true"><span style="width:${(n / d.cards.length) * 100}%"></span></span>
             </a>`;
         }).join('')}</div>`;
@@ -112,9 +112,9 @@ function frontHtml(card) {
     const split = splitSyllable(card.syllable);
     return `<div class="zh-face zh-front">
         <div class="zh-syllable" lang="zh-Latn">${plainPinyin(card.syllable)}</div>
-        <div class="zh-split">${split || 'no initial'}</div>
-        <button type="button" class="zh-play" data-tone="1">${PLAY_ICON} Tone 1</button>
-        <p class="zh-hint">Flip to compare all four tones</p>
+        <div class="zh-split">${split || 'không có thanh mẫu'}</div>
+        <button type="button" class="zh-play" data-tone="1">${PLAY_ICON} Thanh 1</button>
+        <p class="zh-hint">Lật thẻ để so sánh bốn thanh</p>
     </div>`;
 }
 
@@ -122,11 +122,11 @@ function backHtml(card) {
     return `<div class="zh-face zh-back-face" inert><ul class="zh-tones">${card.tones.map(t => {
         const pinyin = markedPinyin(card.syllable, t.tone);
         return `<li class="zh-tone">
-            <svg class="zh-contour" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Tone ${t.tone}"><path d="${TONE_CONTOURS[t.tone - 1]}"/></svg>
+            <svg class="zh-contour" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Thanh ${t.tone}"><path d="${TONE_CONTOURS[t.tone - 1]}"/></svg>
             <span class="zh-pinyin" lang="zh-Latn">${pinyin}</span>
             <span class="zh-hanzi" lang="zh-CN">${escapeHtml(t.hanzi) || '—'}</span>
             <span class="zh-meaning" lang="vi">${escapeHtml(t.meaning)}</span>
-            <button type="button" class="zh-play" data-tone="${t.tone}" aria-label="Play ${pinyin}">${PLAY_ICON}</button>
+            <button type="button" class="zh-play" data-tone="${t.tone}" aria-label="Nghe ${pinyin}">${PLAY_ICON}</button>
         </li>`;
     }).join('')}</ul></div>`;
 }
@@ -141,29 +141,29 @@ function renderStudy() {
     document.title = `${deck.title} · Pinyin — Thor's Notes`;
     app.innerHTML = `
         <div class="zh-study">
-            <a class="zh-back" href="chinese_pinyin.html#practice" data-deck="">&larr; All groups</a>
+            <a class="zh-back" href="chinese_pinyin.html#practice" data-deck="">&larr; Tất cả các nhóm</a>
             <div class="zh-study-head">
                 <h2>${escapeHtml(deck.title)}</h2>
-                <span class="zh-counter" aria-live="polite">${done ? 'Done' : `${index + 1} / ${cards.length}`}</span>
+                <span class="zh-counter" aria-live="polite">${done ? 'Xong' : `${index + 1} / ${cards.length}`}</span>
             </div>
             <div class="zh-bar" aria-hidden="true"><span style="width:${progress}%"></span></div>
             ${done ? `
             <div class="zh-card"><div class="zh-face">
-                <div class="fc-summary-title">Session complete!</div>
-                <p class="fc-summary-text">${knownIn(cards)} / ${cards.length} syllables marked as known.</p>
+                <div class="fc-summary-title">Hết thẻ rồi!</div>
+                <p class="fc-summary-text">${knownIn(cards)} / ${cards.length} âm tiết đã thuộc.</p>
             </div></div>` : `
             <div class="zh-card ${known.has(card.syllable) ? 'is-known' : ''}" data-card><div class="zh-card-inner">${frontHtml(card)}${backHtml(card)}</div></div>
             <div class="zh-actions">
-                <button type="button" class="fc-btn fc-btn-unknown" data-act="unknown" title="Still learning (1)">&#10007; Learning</button>
-                <button type="button" class="fc-btn fc-btn-prev" data-act="prev" title="Previous (&larr;)" ${index === 0 ? 'disabled' : ''}>&larr; Prev</button>
-                <button type="button" class="fc-btn fc-btn-flip" data-act="flip" title="Flip (Space)">Flip</button>
-                <button type="button" class="fc-btn fc-btn-next" data-act="next" title="Next (&rarr;)">Next &rarr;</button>
-                <button type="button" class="fc-btn fc-btn-known" data-act="known" title="Known (2)">&#10003; Known</button>
+                <button type="button" class="fc-btn fc-btn-unknown" data-act="unknown" title="Chưa thuộc (1)">&#10007; Chưa thuộc</button>
+                <button type="button" class="fc-btn fc-btn-prev" data-act="prev" title="Thẻ trước (&larr;)" ${index === 0 ? 'disabled' : ''}>&larr; Trước</button>
+                <button type="button" class="fc-btn fc-btn-flip" data-act="flip" title="Lật thẻ (phím cách)">Lật</button>
+                <button type="button" class="fc-btn fc-btn-next" data-act="next" title="Thẻ sau (&rarr;)">Sau &rarr;</button>
+                <button type="button" class="fc-btn fc-btn-known" data-act="known" title="Đã thuộc (2)">&#10003; Đã thuộc</button>
             </div>`}
             <div class="zh-tools">
-                <button type="button" class="fc-btn fc-btn-prev" data-act="shuffle">Shuffle</button>
-                ${unknown ? `<button type="button" class="fc-btn fc-btn-prev" data-act="unknown-only">Study unknown (${unknown})</button>` : ''}
-                <button type="button" class="fc-btn fc-btn-prev" data-act="restart">Restart all</button>
+                <button type="button" class="fc-btn fc-btn-prev" data-act="shuffle">Trộn thẻ</button>
+                ${unknown ? `<button type="button" class="fc-btn fc-btn-prev" data-act="unknown-only">Học thẻ chưa thuộc (${unknown})</button>` : ''}
+                <button type="button" class="fc-btn fc-btn-prev" data-act="restart">Học lại từ đầu</button>
             </div>
             <p class="zh-error" id="zh-error" role="alert"></p>
         </div>`;

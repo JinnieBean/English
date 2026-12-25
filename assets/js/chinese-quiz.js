@@ -30,7 +30,7 @@ export const contourSvg = (tone) => `<svg class="zh-contour" viewBox="0 0 28 24"
  *   promptFor(q) prompt for this question, when it differs from prompt
  *   reveal(q)    text that replaces it afterwards (default: the marked pinyin)
  *   option(q, i) HTML of one option; q.chosen is null until answered
- *   verdict(q)   HTML shown after "Correct" / the wrong choice
+ *   verdict(q)   HTML shown after the right or wrong mark
  *   mixUp(q)     short text naming the confusion behind a wrong answer
  */
 export function createListeningQuiz(config) {
@@ -79,7 +79,7 @@ export function createListeningQuiz(config) {
         const show = (text) => { const el = document.getElementById('zh-error'); if (el) el.textContent = text; };
         show('');
         const ok = await playWord(clipsOf(option), app.querySelector(selector));
-        if (!ok) show('Could not play this sound. Check your connection and try again.');
+        if (!ok) show('Không phát được âm này. Hãy kiểm tra kết nối mạng rồi thử lại.');
     }
     function ask() {
         sound(asked(current()), '[data-act="replay"]');
@@ -136,7 +136,7 @@ export function createListeningQuiz(config) {
                     <span class="zh-deck-note">${escapeHtml(g.note)}</span>
                 </button>`).join('')}</div>
             ${categories.some(c => totals[c.id][1]) ? `<section class="zh-totals">
-                <h3>Correct answers so far</h3>
+                <h3>Kết quả đến nay</h3>
                 ${scoreRows(totals)}
             </section>` : ''}`;
     }
@@ -149,7 +149,7 @@ export function createListeningQuiz(config) {
         const lang = /\p{Script=Han}/u.test(heading) ? 'zh-CN' : 'zh-Latn';
         app.innerHTML = `
             <div class="zh-study">
-                <button type="button" class="zh-back" data-act="home">&larr; All groups</button>
+                <button type="button" class="zh-back" data-act="home">&larr; Tất cả các nhóm</button>
                 <div class="zh-study-head">
                     <h2>${escapeHtml(group.title)}</h2>
                     <span class="zh-counter">${index + 1} / ${round.length}</span>
@@ -157,9 +157,9 @@ export function createListeningQuiz(config) {
                 <div class="zh-bar" aria-hidden="true"><span style="width:${((index + 1) / round.length) * 100}%"></span></div>
                 <div class="zh-ask">
                     <div class="zh-syllable" lang="${lang}">${escapeHtml(heading)}</div>
-                    <button type="button" class="zh-play" data-act="replay">${PLAY_ICON} Play again</button>
+                    <button type="button" class="zh-play" data-act="replay">${PLAY_ICON} Nghe lại</button>
                     <p class="zh-verdict ${done ? (right ? 'is-right' : 'is-wrong') : ''}" aria-live="polite">${done
-                        ? `${right ? '&#10003; Correct.' : '&#10007; Not quite.'} ${config.verdict(q)}`
+                        ? `${right ? '&#10003; Đúng rồi.' : '&#10007; Chưa đúng.'} ${config.verdict(q)}`
                         : escapeHtml(config.promptFor?.(q) || config.prompt)}</p>
                 </div>
                 <div class="zh-options" style="--zh-options:${q.columns || q.options.length}">${q.options.map((o, i) => `
@@ -167,7 +167,7 @@ export function createListeningQuiz(config) {
                         ${config.option(q, i)}
                     </button>`).join('')}</div>
                 <div class="zh-tools">
-                    ${done ? `<button type="button" class="fc-btn fc-btn-next" data-act="next" title="Next (&rarr;)">${index + 1 < round.length ? 'Next &rarr;' : 'See results'}</button>` : ''}
+                    ${done ? `<button type="button" class="fc-btn fc-btn-next" data-act="next" title="Câu tiếp (&rarr;)">${index + 1 < round.length ? 'Câu tiếp &rarr;' : 'Xem kết quả'}</button>` : ''}
                 </div>
                 <p class="zh-error" id="zh-error" role="alert"></p>
             </div>`;
@@ -186,14 +186,14 @@ export function createListeningQuiz(config) {
         const worst = [...mixUps].sort((a, b) => b[1] - a[1]).slice(0, 3);
         app.innerHTML = `
             <div class="zh-study">
-                <button type="button" class="zh-back" data-act="home">&larr; All groups</button>
-                <h2 class="zh-title" tabindex="-1">${round.length - missed.length} / ${round.length} correct</h2>
+                <button type="button" class="zh-back" data-act="home">&larr; Tất cả các nhóm</button>
+                <h2 class="zh-title" tabindex="-1">${round.length - missed.length} / ${round.length} câu đúng</h2>
                 ${scoreRows(scores)}
-                ${worst.length ? `<h3 class="zh-subhead">Most common mix-ups</h3>
+                ${worst.length ? `<h3 class="zh-subhead">Hay nhầm nhất</h3>
                 <ul class="zh-mixups">${worst.map(([text, n]) => `<li>${escapeHtml(text)}: ${n}&times;</li>`).join('')}</ul>` : ''}
                 <div class="zh-tools">
-                    ${missed.length ? `<button type="button" class="fc-btn fc-btn-next" data-act="retry">Retry missed (${missed.length})</button>` : ''}
-                    <button type="button" class="fc-btn fc-btn-prev" data-act="again">New round</button>
+                    ${missed.length ? `<button type="button" class="fc-btn fc-btn-next" data-act="retry">Làm lại câu sai (${missed.length})</button>` : ''}
+                    <button type="button" class="fc-btn fc-btn-prev" data-act="again">Lượt mới</button>
                 </div>
             </div>`;
         focus('.zh-title');

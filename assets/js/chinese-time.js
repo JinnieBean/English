@@ -93,7 +93,7 @@ const timeOption = ([hour, minute]) => ({
 });
 const wrapHour = (h) => (h + 11) % 12 + 1;
 
-const priceOption = (fen) => spoken(fen, `¥${(fen / 100).toFixed(2)}`, readPrice(fen));
+const priceOption = (fen) => spoken(fen, `${(fen / 100).toFixed(2).replace('.', ',')} tệ`, readPrice(fen));
 
 /** kinds: make() draws a value, near(value) lists easy mix-ups, option() builds the choice */
 const KINDS = {
@@ -138,18 +138,18 @@ function makeRound(id) {
 }
 
 const GROUPS = [
-    { id: 'days', title: 'Days', note: 'Weekdays, today, tomorrow' },
-    { id: 'dates', title: 'Dates', note: 'Written day / month' },
-    { id: 'times', title: 'Clock times', note: 'Hours, minutes and 半' },
-    { id: 'prices', title: 'Prices', note: '块 and 毛' }
+    { id: 'days', title: 'Thứ và ngày', note: 'Các thứ, hôm nay, ngày mai' },
+    { id: 'dates', title: 'Ngày tháng', note: 'Viết ngày / tháng' },
+    { id: 'times', title: 'Giờ giấc', note: 'Giờ, phút và 半' },
+    { id: 'prices', title: 'Giá tiền', note: '块 và 毛' }
 ];
 
 createListeningQuiz({
     app: document.getElementById('time-app'),
     storeKey: 'tn-zh-time-v1',
-    title: 'Dates, time and money',
-    lead: `Listen and choose what you hear. Each round has ${ROUND_SIZE} questions.`,
-    prompt: 'What do you hear?',
+    title: 'Luyện nghe ngày giờ và tiền',
+    lead: `Nghe rồi chọn ý đúng. Mỗi lượt có ${ROUND_SIZE} câu.`,
+    prompt: 'Bạn nghe thấy gì?',
     groups: GROUPS.map(g => ({ ...g, makeRound: () => makeRound(g.id) })),
     categories: GROUPS.map(g => ({ id: g.id, label: g.title })),
     heading: () => '?',
@@ -163,5 +163,5 @@ createListeningQuiz({
         const { label, pinyin } = q.options[q.answer];
         return `<span lang="zh-Latn">${pinyin}</span>, <span lang="vi">${label}</span>`;
     },
-    mixUp: (q) => `${q.options[q.answer].label} heard as ${q.options[q.chosen].label}`
+    mixUp: (q) => `${q.options[q.answer].label} nghe thành ${q.options[q.chosen].label}`
 });
