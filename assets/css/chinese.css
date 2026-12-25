@@ -372,7 +372,7 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
         position: fixed;
         left: 12px;
         right: 12px;
-        max-width: 520px;
+        max-width: 448px;
         bottom: calc(var(--bar-top) + 8px);
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -382,8 +382,8 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
         border: 0;
         border-radius: 24px;
         background: var(--glass-panel);
-        -webkit-backdrop-filter: blur(16px) saturate(1.8);
-        backdrop-filter: blur(16px) saturate(1.8);
+        -webkit-backdrop-filter: blur(20px) saturate(1.8);
+        backdrop-filter: blur(20px) saturate(1.8);
         box-shadow: var(--glass-rim), var(--shadow-lg);
     }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link {

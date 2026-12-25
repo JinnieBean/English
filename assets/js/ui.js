@@ -5,6 +5,7 @@
  *          Progress Indicator (#11), Breadcrumb (#5), Stats (#8)
  */
 import { escapeHtml, formatTime, applyAudioVersion, recordLastStudied, getLastStudied, debounce, iconSvg } from './utils.js';
+import { initBarGlass, initTabLens } from './tab-lens.js';
 import { ensureSearchIndex, getCachedSearchIndex, searchItems } from './search-index.js';
 import {
     initStore, getKnownSet, markKnown,
@@ -2002,7 +2003,10 @@ function initSidebar() {
         document.querySelectorAll('.nav-link.is-pressed').forEach(el => el.classList.remove('is-pressed'));
     });
 
-    if (sidebar) initTabSlide(sidebar, phone);
+    if (sidebar) {
+        initBarGlass(sidebar, phone);
+        initTabLens(sidebar, phone);
+    }
 
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     if (mobileMenuBtn && sidebar) {
@@ -2085,164 +2089,6 @@ function initSidebar() {
             lastY = y;
         }, { passive: true });
     }
-}
-
-/* Phone bottom bar: hold a tab (or just start sliding) and the highlight lifts into a
-   glass drop that follows the finger; letting go opens the tab under it. A quick tap
-   stays an ordinary link click. */
-function initTabSlide(sidebar, phone) {
-    const HOLD_MS = 180, SLOP = 8, LET_GO_ABOVE = 90;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const inBar = () => phone.matches && !sidebar.classList.contains('mobile-open');
-    const isCurrent = (el) => el.matches('.active, .has-active > *');
-    let press = null;   // finger down, not sliding yet: {id, x, timer}
-    let slide = null;   // the lens is showing
-    let lastEnd = -1e9;
-
-    const start = () => {
-        const { id, x } = press;
-        clearTimeout(press.timer);
-        press = null;
-        if (slide) {    // caught again while settling
-            Object.assign(slide, { id, finger: x, goal: null, home: false, time: 0 });
-            if (!slide.frame) slide.frame = requestAnimationFrame(step);
-        } else {
-            const bar = sidebar.getBoundingClientRect();
-            const tabs = [...sidebar.querySelectorAll('.nav-link')]
-                .filter(el => el.offsetWidth && !el.closest('.zh-nav-links'))
-                .map(el => {
-                    const r = el.getBoundingClientRect();
-                    return { el, x: r.left - bar.left + r.width / 2, w: r.width - 2 };
-                });
-            if (!tabs.length) return;
-            const lens = document.createElement('span');
-            lens.className = 'tab-lens';
-            slide = { id, finger: x, left: bar.left, tabs, lens, v: 0, goal: null, home: false, time: 0 };
-            const from = tabs.find(t => isCurrent(t.el)) || nearest(x - bar.left);
-            slide.x = from.x;
-            lens.style.width = `${from.w}px`;
-            sidebar.append(lens);
-            draw();
-            void lens.offsetWidth; // so that lifting animates
-            slide.frame = requestAnimationFrame(step);
-        }
-        sidebar.classList.add('is-sliding', 'is-lifted');
-        try { sidebar.setPointerCapture(id); } catch { /* the finger has already gone */ }
-    };
-
-    const nearest = (x) => slide.tabs.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-
-    const draw = () => {
-        const s = calm.matches ? 0 : Math.min(Math.abs(slide.v) / 9000, .12);
-        slide.lens.style.transform =
-            `translate3d(${(slide.x - slide.lens.offsetWidth / 2).toFixed(2)}px,0,0) scale(${(1 + s).toFixed(3)},${(1 - s * .6).toFixed(3)})`;
-        const under = nearest(slide.x).el;
-        if (under === slide.under) return;
-        slide.under?.classList.remove('is-under');
-        under.classList.add('is-under');
-        slide.under = under;
-    };
-
-    const step = (now) => {
-        const { tabs, goal } = slide;
-        const dt = Math.min((now - (slide.time || now - 16)) / 1000, .05);
-        slide.time = now;
-        const to = goal ? goal.x : Math.max(tabs[0].x, Math.min(tabs.at(-1).x, slide.finger - slide.left));
-        if (calm.matches) { slide.x = to; slide.v = 0; }
-        else {
-            // A spring: tight under the finger, a little looser when settling
-            const [k, c] = goal ? [420, 32] : [900, 52];
-            for (let i = 0; i < 8; i++) {
-                slide.v += (k * (to - slide.x) - c * slide.v) * dt / 8;
-                slide.x += slide.v * dt / 8;
-            }
-        }
-        const still = Math.abs(to - slide.x) < .2 && Math.abs(slide.v) < 4;
-        if (goal && still) { slide.x = to; slide.v = 0; }
-        draw();
-        if (goal && still && now - lastEnd > 300) {
-            slide.frame = 0;
-            if (slide.home) clear();    // the ordinary highlight takes over in the same place
-            return;
-        }
-        slide.frame = requestAnimationFrame(step);
-    };
-
-    const clear = () => {
-        if (press) clearTimeout(press.timer);
-        press = null;
-        if (!slide) return;
-        cancelAnimationFrame(slide.frame);
-        slide.under?.classList.remove('is-under');
-        slide.lens.remove();
-        slide = null;
-        sidebar.classList.remove('is-sliding', 'is-lifted');
-    };
-
-    const settle = (tab, home) => {
-        Object.assign(slide, { id: null, goal: tab, home });
-        if (!slide.frame) { slide.time = 0; slide.frame = requestAnimationFrame(step); }
-    };
-    const goHome = () => {
-        const tab = slide.tabs.find(t => isCurrent(t.el));
-        if (tab) settle(tab, true); else clear();
-    };
-
-    const release = (e, cancelled) => {
-        if (press?.id === e.pointerId) { clearTimeout(press.timer); press = null; }
-        if (slide?.id !== e.pointerId) return;
-        lastEnd = performance.now();
-        sidebar.classList.remove('is-lifted');
-        const away = e.clientY < sidebar.getBoundingClientRect().top - LET_GO_ABOVE;
-        const tab = nearest(e.clientX - slide.left);
-        const group = tab.el.closest('details');
-        if (cancelled || away) { goHome(); return; }
-        sidebar.querySelectorAll('details[open]').forEach(d => { if (d !== group) d.open = false; });
-        if (group) {
-            // Opens its panel; the lens waits there until the panel closes
-            settle(tab, isCurrent(tab.el));
-            group.open = true;
-        } else if (isCurrent(tab.el)) {
-            settle(tab, true);
-        } else {
-            settle(tab, false);
-            tab.el.click();
-        }
-    };
-
-    sidebar.addEventListener('pointerdown', (e) => {
-        if (!inBar() || !e.isPrimary || e.button !== 0) return;
-        const link = e.target.closest('.nav-link');
-        if (!link || link.closest('.zh-nav-links')) return;
-        if (press) clearTimeout(press.timer);
-        press = { id: e.pointerId, x: e.clientX, timer: setTimeout(start, HOLD_MS) };
-    });
-    sidebar.addEventListener('pointermove', (e) => {
-        if (slide?.id === e.pointerId) { slide.finger = e.clientX; return; }
-        if (press?.id !== e.pointerId) return;
-        if (Math.abs(e.clientX - press.x) <= SLOP) return;
-        press.x = e.clientX;
-        start();
-    });
-    // On window: before the lens lifts, the pointer is not captured and may end elsewhere
-    window.addEventListener('pointerup', (e) => release(e, false));
-    window.addEventListener('pointercancel', (e) => release(e, true));
-
-    // The browser's own click, long-press menu and link dragging must not join in
-    sidebar.addEventListener('click', (e) => {
-        if (!e.isTrusted || performance.now() - lastEnd > 400 || e.detail === 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-    }, true);
-    sidebar.addEventListener('contextmenu', (e) => { if (press || slide?.id != null) e.preventDefault(); });
-    sidebar.addEventListener('dragstart', (e) => { if (inBar()) e.preventDefault(); });
-
-    sidebar.addEventListener('toggle', (e) => {
-        if (slide && slide.id === null && !slide.home && !e.target.open && slide.goal.el.closest('details') === e.target) goHome();
-    }, true);
-    phone.addEventListener('change', clear);
-    window.addEventListener('resize', clear);
-    window.addEventListener('pageshow', clear);
 }
 
 /* ==============================================

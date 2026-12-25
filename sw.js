@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v45';
+const CACHE = 'tn-cache-v51';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -54,6 +54,7 @@ const PRECACHE = [
     'assets/css/ipa-chart.css',
     'assets/css/chinese.css',
     'assets/js/ui.js',
+    'assets/js/tab-lens.js',
     'assets/js/main.js',
     'assets/js/utils.js',
     'assets/js/firebase-config.js',

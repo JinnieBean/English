@@ -26,22 +26,22 @@
     --glass-bg: rgba(255, 255, 255, 0.72);
     --glass-border: rgba(255, 255, 255, 0.45);
     /* Phone bottom bar: position and liquid glass */
-    --bar-height: 62px;
-    --bar-bottom: max(10px, calc(env(safe-area-inset-bottom) - 8px));
+    --bar-height: 64px;
+    --bar-bottom: calc(8px + env(safe-area-inset-bottom));
     --bar-top: calc(var(--bar-height) + var(--bar-bottom));
-    --glass-tint: rgba(255, 255, 255, .64);
+    --glass-tint: rgba(255, 255, 255, .68);
     --glass-active: #063c40;
+    --glass-ground: #f1f8f7; /* about what the labels stand on, for the colour fringes of the lens */
     --glass-tint-solid: rgba(255, 255, 255, .97);
-    --glass-panel: rgba(255, 255, 255, .84);
-    --glass-pill: linear-gradient(180deg, rgba(13, 112, 120, .1), rgba(13, 112, 120, .19));
-    --glass-pill-rim: inset 0 0 0 .5px rgba(13, 112, 120, .22), inset 1px 1.5px 1.5px -.5px rgba(255, 255, 255, .95),
-        inset -1px -1.5px 1.5px -.5px rgba(255, 255, 255, .8), 0 1px 4px rgba(4, 38, 42, .1);
-    --glass-lens: linear-gradient(180deg, rgba(13, 112, 120, .03), rgba(13, 112, 120, .13) 55%, rgba(13, 112, 120, .07));
-    --glass-lens-rim: inset 0 0 0 .75px rgba(13, 112, 120, .38), inset 2px 2.5px 2px -1.5px #fff,
-        inset -2px -2.5px 2px -1.5px #fff, inset 0 -8px 12px -8px rgba(13, 112, 120, .3),
-        0 8px 22px rgba(4, 38, 42, .24), 0 1px 4px rgba(4, 38, 42, .16);
-    --glass-rim: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 1.5px 2px 2px -1px #fff,
-        inset -1.5px -2px 2px -1px rgba(255, 255, 255, .85), inset 0 -6px 10px -8px rgba(10, 79, 84, .3);
+    --glass-panel: rgba(255, 255, 255, .7);
+    --glass-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='l' x2='0' y2='1'%3E%3Cstop offset='.05' stop-color='%235ff2a3'/%3E%3Cstop offset='.3' stop-color='%23f9f871'/%3E%3Cstop offset='.6' stop-color='%23ffc371'/%3E%3Cstop offset='.95' stop-color='%23ff5f6d'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x2='0' y2='1'%3E%3Cstop offset='.1' stop-color='%234facfe'/%3E%3Cstop offset='.6' stop-color='%237f6bff'/%3E%3Cstop offset='.95' stop-color='%23ff6bd6'/%3E%3C/linearGradient%3E%3ClinearGradient id='f'%3E%3Cstop offset='.2' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23000'/%3E%3C/linearGradient%3E%3ClinearGradient id='g'%3E%3Cstop offset='.55' stop-color='%23000'/%3E%3Cstop offset='.8' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cmask id='a'%3E%3Crect width='100%' height='100%' fill='url(%23f)'/%3E%3C/mask%3E%3Cmask id='b'%3E%3Crect width='100%' height='100%' fill='url(%23g)'/%3E%3C/mask%3E%3C/defs%3E%3Cg fill='none' stroke-width='3' opacity='.25'%3E%3Cg mask='url(%23a)'%3E%3Crect width='100%' height='100%' ry='50%' stroke='url(%23l)'/%3E%3C/g%3E%3Cg mask='url(%23b)'%3E%3Crect width='100%' height='100%' ry='50%' stroke='url(%23r)'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); /* light split into colours, round the highlight */
+    --glass-pill: var(--glass-ring) 0 0 / 100% 100% no-repeat, rgba(13, 112, 120, .12);
+    --glass-pill-rim: inset 0 1px 1px -.5px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(10, 50, 54, .14);
+    --glass-lens: rgba(255, 255, 255, .25);
+    --glass-lens-rim: inset 0 1px 2px -.5px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(10, 50, 54, .14), 0 6px 18px -4px rgba(10, 50, 54, .2);
+    --glass-rim: inset 0 0 0 1px rgba(10, 50, 54, .14), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .95),
+        inset 0 -1px 1px -.5px rgba(255, 255, 255, .95);
+    --glass-shadow: 0 8px 24px -6px rgba(10, 50, 54, .2);
     --shadow-sm: 0 4px 12px rgba(10, 79, 84, 0.06);
     --shadow-md: 0 8px 24px rgba(10, 79, 84, 0.12);
     --shadow-lg: 0 16px 40px rgba(10, 79, 84, 0.18);
@@ -148,18 +148,18 @@
     --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
-    --glass-tint: rgba(17, 31, 35, .76);
+    --glass-tint: rgba(17, 31, 35, .72);
     --glass-active: #d8fbfd;
+    --glass-ground: #14282d;
     --glass-tint-solid: rgba(17, 31, 35, .98);
-    --glass-panel: rgba(17, 31, 35, .86);
-    --glass-pill: linear-gradient(180deg, rgba(125, 226, 232, .22), rgba(125, 226, 232, .12));
-    --glass-pill-rim: inset 0 0 0 .5px rgba(255, 255, 255, .16), inset 1px 1.5px 1.5px -.5px rgba(255, 255, 255, .45),
-        inset -1px -1.5px 1.5px -.5px rgba(255, 255, 255, .22), 0 1px 4px rgba(0, 0, 0, .25);
-    --glass-lens: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, .13));
-    --glass-lens-rim: inset 0 0 0 .5px rgba(255, 255, 255, .25), inset 2px 2.5px 2px -1.5px rgba(255, 255, 255, .75),
-        inset -2px -2.5px 2px -1.5px rgba(255, 255, 255, .45), 0 8px 22px rgba(0, 0, 0, .45);
-    --glass-rim: inset 0 0 0 .5px rgba(255, 255, 255, .2), inset 1.5px 2px 2px -1px rgba(255, 255, 255, .5),
-        inset -1.5px -2px 2px -1px rgba(255, 255, 255, .28);
+    --glass-panel: rgba(17, 31, 35, .74);
+    --glass-pill: var(--glass-ring) 0 0 / 100% 100% no-repeat, rgba(255, 255, 255, .1);
+    --glass-pill-rim: inset 0 1px 1px -.5px rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .1);
+    --glass-lens: rgba(255, 255, 255, .06);
+    --glass-lens-rim: inset 0 1px 2px -.5px rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 18px -4px rgba(0, 0, 0, .5);
+    --glass-rim: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .28),
+        inset 0 -1px 1px -.5px rgba(255, 255, 255, .28);
+    --glass-shadow: 0 8px 24px -6px rgba(0, 0, 0, .5);
 }
 
 /* Override inline colors from TinyMCE in dark mode */
@@ -1355,14 +1355,14 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
         bottom: var(--bar-bottom);
         top: auto;
         width: auto;
-        max-width: 520px;
+        max-width: 448px;
         margin-inline: auto;
         flex: none;
         height: var(--bar-height);
         flex-direction: row;
         border: 0;
         z-index: 1000;
-        padding: 0 6px;
+        padding: 0 4px;
         justify-content: space-between;
         align-items: stretch;
         background: none;
@@ -2839,6 +2839,7 @@ button.wf-toggle {
     border: 0;
 }
 
+
 /* Mobile (#12): full-width search, drawer sidebar, scroll lock */
 @media (max-width: 768px) {
     .header-content { padding: 0; width: 100%; }
@@ -2858,22 +2859,29 @@ button.wf-toggle {
     .sidebar:not(.mobile-open) .sidebar-bottom { display: none; }
     .sidebar:not(.mobile-open) .review-badge { position: absolute; top: 6px; left: 50%; margin-left: 4px; }
 
-    /* Liquid glass. It is a pseudo-element: a backdrop-filter on .sidebar itself would trap
-       the fixed panels of the Chinese pages inside the bar. */
+    /* Liquid glass, the same frame as BillKeeper's phone bar: one sheet of glass with a fine
+       line and light along its top and bottom. --glass-refraction (tab-lens.js, Chromium
+       only) bends the page along the rim. It is a pseudo-element because a backdrop-filter
+       or transform on .sidebar itself would trap the fixed panels of the Chinese pages. */
     .sidebar:not(.mobile-open)::before {
         content: '';
         position: absolute;
         inset: 0;
-        z-index: -1;
+        z-index: -2;
         border-radius: 999px;
+        pointer-events: none;
         background: var(--glass-tint-solid);
-        box-shadow: var(--glass-rim), 0 10px 30px rgba(4, 38, 42, .2), 0 1px 4px rgba(4, 38, 42, .14);
+        box-shadow: var(--glass-rim), var(--glass-shadow);
     }
     @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-        .sidebar:not(.mobile-open)::before {
-            background: var(--glass-tint);
-            -webkit-backdrop-filter: blur(16px) saturate(1.8);
-            backdrop-filter: blur(16px) saturate(1.8);
+        @media not (prefers-reduced-transparency: reduce) {
+            .sidebar:not(.mobile-open)::before {
+                background: var(--glass-tint);
+                -webkit-backdrop-filter: blur(12px) saturate(1.7);
+                backdrop-filter: blur(12px) saturate(1.7);
+            }
+            /* Less blur keeps the bend visible */
+            .sidebar[style*="--glass-refraction"]:not(.mobile-open)::before { backdrop-filter: var(--glass-refraction) blur(3px) saturate(1.7); }
         }
     }
     .sidebar:not(.mobile-open) .nav-link { position: relative; isolation: isolate; }
@@ -2881,7 +2889,7 @@ button.wf-toggle {
     .sidebar:not(.mobile-open) .nav-link::before {
         content: '';
         position: absolute;
-        inset: 5px 1px;
+        inset: 4px 0;
         z-index: -1;
         border-radius: 999px;
     }
@@ -2890,31 +2898,32 @@ button.wf-toggle {
     .sidebar:not(.mobile-open) .nav-link { -webkit-tap-highlight-color: transparent; }
     .sidebar:not(.mobile-open) .nav-link:not(.active):active::before,
     .sidebar:not(.mobile-open) .nav-link.is-pressed::before { background: var(--glass-pill); opacity: .55; }
-    /* Hold a tab and slide: initTabSlide() in ui.js replaces the highlight with .tab-lens,
-       a glass drop behind the labels that follows the finger */
     .sidebar:not(.mobile-open) .nav-link { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .sidebar:not(.mobile-open) .zh-nav-links .nav-link { touch-action: auto; }
-    .sidebar:not(.mobile-open) .nav-link > .icon,
-    .sidebar:not(.mobile-open) .nav-link > .nav-link-text { transition: transform .2s ease-out; }
+    /* The lens (tab-lens.js). It stands in for the highlight above: at rest (--up: 0) it
+       must look exactly like it. Lifted, it is clear glass with a bright rim. */
     .sidebar.is-sliding:not(.mobile-open) .nav-link::before { content: none !important; }
     .sidebar.is-sliding:not(.mobile-open) .nav-link:not(.is-under, .zh-nav-links *) { color: var(--nav-text); }
     .sidebar.is-sliding:not(.mobile-open) .nav-link.is-under { color: var(--glass-active); }
-    .sidebar.is-lifted:not(.mobile-open) .nav-link.is-under > .icon { transform: translateY(-1px) scale(1.1); }
-    .sidebar.is-lifted:not(.mobile-open) .nav-link.is-under > .nav-link-text { transform: scale(1.05); }
-    .tab-lens { position: absolute; left: 0; top: 5px; bottom: 5px; z-index: -1; pointer-events: none; will-change: transform; }
+    .tab-lens { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; pointer-events: none; will-change: transform; }
     .tab-lens::before,
     .tab-lens::after {
         content: '';
         position: absolute;
         inset: 0;
         border-radius: 999px;
-        transition: inset .26s cubic-bezier(.3, 1.4, .5, 1), opacity .2s ease-out;
     }
-    .tab-lens::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); }
-    .tab-lens::after { background: var(--glass-lens); box-shadow: var(--glass-lens-rim); opacity: 0; }
-    .is-lifted > .tab-lens::before { inset: -8px -7px; opacity: 0; }
-    .is-lifted > .tab-lens::after { inset: -8px -7px; opacity: 1; }
-    .sidebar.mobile-open > .tab-lens { display: none; }
+    .tab-lens::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); opacity: calc(1 - var(--up, 0)); }
+    .tab-lens::after { background: var(--glass-lens); box-shadow: var(--glass-lens-rim); opacity: var(--up, 0); }
+    /* Bends the bar and the page behind it (Chromium only) */
+    .tab-lens.can-bend::after { backdrop-filter: url(#lens-glass) blur(.4px); }
+    @media (prefers-reduced-transparency: reduce) { .tab-lens.can-bend::after { backdrop-filter: none; } }
+    /* Its own picture of the labels, over the real ones */
+    .tab-lens-view { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; will-change: transform; }
+    .tab-lens-view[hidden] { display: none; }
+    .tab-prism { position: absolute; inset: 0; z-index: 1; border-radius: 999px; background: var(--glass-ring) 0 0 / 100% 100%, var(--glass-ring) 0 0 / 100% 100%; opacity: var(--up, 0); }
+    .sidebar.mobile-open > .tab-lens,
+    .sidebar.mobile-open > .tab-lens-view { display: none; }
     .sidebar:not(.mobile-open) .nav-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -6px; border-radius: 999px; }
 
     /* Lists that replace a loading skeleton, and the hub cards, are simply there:
@@ -3009,11 +3018,16 @@ button.wf-toggle {
 @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
     .sidebar:not(.mobile-open):not(.sidebar-bar-copy) .nav-link.active::before { view-transition-name: tab-pill; }
-    .sidebar:not(.mobile-open):not(.sidebar-bar-copy):not(.is-lifted) > .tab-lens { view-transition-name: tab-pill; }
+    .sidebar:not(.mobile-open):not(.sidebar-bar-copy) > .tab-lens { view-transition-name: tab-pill; }
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
     ::view-transition-group(tab-pill) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, 1.25, .5, 1); }
+    ::view-transition-image-pair(tab-pill) { animation: tab-prism .36s ease-out; }
     ::view-transition-old(tab-pill) { display: none; }
     ::view-transition-new(tab-pill) { animation: none; width: 100%; height: 100%; }
+}
+@keyframes tab-prism {
+    from, 45% { filter: drop-shadow(-1px 0 1px rgba(0, 190, 255, .22)) drop-shadow(1px 0 1px rgba(255, 60, 130, .2)); }
+    to { filter: drop-shadow(0 0 0 #0000) drop-shadow(0 0 0 #0000); }
 }
 /* "Loading…" only shows when loading takes a while */
 .loading-hint { animation: loading-hint .3s .6s both; }
