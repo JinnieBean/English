@@ -4,12 +4,13 @@
 import { escapeHtml } from './utils.js';
 import { markedPinyin } from './chinese-pinyin-data.js';
 import { HANZI_GROUPS } from './chinese-hanzi-data.js';
-import { PLAY_ICON, play, stopAudio } from './chinese-audio.js';
+import { LESSONS } from './chinese-hsk1-data.js';
+import { PLAY_ICON, play, playWord, stopAudio } from './chinese-audio.js';
 
 const LIBRARY = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/index.esm.js';
 const STROKES = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
 const STORE_KEY = 'tn-zh-hanzi-v1'; // { written: ["一", …] }
-const LOAD_ERROR = 'Could not load the strokes. Check your connection and reload the page.';
+const LOAD_ERROR = 'Không tải được nét chữ. Hãy kiểm tra kết nối mạng rồi tải lại trang.';
 
 const app = document.getElementById('hanzi-app');
 let group = null;
@@ -29,6 +30,8 @@ function markWritten(hanzi) {
 }
 
 /* ---------- Views ---------- */
+// Tone 5 is the neutral tone: no mark, and only the whole word 了 is recorded
+const pinyinOf = (c) => (c.tone === 5 ? c.syllable : markedPinyin(c.syllable, c.tone));
 const focus = (selector) => app.querySelector(selector)?.focus({ preventScroll: true });
 const say = (text) => { const el = document.getElementById('zh-write-status'); if (el) el.textContent = text; };
 const showError = (text) => { const el = document.getElementById('zh-error'); if (el) el.textContent = text; };
@@ -38,13 +41,13 @@ function renderHome() {
     group = null;
     writer = null;
     app.innerHTML = `
-        <h2 class="zh-title" tabindex="-1">Write characters</h2>
-        <p class="zh-lead">Watch how each character is written, then write it with your finger or mouse. The radical is shown in teal.</p>
+        <h2 class="zh-title" tabindex="-1">Tập viết chữ Hán</h2>
+        <p class="zh-lead">Xem cách viết từng chữ, rồi tự viết bằng ngón tay hoặc chuột. Bộ thủ có màu xanh.</p>
         <div class="zh-decks">${HANZI_GROUPS.map(g => `
             <button type="button" class="zh-deck" data-group="${g.id}">
                 <span class="zh-deck-title">${escapeHtml(g.title)}</span>
                 <span class="zh-deck-note" lang="vi">${escapeHtml(g.note)}</span>
-                <span class="zh-deck-count">${g.chars.filter(c => written.has(c.hanzi)).length} / ${g.chars.length} written</span>
+                <span class="zh-deck-count">${g.chars.filter(c => written.has(c.hanzi)).length} / ${g.chars.length} đã viết</span>
             </button>`).join('')}</div>`;
 }
 
@@ -53,30 +56,30 @@ function renderCharacter() {
     const c = group.chars[index];
     app.innerHTML = `
         <div class="zh-study">
-            <button type="button" class="zh-back" data-act="home">&larr; All groups</button>
+            <button type="button" class="zh-back" data-act="home">&larr; Tất cả các nhóm</button>
             <div class="zh-study-head">
                 <h2>${escapeHtml(group.title)}</h2>
                 <span class="zh-counter">${index + 1} / ${group.chars.length}</span>
             </div>
             <div class="zh-thumbs">${group.chars.map((x, i) => `
                 <button type="button" class="zh-thumb ${written.has(x.hanzi) ? 'is-written' : ''}" data-index="${i}" lang="zh-CN"
-                    aria-label="${x.hanzi}${written.has(x.hanzi) ? ', written' : ''}" ${i === index ? 'aria-current="true"' : ''}>${x.hanzi}</button>`).join('')}</div>
+                    aria-label="${x.hanzi}${written.has(x.hanzi) ? ', đã viết' : ''}" ${i === index ? 'aria-current="true"' : ''}>${x.hanzi}</button>`).join('')}</div>
             <div class="zh-write">
                 <div class="zh-paper" id="zh-paper" role="img" aria-label="${c.hanzi}"></div>
                 <div class="zh-char-info">
-                    <div class="zh-char-sound"><span class="zh-pinyin" lang="zh-Latn">${markedPinyin(c.syllable, c.tone)}</span>
-                        <button type="button" class="zh-play" data-act="sound" aria-label="Play ${markedPinyin(c.syllable, c.tone)}">${PLAY_ICON}</button></div>
+                    <div class="zh-char-sound"><span class="zh-pinyin" lang="zh-Latn">${pinyinOf(c)}</span>
+                        <button type="button" class="zh-play" data-act="sound" aria-label="Nghe ${pinyinOf(c)}">${PLAY_ICON}</button></div>
                     <p class="zh-char-meaning" lang="vi">${escapeHtml(c.meaning)}</p>
                     <p lang="vi">Hán Việt: <strong>${escapeHtml(c.hanviet)}</strong></p>
                     <p class="zh-char-hint" lang="vi">${escapeHtml(c.hint)}</p>
                 </div>
             </div>
-            <p class="zh-write-status" id="zh-write-status" aria-live="polite">Watch the strokes, then write it yourself.</p>
+            <p class="zh-write-status" id="zh-write-status" aria-live="polite">Xem thứ tự nét, rồi tự viết.</p>
             <div class="zh-tools">
-                <button type="button" class="fc-btn fc-btn-prev" data-act="watch">Watch</button>
-                <button type="button" class="fc-btn fc-btn-next" data-act="write">Write</button>
-                <button type="button" class="fc-btn fc-btn-prev" data-act="prev" ${index ? '' : 'disabled'}>&larr; Previous</button>
-                <button type="button" class="fc-btn fc-btn-prev" data-act="next" ${index + 1 < group.chars.length ? '' : 'disabled'}>Next &rarr;</button>
+                <button type="button" class="fc-btn fc-btn-prev" data-act="watch">Xem nét</button>
+                <button type="button" class="fc-btn fc-btn-next" data-act="write">Tự viết</button>
+                <button type="button" class="fc-btn fc-btn-prev" data-act="prev" ${index ? '' : 'disabled'}>&larr; Trước</button>
+                <button type="button" class="fc-btn fc-btn-prev" data-act="next" ${index + 1 < group.chars.length ? '' : 'disabled'}>Sau &rarr;</button>
             </div>
             <p class="zh-error" id="zh-error" role="alert"></p>
         </div>`;
@@ -115,7 +118,7 @@ function go(to) {
 
 function watch() {
     if (!writer) return;
-    say('Watch the order and direction of each stroke.');
+    say('Để ý thứ tự và hướng đi của từng nét.');
     writer.animateCharacter();
 }
 
@@ -123,18 +126,18 @@ function write() {
     if (!writer) return;
     const { hanzi } = group.chars[index];
     const total = writer.strokeCount;
-    say(`Draw stroke 1 of ${total}.`);
+    say(`Viết nét 1 trên ${total}.`);
     writer.quiz({
         showHintAfterMisses: 2,
         onMistake: ({ strokeNum, mistakesOnStroke }) =>
-            say(mistakesOnStroke > 1 ? `Follow the hint for stroke ${strokeNum + 1}.` : `Not quite. Try stroke ${strokeNum + 1} again.`),
+            say(mistakesOnStroke > 1 ? `Viết nét ${strokeNum + 1} theo gợi ý.` : `Chưa đúng. Viết lại nét ${strokeNum + 1}.`),
         onCorrectStroke: ({ strokeNum, strokesRemaining }) => {
-            if (strokesRemaining) say(`Good. Now stroke ${strokeNum + 2} of ${total}.`);
+            if (strokesRemaining) say(`Đúng rồi. Tiếp theo là nét ${strokeNum + 2} trên ${total}.`);
         },
         onComplete: ({ totalMistakes }) => {
             markWritten(hanzi);
             app.querySelector('.zh-thumb[aria-current]')?.classList.add('is-written');
-            say(totalMistakes ? `Done, with ${totalMistakes} ${totalMistakes === 1 ? 'mistake' : 'mistakes'}. Write it again to improve.` : 'Perfect, no mistakes.');
+            say(totalMistakes ? `Xong, sai ${totalMistakes} lần. Viết lại để nhớ hơn.` : 'Viết đúng hết, không sai nét nào.');
         }
     });
 }
@@ -142,8 +145,9 @@ function write() {
 async function sound() {
     const c = group.chars[index];
     showError('');
-    const ok = await play(c.syllable, c.tone, app.querySelector('[data-act="sound"]'));
-    if (!ok) showError('Could not play this sound. Check your connection and try again.');
+    const button = app.querySelector('[data-act="sound"]');
+    const ok = await (c.tone === 5 ? playWord([[c.hanzi]], button) : play(c.syllable, c.tone, button));
+    if (!ok) showError('Không phát được âm này. Hãy kiểm tra kết nối mạng rồi thử lại.');
 }
 
 const actions = {
@@ -175,4 +179,10 @@ document.addEventListener('keydown', (e) => {
     else if (!e.repeat && (e.key === 'a' || e.key === 'A')) sound();
 });
 
-renderHome();
+/* ?lesson=3 opens the characters of that HSK 1 lesson */
+const lesson = LESSONS.find(l => l.id === Number(new URLSearchParams(location.search).get('lesson')));
+const wanted = lesson ? [...lesson.chars].map(h => HANZI_GROUPS.flatMap(g => g.chars).find(c => c.hanzi === h)).filter(Boolean) : [];
+if (wanted.length) {
+    group = { title: `Chữ của bài ${lesson.id}`, chars: wanted };
+    renderCharacter();
+} else renderHome();
