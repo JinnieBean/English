@@ -19,6 +19,7 @@ import {
 import { initTinyMCE, loadGrammarData, loadPronunciationData, treeManagers } from './trees.js';
 import './tools.js';
 import { initMigration } from './migrate.js';
+import { updateVerifyNotice } from './verify-email.js';
 
 /**
  * ⚠️ ADMIN WHITELIST — only these accounts may open the admin panel.
@@ -29,7 +30,7 @@ import { initMigration } from './migrate.js';
  */
 const ADMIN_EMAILS = [
     'dangkhoado16@gmail.com',
-    'thornote@gmail.com' // TODO: replace with your real admin email
+    'huynhtkimthao2608@gmail.com'
 ];
 
 /**
@@ -177,6 +178,7 @@ onAuthStateChanged(auth, async (user) => {
         const emailEl = document.getElementById('admin-user-email');
         if (emailEl) emailEl.textContent = user.email || '';
         if (emailEl) emailEl.title = `Signed in as ${user.email || 'unknown'}`;
+        updateVerifyNotice(user);
         loadData();
         renderAuditLog();
     } else {
