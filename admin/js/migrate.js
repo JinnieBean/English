@@ -49,7 +49,7 @@ async function copyMissing(legacyDocs, targetIds) {
     for (let i = 0; i < missing.length; i += CHUNK) {
         const batch = writeBatch(db);
         for (const d of missing.slice(i, i + CHUNK)) {
-            batch.set(doc(db, TARGET, d.id), d.data()); // same id, same data
+            batch.set(doc(db, TARGET, d.id), d.data); // same id, same data
         }
         await batch.commit();
         copied += Math.min(CHUNK, missing.length - i);
@@ -100,7 +100,7 @@ async function refresh() {
                 .length;
         } catch { /* units read failed — ignore, counts below still work */ }
 
-        if (!legacy.length && !unitsNeedingSection) {
+        if (!missingIds.length && !unitsNeedingSection) {
             panel.hidden = true;
             return true;
         }

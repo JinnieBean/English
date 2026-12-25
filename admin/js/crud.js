@@ -2,7 +2,7 @@ import { collection, addDoc, updateDoc, doc, writeBatch, serverTimestamp } from 
 import { adminDb as db } from './admin-firebase.js';
 import { escapeHtml, friendlyError, applyAudioVersion, debounce } from '../../assets/js/utils.js';
 import { autofillWord, parseLongmanHtml, longmanUrlFor, slugFromLongmanInput } from '../../assets/js/longman.js';
-import { hooks, openModal, onSubmit, stampCreate, stampUpdate, isDuplicate, dupToast, performDelete, assetUrl, publicUrlFor, enableDragReorder, confirmDialog, logAudit } from './common.js';
+import { hooks, openModal, onSubmit, stampCreate, stampUpdate, isDuplicate, dupToast, performDelete, deleteTargets, assetUrl, orderNum, rowActions, enableDragReorder, confirmDialog, logAudit } from './common.js';
 import {
     booksData, unitsData, vocabData, phrasalData, prepData, wordformData, patternData, wordexpData,
     applyPagination, resetPage,
@@ -81,16 +81,13 @@ export function renderBooks() {
     }
 
     list.innerHTML = filtered.map(b => `
-        <tr draggable="true" data-id="${b.id}">
+        <tr draggable="${!searchTerm}" data-id="${b.id}">
             <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="books" data-id="${b.id}"></td>
-            <td data-inline="1" data-tab="books" data-id="${b.id}" data-field="order">${b.order || 0}</td>
+            <td data-inline="1" data-tab="books" data-id="${b.id}" data-field="order">${orderNum(b)}</td>
             <td><img src="${escapeHtml(assetUrl(b.image))}" alt="" loading="lazy" decoding="async" style="height: 40px; border-radius: 4px;" onerror="this.style.visibility='hidden'"></td>
             <td data-inline="1" data-tab="books" data-id="${b.id}" data-field="title"><strong>${escapeHtml(b.title)}</strong> ${b.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}${b.subtitle ? `<br><small>${escapeHtml(b.subtitle)}</small>` : ''}</td>
             <td>
-                ${viewBtn('books', b)}
-                <button class="btn-secondary btn-small" onclick="editBook('${b.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                <button class="btn-secondary btn-small" onclick="duplicateBook('${b.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                <button class="btn-danger btn-small" onclick="deleteBook('${b.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                ${rowActions('books', b, b.title, { edit: 'editBook', duplicate: 'duplicateBook', remove: 'deleteBook' })}
             </td>
         </tr>
     `).join('');
@@ -205,6 +202,14 @@ export function renderUnits() {
     else filteredData.sort((a, b) => (a.order || 0) - (b.order || 0));
     setCountBadge('count-units', filteredData.length);
 
+    // Dragging saves the shown rows as 1..n, so it needs one book, complete and in its real order
+    const canReorder = sortValue === 'default' && !searchQuery && (bookFilter !== 'all' || booksData.length < 2);
+    const hint = document.getElementById('unit-order-hint');
+    if (hint) {
+        hint.textContent = canReorder ? 'Drag a row to change the order.'
+            : 'To change the order by dragging, choose one book, pick Default Sort and clear the search.';
+    }
+
     if (!filteredData.length) {
         list.innerHTML = `<tr><td colspan="5" class="empty-row">No units found.</td></tr>`;
         return;
@@ -213,16 +218,13 @@ export function renderUnits() {
     list.innerHTML = filteredData.map(unit => {
         const book = booksData.find(b => b.id === unit.bookId);
         return `
-            <tr draggable="true" data-id="${unit.id}">
+            <tr draggable="${canReorder}" data-id="${unit.id}">
                 <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="units" data-id="${unit.id}"></td>
-                <td data-inline="1" data-tab="units" data-id="${unit.id}" data-field="order">${unit.order || 0}</td>
+                <td data-inline="1" data-tab="units" data-id="${unit.id}" data-field="order">${orderNum(unit)}</td>
                 <td>${book ? escapeHtml(book.title) : '<em>No Book</em>'}</td>
                 <td data-inline="1" data-tab="units" data-id="${unit.id}" data-field="title"><strong>${escapeHtml(unit.title)}</strong> ${unit.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>
-                    ${viewBtn('units', unit)}
-                    <button class="btn-secondary btn-small" onclick="editUnit('${unit.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicateUnit('${unit.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deleteUnit('${unit.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('units', unit, unit.title, { edit: 'editUnit', duplicate: 'duplicateUnit', remove: 'deleteUnit' })}
                 </td>
             </tr>`;
     }).join('');
@@ -288,12 +290,27 @@ window.deleteUnit = async (id) => {
 const vocabModal = document.getElementById('vocab-modal');
 const vocabForm = document.getElementById('vocab-form');
 
+/* Each opened word gets its own number: a reply that was asked for another word is dropped. */
+let longmanRequest = 0;
+const longmanBtn = document.getElementById('vocab-longman-btn');
+const longmanBtnLabel = longmanBtn?.innerHTML;
+
+function resetLongmanPanel() {
+    longmanRequest++;
+    ['vocab-longman-link', 'vocab-longman-html'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const status = document.getElementById('vocab-longman-status');
+    if (status) status.textContent = '';
+    document.getElementById('vocab-longman-manual')?.setAttribute('hidden', '');
+    if (longmanBtn) { longmanBtn.disabled = false; longmanBtn.innerHTML = longmanBtnLabel; }
+}
+
 document.getElementById('add-vocab-btn').addEventListener('click', () => {
     document.getElementById('vocab-id').value = '';
     vocabForm.reset();
-    const st = document.getElementById('vocab-longman-status');
-    if (st) st.textContent = '';
-    document.getElementById('vocab-longman-manual')?.setAttribute('hidden', '');
+    resetLongmanPanel();
     applySavedUnitSelect(document.getElementById('vocab-unit-id'), 'vocab');
     document.getElementById('vocab-status').value = 'published';
     document.getElementById('vocab-modal-title').innerText = 'Add New Vocabulary';
@@ -374,13 +391,15 @@ document.getElementById('vocab-longman-btn')?.addEventListener('click', async ()
         return;
     }
     if (pasted) fillWordFromSlug(document.getElementById('vocab-word'), slug);
-    const setStatus = (msg) => { if (statusEl) statusEl.textContent = msg; };
+    const request = ++longmanRequest;
+    const isCurrent = () => request === longmanRequest;
+    const setStatus = (msg) => { if (statusEl && isCurrent()) statusEl.textContent = msg; };
     btn.disabled = true;
-    const origLabel = btn.innerHTML;
     btn.innerHTML = '<i aria-hidden="true" class="fas fa-spinner fa-spin"></i> Fetching…';
     setStatus(`Fetching "${slug}"…`);
     try {
         const found = await autofillWord(slug, setStatus);
+        if (!isCurrent()) return;
         const pronInput = document.getElementById('vocab-pron');
         const sylInput = document.getElementById('vocab-syllables');
         const audioInput = document.getElementById('vocab-audio');
@@ -397,6 +416,7 @@ document.getElementById('vocab-longman-btn')?.addEventListener('click', async ()
             sylInput.value = found.syllables;
             filled.push(`syllables (${found.syllablesSource})`);
         }
+        if (found.audio || found.pron || found.syllables) window.isModalDirty = true;
         if (!found.syllables) {
             filled.push('syllables: not found automatically — open Longman and copy the dotted form');
         }
@@ -404,12 +424,15 @@ document.getElementById('vocab-longman-btn')?.addEventListener('click', async ()
         window.showToast('Autofill done — review the filled fields, then Save.', 'success');
     } catch (err) {
         console.warn('[longman]', err);
+        if (!isCurrent()) return;
         setStatus(`Auto sources failed (${(err?.log || []).join(' ')}). Use "Paste Longman HTML" below.`);
         document.getElementById('vocab-longman-manual')?.removeAttribute('hidden');
         window.showToast('Auto fetch failed — paste the Longman page HTML manually.', 'error');
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = origLabel;
+        if (isCurrent()) {
+            btn.disabled = false;
+            btn.innerHTML = longmanBtnLabel;
+        }
     }
 });
 
@@ -477,16 +500,13 @@ export function renderVocab() {
         const unitName = unitsData.find(u => u.id === v.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="vocab" data-id="${v.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="vocab" data-id="${v.id}"></td>
                 <td data-inline="1" data-tab="vocab" data-id="${v.id}" data-field="word"><strong>${escapeHtml(v.word)}</strong> ${v.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>${escapeHtml(v.pos)}</td>
                 <td>${escapeHtml(v.pron)}</td>
                 <td>${escapeHtml(unitName)}</td>
                 <td>
-                    ${viewBtn('vocabularies', v)}
-                    <button class="btn-secondary btn-small" onclick="editVocab('${v.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicateVocab('${v.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deleteVocab('${v.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('vocabularies', v, v.word, { edit: 'editVocab', duplicate: 'duplicateVocab', remove: 'deleteVocab' })}
                 </td>
             </tr>`;
     }).join('');
@@ -506,9 +526,7 @@ window.editVocab = (id) => {
         document.getElementById('vocab-example').value = v.example || '';
         document.getElementById('vocab-status').value = v.status || 'published';
         document.getElementById('vocab-modal-title').innerText = 'Edit Vocabulary';
-        document.getElementById('vocab-longman-manual')?.setAttribute('hidden', '');
-        const vst = document.getElementById('vocab-longman-status');
-        if (vst) vst.textContent = '';
+        resetLongmanPanel();
         openModal(vocabModal);
     }
 };
@@ -601,15 +619,12 @@ export function renderPhrasal() {
         const unitName = unitsData.find(u => u.id === p.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="phrasal" data-id="${p.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="phrasal" data-id="${p.id}"></td>
                 <td data-inline="1" data-tab="phrasal" data-id="${p.id}" data-field="word"><strong>${escapeHtml(p.word)}</strong> ${p.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>${escapeHtml(p.pron)}</td>
                 <td>${escapeHtml(unitName)}</td>
                 <td>
-                    ${viewBtn('phrasal_verbs', p)}
-                    <button class="btn-secondary btn-small" onclick="editPhrasal('${p.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicatePhrasal('${p.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deletePhrasal('${p.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('phrasal_verbs', p, p.word, { edit: 'editPhrasal', duplicate: 'duplicatePhrasal', remove: 'deletePhrasal' })}
                 </td>
             </tr>`;
     }).join('');
@@ -717,15 +732,12 @@ export function renderPrep() {
         const unitName = unitsData.find(u => u.id === p.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="prep" data-id="${p.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="prep" data-id="${p.id}"></td>
                 <td data-inline="1" data-tab="prep" data-id="${p.id}" data-field="word"><strong>${escapeHtml(p.word)}</strong> ${p.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>${escapeHtml(unitName)}</td>
                 <td>${escapeHtml((p.def || '').slice(0, 120))}${(p.def || '').length > 120 ? '…' : ''}</td>
                 <td>
-                    ${viewBtn('prep_phrases', p)}
-                    <button class="btn-secondary btn-small" onclick="editPrep('${p.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicatePrep('${p.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deletePrep('${p.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('prep_phrases', p, p.word, { edit: 'editPrep', duplicate: 'duplicatePrep', remove: 'deletePrep' })}
                 </td>
             </tr>`;
     }).join('');
@@ -826,7 +838,7 @@ function addOverviewRow(pos = '', words = '') {
             ${posOptionsHtml(pos)}
         </select>
         <input type="text" class="input-field wf-overview-words" aria-label="Words for this part of speech" placeholder="act, action, reaction" value="${escapeHtml(words)}" style="flex: 1;" required>
-        <button type="button" class="btn-secondary btn-danger btn-small wf-row-remove" aria-label="Remove overview row" onclick="this.parentElement.remove()">X</button>
+        <button type="button" class="btn-secondary btn-danger btn-small wf-row-remove" aria-label="Remove overview row" onclick="removeFormRow(this)">X</button>
     `;
     wordformOverviewContainer.appendChild(row);
 }
@@ -882,7 +894,7 @@ function addWordformRow(title = '', audios = [], definitions = '', examples = ''
     }
 
     row.innerHTML = `
-        <button type="button" class="btn-secondary btn-danger btn-small wf-remove-btn" onclick="this.parentElement.remove()">Remove Form</button>
+        <button type="button" class="btn-secondary btn-danger btn-small wf-remove-btn" onclick="removeFormRow(this)">Remove Form</button>
         <div class="form-row">
             <div class="input-group flex-1">
                 <label for="${rowId}-word">Word</label>
@@ -940,7 +952,7 @@ window.addAudioToRow = function (rowId, pron = '', url = '', shouldFocus = false
     div.innerHTML = `
         <input type="text" class="input-field wf-audio-pron" placeholder="Pronunciation (/ækt/)" value="${escapeHtml(pron)}" style="flex:1;">
         <input type="text" class="input-field wf-audio-url" placeholder="Audio URL" value="${escapeHtml(url)}" style="flex:2;">
-        <button type="button" class="btn-secondary btn-danger btn-small" onclick="this.parentElement.remove()">X</button>
+        <button type="button" class="btn-secondary btn-danger btn-small" onclick="removeFormRow(this)">X</button>
     `;
     container.appendChild(div);
     if (shouldFocus) {
@@ -1118,14 +1130,11 @@ export function renderWordform() {
         const unitName = unitsData.find(u => u.id === w.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="wordform" data-id="${w.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="wordform" data-id="${w.id}"></td>
                 <td data-inline="1" data-tab="wordform" data-id="${w.id}" data-field="rootWord"><strong>${escapeHtml(w.rootWord)}</strong> ${w.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>${escapeHtml(unitName)}</td>
                 <td>
-                    ${viewBtn('word_formations', w)}
-                    <button class="btn-secondary btn-small" onclick="editWordform('${w.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicateWordform('${w.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deleteWordform('${w.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('word_formations', w, w.rootWord, { edit: 'editWordform', duplicate: 'duplicateWordform', remove: 'deleteWordform' })}
                 </td>
             </tr>`;
     }).join('');
@@ -1246,14 +1255,11 @@ export function renderPattern() {
         const unitName = unitsData.find(u => u.id === p.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="pattern" data-id="${p.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="pattern" data-id="${p.id}"></td>
                 <td data-inline="1" data-tab="pattern" data-id="${p.id}" data-field="word"><strong>${escapeHtml(p.word)}</strong> <small>${escapeHtml(p.pos)}</small>${p.status === 'draft' ? ' <span class="badge badge-draft">Draft</span>' : ''}<br><small>${escapeHtml(p.pattern)}</small></td>
                 <td>${escapeHtml(unitName)}</td>
                 <td>
-                    ${viewBtn('word_patterns', p)}
-                    <button class="btn-secondary btn-small" onclick="editPattern('${p.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicatePattern('${p.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deletePattern('${p.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('word_patterns', p, p.word, { edit: 'editPattern', duplicate: 'duplicatePattern', remove: 'deletePattern' })}
                 </td>
             </tr>`;
     }).join('');
@@ -1302,7 +1308,7 @@ window.addWordexpWordRow = function (word = '', pos = '', pron = '', audio = '',
     div.className = 'wordexp-word-row';
     div.dataset.rowId = rowId;
     div.innerHTML = `
-        <button type="button" class="btn-secondary btn-danger btn-small lx-remove-btn" onclick="this.parentElement.remove()">Remove</button>
+        <button type="button" class="btn-secondary btn-danger btn-small lx-remove-btn" onclick="removeFormRow(this)">Remove</button>
         <div class="form-row" style="margin-bottom: 0.5rem; padding-right: 4rem;">
             <div class="input-group flex-1">
                 <label for="${rowId}-word">Word</label>
@@ -1428,14 +1434,11 @@ export function renderWordexp() {
         const unitName = unitsData.find(u => u.id === p.unitId)?.title || 'Unknown';
         return `
             <tr>
-                <td><input type="checkbox" class="bulk-check" data-tab="wordexp" data-id="${p.id}"></td>
+                <td class="col-check"><input type="checkbox" class="bulk-check" data-tab="wordexp" data-id="${p.id}"></td>
                 <td>${escapeHtml(unitName)} ${p.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td><pre style="font-family:inherit; font-size: 0.8rem; max-width: 300px; max-height: 100px; overflow: hidden; margin:0;">${escapeHtml((p.textLeft || '').slice(0, 200))}</pre></td>
                 <td>
-                    ${viewBtn('word_expansions', p)}
-                    <button class="btn-secondary btn-small" onclick="editWordexp('${p.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-secondary btn-small" onclick="duplicateWordexp('${p.id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>
-                    <button class="btn-danger btn-small" onclick="deleteWordexp('${p.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions('word_expansions', p, (p.textLeft || '').slice(0, 40), { edit: 'editWordexp', duplicate: 'duplicateWordexp', remove: 'deleteWordexp' })}
                 </td>
             </tr>`;
     }).join('');
@@ -1501,12 +1504,6 @@ const BULK_COLL = {
     pattern: 'word_patterns', wordexp: 'word_expansions'
 };
 
-const viewBtn = (coll, item) => {
-    const u = publicUrlFor(coll, item);
-    return u ? `<a class="btn-secondary btn-small view-site-btn" href="${escapeHtml(u)}"
-        target="_blank" rel="noopener" title="View on site">&#8599;</a>` : '';
-};
-
 /* ---------- bulk selection bar ---------- */
 let _bulkBar = null;
 function activeTabPane() {
@@ -1550,10 +1547,10 @@ async function bulkDelete() {
     });
     if (!ok) return;
     try {
-        const CHUNK = 300;
+        const CHUNK = 200; // a word expansion takes two deletes, and a batch holds 500
         for (let i = 0; i < ids.length; i += CHUNK) {
             const batch = writeBatch(db);
-            ids.slice(i, i + CHUNK).forEach(id => batch.delete(doc(db, docCollFor(tab, coll, id), id)));
+            ids.slice(i, i + CHUNK).forEach(id => deleteTargets(coll).forEach(c => batch.delete(doc(db, c, id))));
             await batch.commit();
         }
         await logAudit('bulk-delete', coll, ids.join(','), `${ids.length} items`);

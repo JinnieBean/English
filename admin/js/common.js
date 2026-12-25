@@ -1,6 +1,6 @@
-import { collection, setDoc, getDoc, addDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, getDoc, addDoc, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { adminAuth as auth, adminDb as db } from './admin-firebase.js';
-import { friendlyError } from '../../assets/js/utils.js';
+import { escapeHtml, friendlyError } from '../../assets/js/utils.js';
 
 /** Cross-module hooks wired by app.js (avoids circular imports). */
 export const hooks = {
@@ -240,6 +240,14 @@ export function dupToast(label) {
     window.showToast(`A ${label} with these details already exists.`, 'error');
 }
 
+/** Collections that may hold a record with this id. A word expansion can exist
+ *  in both the current and the legacy collection: deleting only one of them
+ *  would make the other copy show up again. */
+export function deleteTargets(collName) {
+    return /^(word|lexical)_expansions$/.test(collName)
+        ? ['word_expansions', 'lexical_expansions'] : [collName];
+}
+
 /** Delete helper: confirm dialog + undo toast. */
 export async function performDelete(collName, id, label, extraWarning = '') {
     const ok = await confirmDialog({
@@ -249,17 +257,20 @@ export async function performDelete(collName, id, label, extraWarning = '') {
     });
     if (!ok) return;
     try {
-        const ref = doc(db, collName, id);
-        const snap = await getDoc(ref);
-        await deleteDoc(ref);
+        const snaps = await Promise.all(deleteTargets(collName).map(c => getDoc(doc(db, c, id))));
+        const saved = snaps.filter(s => s.exists()).map(s => ({ ref: s.ref, data: s.data() }));
+        const removal = writeBatch(db);
+        saved.forEach(({ ref }) => removal.delete(ref));
+        await removal.commit();
         await logAudit('delete', collName, id, label);
-        if (snap.exists()) {
-            const saved = snap.data();
+        if (saved.length) {
             window.showToast(`${label} deleted.`, 'success', {
                 label: 'Undo',
                 onClick: async () => {
                     try {
-                        await setDoc(ref, saved);
+                        const restore = writeBatch(db);
+                        saved.forEach(({ ref, data }) => restore.set(ref, data));
+                        await restore.commit();
                         await logAudit('restore', collName, id, label);
                         await hooks.reload(collName);
                         window.showToast('Delete undone.', 'success');
@@ -302,6 +313,50 @@ export async function logAudit(action, coll, docId, label = '') {
     }
 }
 
+/** Order as a number: the value comes from the database or an imported file. */
+export const orderNum = (item) => Number(item?.order) || 0;
+
+/** Row buttons: Edit stays visible, the rest sits in a "more" menu.
+ *  `fns` holds the names of the global handlers: { edit, duplicate?, remove }. */
+export function rowActions(coll, item, name, fns) {
+    const id = escapeHtml(item.id);
+    const label = escapeHtml(name || 'this item');
+    const menuId = `row-menu-${coll}-${id}`;
+    const url = publicUrlFor(coll, item);
+    return `
+        <div class="row-actions">
+            <button type="button" class="btn-secondary btn-small" onclick="${fns.edit}('${id}')" aria-label="Edit ${label}"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
+            <button type="button" class="btn-secondary btn-small row-more" popovertarget="${menuId}" aria-label="More actions for ${label}" title="More actions"><i aria-hidden="true" class="fas fa-ellipsis-h"></i></button>
+            <div id="${menuId}" class="row-menu" popover>
+                ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><i aria-hidden="true" class="fas fa-external-link-alt"></i> View on site</a>` : ''}
+                ${fns.duplicate ? `<button type="button" onclick="${fns.duplicate}('${id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>` : ''}
+                <button type="button" class="row-menu-danger" onclick="${fns.remove}('${id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+            </div>
+        </div>`;
+}
+
+// Open the menu next to its button, upwards when there is no room below
+document.addEventListener('beforetoggle', (e) => {
+    const menu = e.target;
+    if (!menu.classList?.contains('row-menu') || e.newState !== 'open') return;
+    const r = menu.previousElementSibling.getBoundingClientRect();
+    const root = document.documentElement;
+    const up = r.bottom + 170 > root.clientHeight;
+    menu.style.right = `${Math.max(8, root.clientWidth - r.right)}px`;
+    menu.style.top = up ? 'auto' : `${r.bottom + 4}px`;
+    menu.style.bottom = up ? `${root.clientHeight - r.top + 4}px` : 'auto';
+}, true);
+const closeRowMenu = () => document.querySelector('.row-menu:popover-open')?.hidePopover();
+// Capture: the menu closes first, so focus is back on its button when a dialog opens
+document.addEventListener('click', (e) => { if (e.target.closest?.('.row-menu')) closeRowMenu(); }, true);
+document.addEventListener('scroll', closeRowMenu, true);
+
+/** Remove a repeated row inside a form; counts as an unsaved change. */
+window.removeFormRow = (btn) => {
+    btn.parentElement.remove();
+    window.isModalDirty = true;
+};
+
 /** Map a record to its public page so admins can preview it on the site. */
 export function publicUrlFor(coll, item) {
     if (!item) return null;
@@ -333,11 +388,15 @@ export function publicUrlFor(coll, item) {
  */
 export function enableDragReorder(tbody, persist) {
     let dragging = null;
+    let before = [];      // row order at the start, put back when the drag is cancelled
+    let dropped = false;
 
     tbody.addEventListener('dragstart', (e) => {
         const tr = e.target.closest('tr[draggable="true"]');
         if (!tr) return;
         dragging = tr;
+        before = [...tbody.children];
+        dropped = false;
         tr.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
         try { e.dataTransfer.setData('text/plain', ''); } catch { /* IE */ }
@@ -349,15 +408,24 @@ export function enableDragReorder(tbody, persist) {
         const over = e.target.closest('tr[draggable="true"]');
         if (!over || over === dragging) return;
         const rect = over.getBoundingClientRect();
-        const before = (e.clientY - rect.top) < rect.height / 2;
-        over.parentNode.insertBefore(dragging, before ? over : over.nextSibling);
+        const above = (e.clientY - rect.top) < rect.height / 2;
+        over.parentNode.insertBefore(dragging, above ? over : over.nextSibling);
     });
 
-    tbody.addEventListener('drop', (e) => { if (dragging) e.preventDefault(); });
+    tbody.addEventListener('drop', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        dropped = true;
+    });
 
     tbody.addEventListener('dragend', () => {
         if (!dragging) return;
         dragging.classList.remove('dragging');
+        if (!dropped) { // Esc, or let go outside the table
+            dragging = null;
+            tbody.append(...before);
+            return;
+        }
         const ids = [...tbody.querySelectorAll('tr[draggable="true"]')]
             .map(tr => tr.dataset.id).filter(Boolean);
         dragging = null;

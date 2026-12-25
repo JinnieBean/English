@@ -1,6 +1,6 @@
-import { collection, getDocs, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { adminDb as db } from './admin-firebase.js';
-import { friendlyError, AUDIO_VERSION } from '../../assets/js/utils.js';
+import { friendlyError, sanitizeRichText, AUDIO_VERSION } from '../../assets/js/utils.js';
 import { autofillWord } from '../../assets/js/longman.js';
 import { hooks, confirmDialog, logAudit } from './common.js';
 import { vocabData, phrasalData, patternData, wordformData, wordexpData, fetchAll } from './data.js';
@@ -23,13 +23,8 @@ document.getElementById('export-all-btn')?.addEventListener('click', async (e) =
         window.showToast('Collecting data…', 'info');
         const dump = {};
         for (const name of ALL_COLLECTIONS) {
-            if (name === 'word_expansions') {
-                const items = await fetchAll('word_expansions');
-                dump[name] = items.map(({ _coll, ...rest }) => rest);
-            } else {
-                const snap = await getDocs(collection(db, name));
-                dump[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            }
+            const items = await fetchAll(name); // throws when offline
+            dump[name] = items.map(({ _coll, ...rest }) => rest);
         }
         const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -76,6 +71,18 @@ document.getElementById('import-btn')?.addEventListener('click', async (e) => {
         }
         docs = docs.filter(d => d && typeof d === 'object');
         if (!docs.length) { window.showToast('The file contains no documents.', 'error'); return; }
+        // Ids end up in the admin tables' button handlers: accept plain ones only
+        const badId = docs.find(d => d.id && !/^[\w-]{1,128}$/.test(d.id));
+        if (badId) {
+            window.showToast(`Nothing imported — invalid document id "${String(badId.id).slice(0, 40)}".`, 'error');
+            return;
+        }
+
+        const badOrder = docs.find(d => 'order' in d && !Number.isFinite(Number(d.order)));
+        if (badOrder) {
+            window.showToast(`Nothing imported — "order" must be a number (got "${String(badOrder.order).slice(0, 40)}").`, 'error');
+            return;
+        }
 
         const existingIds = new Set((await fetchAll(collName)).map(d => d.id));
         const newCount = docs.filter(d => !d.id || !existingIds.has(d.id)).length;
@@ -95,6 +102,8 @@ document.getElementById('import-btn')?.addEventListener('click', async (e) => {
             const batch = writeBatch(db);
             for (const raw of docs.slice(i, i + CHUNK)) {
                 const data = { ...stripMeta(raw), updatedAt: serverTimestamp() };
+                if ('order' in data) data.order = Number(data.order);
+                if (typeof data.content === 'string') data.content = sanitizeRichText(data.content); // lesson HTML
                 const isNew = !raw.id || !existingIds.has(raw.id);
                 if (isNew) data.createdAt = serverTimestamp();
                 const ref = raw.id ? doc(db, collName, raw.id) : doc(collection(db, collName));

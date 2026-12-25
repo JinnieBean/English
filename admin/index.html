@@ -54,31 +54,33 @@
                 <div class="sidebar-brand">
                     <h3>Admin Panel</h3>
                 </div>
-                <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+                <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" title="Menu" aria-label="Menu" aria-controls="sidebar-menu" aria-expanded="true">
                     <i aria-hidden="true" class="fas fa-bars"></i>
                 </button>
             </div>
+            <nav id="sidebar-menu" class="sidebar-menu" aria-label="Admin sections">
             <ul class="sidebar-nav">
-                <li class="nav-item active" data-tab="tab-dashboard" title="Dashboard"><i aria-hidden="true" class="fas fa-chart-line"></i><span class="nav-text">Dashboard</span></li>
-                <div class="sidebar-section-title">Vocabulary</div>
-                <li class="nav-item" data-tab="tab-books" title="Books"><i aria-hidden="true" class="fas fa-book"></i><span class="nav-text">Books</span></li>
-                <li class="nav-item" data-tab="tab-units" title="Units"><i aria-hidden="true" class="fas fa-layer-group"></i><span class="nav-text">Units</span></li>
-                <li class="nav-item" data-tab="tab-vocab" title="Vocabulary"><i aria-hidden="true" class="fas fa-spell-check"></i><span class="nav-text">Vocabulary</span></li>
-                <li class="nav-item" data-tab="tab-phrasal" title="Phrasal Verbs"><i aria-hidden="true" class="fas fa-comment-dots"></i><span class="nav-text">Phrasal Verbs</span></li>
-                <li class="nav-item" data-tab="tab-prep" title="Prepositional Phrases"><i aria-hidden="true" class="fas fa-link"></i><span class="nav-text">Prepositional Phrases</span></li>
-                <li class="nav-item" data-tab="tab-wordform" title="Word Formation"><i aria-hidden="true" class="fas fa-shapes"></i><span class="nav-text">Word Formation</span></li>
-                <li class="nav-item" data-tab="tab-pattern" title="Word Patterns"><i aria-hidden="true" class="fas fa-project-diagram"></i><span class="nav-text">Word Patterns</span></li>
-                <li class="nav-item" data-tab="tab-wordexp" title="Word Expansion"><i aria-hidden="true" class="fas fa-expand-arrows-alt"></i><span class="nav-text">Word Expansion</span></li>
+                <li><button type="button" class="nav-item active" data-tab="tab-dashboard" title="Dashboard" aria-current="page"><i aria-hidden="true" class="fas fa-chart-line"></i><span class="nav-text">Dashboard</span></button></li>
+                <li class="sidebar-section-title">Vocabulary</li>
+                <li><button type="button" class="nav-item" data-tab="tab-books" title="Books"><i aria-hidden="true" class="fas fa-book"></i><span class="nav-text">Books</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-units" title="Units"><i aria-hidden="true" class="fas fa-layer-group"></i><span class="nav-text">Units</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-vocab" title="Vocabulary"><i aria-hidden="true" class="fas fa-spell-check"></i><span class="nav-text">Vocabulary</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-phrasal" title="Phrasal Verbs"><i aria-hidden="true" class="fas fa-comment-dots"></i><span class="nav-text">Phrasal Verbs</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-prep" title="Prepositional Phrases"><i aria-hidden="true" class="fas fa-link"></i><span class="nav-text">Prepositional Phrases</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-wordform" title="Word Formation"><i aria-hidden="true" class="fas fa-shapes"></i><span class="nav-text">Word Formation</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-pattern" title="Word Patterns"><i aria-hidden="true" class="fas fa-project-diagram"></i><span class="nav-text">Word Patterns</span></button></li>
+                <li><button type="button" class="nav-item" data-tab="tab-wordexp" title="Word Expansion"><i aria-hidden="true" class="fas fa-expand-arrows-alt"></i><span class="nav-text">Word Expansion</span></button></li>
 
                 
-                <div class="sidebar-section-title">Grammar</div>
-                <li class="nav-item" data-tab="tab-grammar" title="Grammar"><i aria-hidden="true" class="fas fa-pen-nib"></i><span class="nav-text">Grammar</span></li>
-                <div class="sidebar-section-title">Pronunciation</div>
-                <li class="nav-item" data-tab="tab-pronunciation" title="Pronunciation"><i aria-hidden="true" class="fas fa-volume-up"></i><span class="nav-text">Pronunciation</span></li>
+                <li class="sidebar-section-title">Grammar</li>
+                <li><button type="button" class="nav-item" data-tab="tab-grammar" title="Grammar"><i aria-hidden="true" class="fas fa-pen-nib"></i><span class="nav-text">Grammar</span></button></li>
+                <li class="sidebar-section-title">Pronunciation</li>
+                <li><button type="button" class="nav-item" data-tab="tab-pronunciation" title="Pronunciation"><i aria-hidden="true" class="fas fa-volume-up"></i><span class="nav-text">Pronunciation</span></button></li>
 
-                <div class="sidebar-section-title">System</div>
-                <li class="nav-item" data-tab="tab-settings" title="Settings"><i aria-hidden="true" class="fas fa-cog"></i><span class="nav-text">Settings</span></li>
+                <li class="sidebar-section-title">System</li>
+                <li><button type="button" class="nav-item" data-tab="tab-settings" title="Settings"><i aria-hidden="true" class="fas fa-cog"></i><span class="nav-text">Settings</span></button></li>
             </ul>
+            </nav>
             <div class="sidebar-footer">
                 <div id="admin-user-email" class="admin-user-email nav-text" title="Signed in as"></div>
                 <button id="admin-dark-mode-btn" class="btn-secondary sidebar-footer-btn" title="Dark Mode">
@@ -152,13 +154,13 @@
                     <button id="add-book-btn" class="btn-primary">+ Add Book</button>
                 </div>
                 <div class="filter-bar">
-                    <input type="text" id="search-book" class="input-field" placeholder="Search books...">
+                    <input type="text" id="search-book" aria-label="Search books" class="input-field" placeholder="Search books...">
                 </div>
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-books" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-books" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Order</th>
                                 <th scope="col">Cover</th>
                                 <th scope="col">Book Title</th>
@@ -183,18 +185,19 @@
                     <select id="filter-unit-book" class="input-field" style="max-width: 200px;">
                         <option value="all">All Books</option>
                     </select>
-                    <input type="text" id="search-unit" class="input-field" placeholder="Search units...">
-                    <select id="sort-unit" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-unit" aria-label="Search units" class="input-field" placeholder="Search units...">
+                    <select id="sort-unit" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
                     </select>
                 </div>
+                <p id="unit-order-hint" class="qa-hint"></p>
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-units" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-units" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Order</th>
                                 <th scope="col">Book</th>
                                 <th scope="col">Unit Title</th>
@@ -219,8 +222,8 @@
                     <select id="filter-unit-select" class="input-field" style="max-width: 200px;">
                         <option value="all">All Units</option>
                     </select>
-                    <input type="text" id="search-vocab" class="input-field" placeholder="Search vocabulary...">
-                    <select id="sort-vocab" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-vocab" aria-label="Search vocabulary" class="input-field" placeholder="Search vocabulary...">
+                    <select id="sort-vocab" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
@@ -230,7 +233,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-vocab" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-vocab" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Word</th>
                                 <th scope="col">POS</th>
                                 <th scope="col">Pronunciation</th>
@@ -256,8 +259,8 @@
                     <select id="filter-unit-select-phrasal" class="input-field" style="max-width: 200px;">
                         <option value="all">All Units</option>
                     </select>
-                    <input type="text" id="search-phrasal" class="input-field" placeholder="Search phrasal verbs...">
-                    <select id="sort-phrasal" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-phrasal" aria-label="Search phrasal verbs" class="input-field" placeholder="Search phrasal verbs...">
+                    <select id="sort-phrasal" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
@@ -267,7 +270,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-phrasal" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-phrasal" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Phrasal Verb</th>
                                 <th scope="col">Pronunciation</th>
                                 <th scope="col">Unit</th>
@@ -292,8 +295,8 @@
                     <select id="filter-unit-select-prep" class="input-field" style="max-width: 200px;">
                         <option value="all">All Units</option>
                     </select>
-                    <input type="text" id="search-prep" class="input-field" placeholder="Search prep phrases...">
-                    <select id="sort-prep" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-prep" aria-label="Search prepositional phrases" class="input-field" placeholder="Search prep phrases...">
+                    <select id="sort-prep" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
@@ -303,7 +306,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-prep" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-prep" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Phrase</th>
                                 <th scope="col">Unit</th>
                                 <th scope="col">Definition</th>
@@ -328,8 +331,8 @@
                     <select id="filter-unit-select-wordform" class="input-field" style="max-width: 200px;">
                         <option value="all">All Units</option>
                     </select>
-                    <input type="text" id="search-wordform" class="input-field" placeholder="Search root words...">
-                    <select id="sort-wordform" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-wordform" aria-label="Search root words" class="input-field" placeholder="Search root words...">
+                    <select id="sort-wordform" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
@@ -339,7 +342,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-wordform" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-wordform" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Root Word</th>
                                 <th scope="col">Unit</th>
                                 <th scope="col">Actions</th>
@@ -362,8 +365,8 @@
                     <select id="filter-unit-select-pattern" class="input-field" style="max-width: 200px;">
                         <option value="all">All Units</option>
                     </select>
-                    <input type="text" id="search-pattern" class="input-field" placeholder="Search word patterns...">
-                    <select id="sort-pattern" class="input-field" style="max-width: 150px;">
+                    <input type="text" id="search-pattern" aria-label="Search word patterns" class="input-field" placeholder="Search word patterns...">
+                    <select id="sort-pattern" aria-label="Sort order" class="input-field" style="max-width: 150px;">
                         <option value="az" selected>A-Z</option>
                         <option value="za">Z-A</option>
                         <option value="default">Default Sort</option>
@@ -373,7 +376,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-pattern" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-pattern" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Pattern</th>
                                 <th scope="col">Unit</th>
                                 <th scope="col">Actions</th>
@@ -402,7 +405,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-wordexp" title="Select all"></th>
+                                <th scope="col" class="col-check"><input type="checkbox" id="check-all-wordexp" aria-label="Select all rows" title="Select all"></th>
                                     <th scope="col">Unit</th>
                                 <th scope="col">Left Column Preview</th>
                                 <th scope="col">Actions</th>
@@ -451,7 +454,7 @@
                         <button id="add-grammar-lesson-btn" class="btn-primary btn-small">+ Add Lesson</button>
                     </div>
                     <div class="filter-bar" style="margin-bottom: 1rem;">
-                        <select id="filter-grammar-cat" class="input-field">
+                        <select id="filter-grammar-cat" aria-label="Filter lessons by category" class="input-field">
                             <option value="all">All Categories</option>
                             <!-- JS populated -->
                         </select>
@@ -479,11 +482,11 @@
                         <button id="add-grammar-unit-btn" class="btn-primary btn-small">+ Add Unit</button>
                     </div>
                     <div class="filter-bar" style="margin-bottom: 1rem; display: flex; gap: 1rem;">
-                        <select id="filter-grammar-unit-cat" class="input-field" style="flex: 1;">
+                        <select id="filter-grammar-unit-cat" aria-label="Filter units by category" class="input-field" style="flex: 1;">
                             <option value="all">All Categories</option>
                             <!-- JS populated -->
                         </select>
-                        <select id="filter-grammar-unit-les" class="input-field" style="flex: 1;">
+                        <select id="filter-grammar-unit-les" aria-label="Filter units by lesson" class="input-field" style="flex: 1;">
                             <option value="all">All Lessons</option>
                             <!-- JS populated -->
                         </select>
@@ -537,7 +540,7 @@
                         <button id="add-pronunciation-lesson-btn" class="btn-primary btn-small">+ Add Lesson</button>
                     </div>
                     <div class="filter-bar" style="margin-bottom: 1rem;">
-                        <select id="filter-pronunciation-cat" class="input-field">
+                        <select id="filter-pronunciation-cat" aria-label="Filter lessons by category" class="input-field">
                             <option value="all">All Categories</option>
                             <!-- JS populated -->
                         </select>
@@ -565,11 +568,11 @@
                         <button id="add-pronunciation-unit-btn" class="btn-primary btn-small">+ Add Unit</button>
                     </div>
                     <div class="filter-bar" style="margin-bottom: 1rem; display: flex; gap: 1rem;">
-                        <select id="filter-pronunciation-unit-cat" class="input-field" style="flex: 1;">
+                        <select id="filter-pronunciation-unit-cat" aria-label="Filter units by category" class="input-field" style="flex: 1;">
                             <option value="all">All Categories</option>
                             <!-- JS populated -->
                         </select>
-                        <select id="filter-pronunciation-unit-les" class="input-field" style="flex: 1;">
+                        <select id="filter-pronunciation-unit-les" aria-label="Filter units by lesson" class="input-field" style="flex: 1;">
                             <option value="all">All Lessons</option>
                             <!-- JS populated -->
                         </select>
@@ -602,7 +605,7 @@
                             <button id="export-all-btn" class="btn-secondary"><i aria-hidden="true" class="fas fa-download"></i> Export all data (JSON)</button>
                         </div>
                         <div class="qa-row qa-col">
-                            <select id="import-collection" class="input-field qa-select">
+                            <select id="import-collection" aria-label="Collection to import into" class="input-field qa-select">
                                 <option value="books">books</option>
                                 <option value="units">units</option>
                                 <option value="vocabularies">vocabularies</option>
@@ -620,7 +623,7 @@
                                 <option value="pronunciation_units">pronunciation_units</option>
                                 <option value="pronunciation_intro">pronunciation_intro</option>
                             </select>
-                            <input type="file" id="import-file" accept=".json,application/json" class="input-field qa-file">
+                            <input type="file" id="import-file" aria-label="JSON file to import" accept=".json,application/json" class="input-field qa-file">
                             <button id="import-btn" class="btn-primary"><i aria-hidden="true" class="fas fa-upload"></i> Import JSON</button>
                         </div>
                     </div>
@@ -654,8 +657,8 @@
                             in <code>assets/js/utils.js</code> — so rewriting the database here is optional.
                         </p>
                         <div class="qa-row qa-col">
-                            <input type="text" id="audio-find" class="input-field" placeholder="Find (regex), e.g. version=1\.2\.\d+">
-                            <input type="text" id="audio-replace" class="input-field" placeholder="Replace with, e.g. version=1.2.94">
+                            <input type="text" id="audio-find" aria-label="Find in audio URLs" class="input-field" placeholder="Find (regex), e.g. version=1\.2\.\d+">
+                            <input type="text" id="audio-replace" aria-label="Replace with" class="input-field" placeholder="Replace with, e.g. version=1.2.94">
                         </div>
                         <div class="qa-row">
                             <button id="audio-preview-btn" class="btn-secondary"><i aria-hidden="true" class="fas fa-search"></i> Preview matches</button>
@@ -673,7 +676,7 @@
                             (e.g. a free Cloudflare Worker ending with <code>?url=</code>). It is tried first.
                         </p>
                         <div class="qa-row qa-col">
-                            <input type="text" id="longman-proxy" class="input-field" placeholder="https://your-worker.workers.dev/?url=">
+                            <input type="text" id="longman-proxy" aria-label="Longman proxy URL" class="input-field" placeholder="https://your-worker.workers.dev/?url=">
                         </div>
                         <div class="qa-row">
                             <button id="longman-proxy-save" class="btn-secondary"><i aria-hidden="true" class="fas fa-save"></i> Save proxy</button>

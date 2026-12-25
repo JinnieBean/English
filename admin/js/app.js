@@ -9,7 +9,7 @@ import { hooks, confirmDialog } from './common.js';
 import {
     booksData, unitsData, vocabData, phrasalData, prepData,
     wordformData, patternData, wordexpData,
-    fetchAll, assignData, addPaginationControls,
+    fetchAll, assignData, loadedNames, addPaginationControls,
     populateBookSelects, populateUnitSelects
 } from './data.js';
 import {
@@ -79,14 +79,28 @@ const tabPanes = document.querySelectorAll('.tab-pane');
 
 const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
 const adminSidebar = document.getElementById('admin-sidebar');
+// Below 992px the sidebar is a top bar and its button opens the menu (css: .menu-open)
+const phoneMenu = matchMedia('(max-width: 992px)');
+function setPhoneMenu(open) {
+    adminSidebar.classList.toggle('menu-open', open);
+    sidebarToggleBtn.setAttribute('aria-expanded', String(open));
+}
 if (sidebarToggleBtn && adminSidebar) {
     if (localStorage.getItem('admin-sidebar-collapsed') === 'true') {
         adminSidebar.classList.add('collapsed');
     }
     sidebarToggleBtn.addEventListener('click', () => {
+        if (phoneMenu.matches) { setPhoneMenu(!adminSidebar.classList.contains('menu-open')); return; }
         adminSidebar.classList.toggle('collapsed');
+        sidebarToggleBtn.setAttribute('aria-expanded', String(!adminSidebar.classList.contains('collapsed')));
         localStorage.setItem('admin-sidebar-collapsed', String(adminSidebar.classList.contains('collapsed')));
     });
+    const syncMenu = () => {
+        setPhoneMenu(false);
+        if (!phoneMenu.matches) sidebarToggleBtn.setAttribute('aria-expanded', String(!adminSidebar.classList.contains('collapsed')));
+    };
+    phoneMenu.addEventListener('change', syncMenu);
+    syncMenu();
 }
 
 // Modal dirty tracking
@@ -113,9 +127,10 @@ closeBtns.forEach(btn => {
     });
 });
 
-// Esc closes the topmost open modal (with dirty check)
+// Esc closes the topmost open modal (with dirty check). Capture phase: an open
+// editor dialog or menu is still there to be seen, and gets Esc for itself.
 document.addEventListener('keydown', async (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || e.target.closest?.('.tox-dialog, .tox-menu, .tox-tinymce-aux')) return;
     const openModals = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex');
     if (!openModals.length) return;
     const top = openModals[openModals.length - 1];
@@ -129,17 +144,19 @@ document.addEventListener('keydown', async (e) => {
         if (!ok) return;
     }
     window.closeModalOverlay(top);
-});
+}, true);
 
 /* =========================================================
    TABS
    ========================================================= */
 navItems.forEach(item => {
     item.addEventListener('click', () => {
-        navItems.forEach(nav => nav.classList.remove('active'));
+        navItems.forEach(nav => { nav.classList.remove('active'); nav.removeAttribute('aria-current'); });
         tabPanes.forEach(tab => tab.style.display = 'none');
 
         item.classList.add('active');
+        item.setAttribute('aria-current', 'page');
+        if (phoneMenu.matches) { setPhoneMenu(false); window.scrollTo(0, 0); }
         document.getElementById(item.getAttribute('data-tab')).style.display = 'block';
 
         // Lazy-load heavy tabs on first visit
@@ -180,6 +197,8 @@ onAuthStateChanged(auth, async (user) => {
         if (emailEl) emailEl.title = `Signed in as ${user.email || 'unknown'}`;
         updateVerifyNotice(user);
         loadData();
+        loadGrammarData(); // both also feed the dashboard numbers
+        loadPronunciationData();
         renderAuditLog();
     } else {
         loginSection.style.display = 'flex';
@@ -213,6 +232,26 @@ logoutBtn.addEventListener('click', () => {
 
 
 
+const LIST_IDS = {
+    books: 'books-list', units: 'units-list', vocabularies: 'vocab-list', phrasal_verbs: 'phrasal-list',
+    prep_phrases: 'prep-list', word_formations: 'wordform-list', word_patterns: 'pattern-list', word_expansions: 'wordexp-list'
+};
+
+/* Phones show each table row as a card: every cell then needs its column name
+   (css: attr(data-label)), and every checkbox a name of its own. */
+document.querySelectorAll('.data-table').forEach(table => {
+    const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    const label = () => {
+        for (const row of table.tBodies[0].rows) {
+            if (row.cells.length !== heads.length) continue;
+            [...row.cells].forEach((cell, i) => { cell.dataset.label = heads[i]; });
+            const name = (row.querySelector('strong') || row.cells[2])?.textContent.trim().slice(0, 60);
+            row.querySelector('.bulk-check')?.setAttribute('aria-label', `Select ${name}`);
+        }
+    };
+    new MutationObserver(label).observe(table.tBodies[0], { childList: true });
+});
+
 async function loadData() {
     const results = await Promise.allSettled([
         fetchAll("books"), fetchAll("units"), fetchAll("vocabularies"),
@@ -220,14 +259,19 @@ async function loadData() {
         fetchAll("word_patterns"), fetchAll("word_expansions")
     ]);
     const names = ["books", "units", "vocabularies", "phrasal_verbs", "prep_phrases", "word_formations", "word_patterns", "word_expansions"];
+    const failed = [];
     results.forEach((r, i) => {
         if (r.status === 'fulfilled') {
             assignData(names[i], r.value);
         } else {
             console.error(`Error loading ${names[i]}:`, r.reason);
-            window.showToast(`Could not load ${names[i]}: ${friendlyError(r.reason)}`, 'error');
+            failed.push(names[i]);
         }
     });
+    if (failed.length) {
+        const reason = results.find(r => r.status === 'rejected').reason;
+        window.showToast(`Could not load ${failed.join(', ')}: ${friendlyError(reason)}`, 'error');
+    }
 
     renderBooks();
     renderUnits();
@@ -240,6 +284,11 @@ async function loadData() {
     renderWordform();
     renderPattern();
     renderWordexp();
+    // "No books found" would be wrong for a list that never arrived
+    failed.filter(name => !loadedNames.has(name)).forEach(name => {
+        const body = document.getElementById(LIST_IDS[name]);
+        if (body) body.innerHTML = '<tr><td colspan="6" class="empty-row">Could not load this list. Check your connection and reload the page.</td></tr>';
+    });
     updateDashboardStats();
     renderWordsPerBook();
 }
@@ -285,12 +334,12 @@ function updateDashboardStats() {
         const el = document.getElementById(id);
         if (el) el.innerText = val ?? 0;
     };
-    set('stat-books', booksData.length);
-    set('stat-units', unitsData.length);
-    set('stat-vocab', vocabData.length);
-    set('stat-phrasal', phrasalData.length);
-    set('stat-grammar', treeManagers?.grammar.state.lessons.length ?? '...');
-    set('stat-pronunciation', treeManagers?.pronunciation.state.lessons.length ?? '...');
+    set('stat-books', loadedNames.has('books') ? booksData.length : '–');
+    set('stat-units', loadedNames.has('units') ? unitsData.length : '–');
+    set('stat-vocab', loadedNames.has('vocabularies') ? vocabData.length : '–');
+    set('stat-phrasal', loadedNames.has('phrasal_verbs') ? phrasalData.length : '–');
+    set('stat-grammar', treeManagers.grammar.state.loaded ? treeManagers.grammar.state.lessons.length : '–');
+    set('stat-pronunciation', treeManagers.pronunciation.state.loaded ? treeManagers.pronunciation.state.lessons.length : '–');
 
     // Draft items across every managed collection
     const allArrays = [booksData, unitsData, vocabData, phrasalData, prepData,
@@ -363,15 +412,6 @@ async function renderAuditLog() {
     }
 }
 document.getElementById('audit-refresh-btn')?.addEventListener('click', renderAuditLog);
-
-// Load grammar/pronunciation once at startup so dashboard stats are accurate
-setTimeout(() => {
-    if (auth.currentUser) {
-        loadGrammarData();
-        loadPronunciationData();
-    }
-}, 2500);
-
 
 // refresh bars whenever data reloads
 const _origReloadForWpb = reloadDataFor;

@@ -4,16 +4,31 @@ import { escapeHtml, sanitizeRichText, friendlyError } from '../../assets/js/uti
 import { logAudit as logAuditBase } from './common.js';
 const logAuditSafe = (...a) => logAuditBase(...a).catch?.() ?? logAuditBase;
 const showToastErr = (e) => { console.error(e); try { window.showToast(friendlyError(e), 'error'); } catch {} };
-import { hooks, openModal, onSubmit, stampCreate, stampUpdate, isDuplicate, dupToast, performDelete, publicUrlFor, enableDragReorder } from './common.js';
+import { hooks, openModal, onSubmit, stampCreate, stampUpdate, isDuplicate, dupToast, performDelete, orderNum, rowActions, enableDragReorder } from './common.js';
 import { fetchAll } from './data.js';
 
 /* =========================================================
    GRAMMAR MANAGEMENT
    ========================================================= */
 
+/* Until TinyMCE has finished starting, the textarea holds the text: the editor
+   ignores setContent then, and loads the textarea when it is ready. */
+const readyEditor = (id) => {
+    const ed = typeof tinymce !== 'undefined' ? tinymce.get(id) : null;
+    return ed?.initialized ? ed : null;
+};
+function setEditorHtml(id, html) {
+    const ta = document.getElementById(id);
+    if (ta) ta.value = html;
+    readyEditor(id)?.setContent(html);
+}
+function getEditorHtml(id) {
+    return readyEditor(id)?.getContent() ?? (document.getElementById(id)?.value || '');
+}
+
 // --- Shared tree CRUD factory (used by Grammar AND Pronunciation) ---
 function makeTreeManager(cfg) {
-    const state = { categories: [], lessons: [], units: [] };
+    const state = { categories: [], lessons: [], units: [], loaded: false };
 
     const catList = document.getElementById(cfg.catListId);
     const lessonList = document.getElementById(cfg.lessonListId);
@@ -26,9 +41,10 @@ function makeTreeManager(cfg) {
                 fetchAll(cfg.lessons),
                 fetchAll(cfg.units)
             ]);
-            state.categories = cats;
+            state.categories = cats.sort((a, b) => orderNum(a) - orderNum(b)); // dragging saves the shown order
             state.lessons = les;
             state.units = unis;
+            state.loaded = true;
             renderCategories();
             updateCatSelects();
             renderLessons();
@@ -38,7 +54,7 @@ function makeTreeManager(cfg) {
         } catch (e) {
             console.error(`Error loading ${cfg.label} data:`, e);
             [catList, lessonList, unitList].forEach(tb => {
-                if (tb && !tb.rows.length) {
+                if (tb && !state.loaded) {
                     tb.innerHTML = '<tr><td colspan="4" class="empty-row">Could not load data — check your connection and reload.</td></tr>';
                 }
             });
@@ -54,12 +70,10 @@ function makeTreeManager(cfg) {
         }
         catList.innerHTML = state.categories.map(cat => `
             <tr draggable="true" data-id="${cat.id}">
-                <td>${cat.order || 0}</td>
+                <td>${orderNum(cat)}</td>
                 <td data-inline="1" data-tree-tab="${cfg.label}" data-kind="cat" data-id="${cat.id}" data-field="title"><strong>${escapeHtml(cat.title)}</strong></td>
                 <td>
-                    ${publicUrlFor(cfg.categories, cat) ? `<a class="btn-secondary btn-small view-site-btn" href="${publicUrlFor(cfg.categories, cat)}" target="_blank" rel="noopener" title="View on site">&#8599;</a>` : ''}
-                    <button class="btn-secondary btn-small" onclick="${cfg.fnPrefix}EditCat('${cat.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-danger btn-small" onclick="${cfg.fnPrefix}DeleteCat('${cat.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions(cfg.categories, cat, cat.title, { edit: `${cfg.fnPrefix}EditCat`, remove: `${cfg.fnPrefix}DeleteCat` })}
                 </td>
             </tr>`).join('');
     }
@@ -140,13 +154,11 @@ function makeTreeManager(cfg) {
             const catName = state.categories.find(c => c.id === les.categoryId)?.title || 'Unknown';
             return `
             <tr draggable="true" data-id="${les.id}">
-                <td>${les.order || 0}</td>
+                <td>${orderNum(les)}</td>
                 <td><span class="badge">${escapeHtml(catName)}</span></td>
                 <td data-inline="1" data-tree-tab="${cfg.label}" data-kind="lesson" data-id="${les.id}" data-field="title"><strong>${escapeHtml(les.title)}</strong> ${les.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>
-                    ${publicUrlFor(cfg.lessons, les) ? `<a class="btn-secondary btn-small view-site-btn" href="${publicUrlFor(cfg.lessons, les)}" target="_blank" rel="noopener" title="View on site">&#8599;</a>` : ''}
-                    <button class="btn-secondary btn-small" onclick="${cfg.fnPrefix}EditLesson('${les.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-danger btn-small" onclick="${cfg.fnPrefix}DeleteLesson('${les.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions(cfg.lessons, les, les.title, { edit: `${cfg.fnPrefix}EditLesson`, remove: `${cfg.fnPrefix}DeleteLesson` })}
                 </td>
             </tr>`;
         }).join('');
@@ -175,13 +187,11 @@ function makeTreeManager(cfg) {
             const lessonName = state.lessons.find(l => l.id === unit.lessonId)?.title || 'Unknown';
             return `
             <tr draggable="true" data-id="${unit.id}">
-                <td>${unit.order || 0}</td>
+                <td>${orderNum(unit)}</td>
                 <td><span class="badge badge-muted">${escapeHtml(lessonName)}</span></td>
                 <td data-inline="1" data-tree-tab="${cfg.label}" data-kind="unit" data-id="${unit.id}" data-field="title"><strong>${escapeHtml(unit.title)}</strong> ${unit.status === 'draft' ? '<span class="badge badge-draft">Draft</span>' : ''}</td>
                 <td>
-                    ${publicUrlFor(cfg.units, unit) ? `<a class="btn-secondary btn-small view-site-btn" href="${publicUrlFor(cfg.units, unit)}" target="_blank" rel="noopener" title="View on site">&#8599;</a>` : ''}
-                    <button class="btn-secondary btn-small" onclick="${cfg.fnPrefix}EditUnit('${unit.id}')"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
-                    <button class="btn-danger btn-small" onclick="${cfg.fnPrefix}DeleteUnit('${unit.id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+                    ${rowActions(cfg.units, unit, unit.title, { edit: `${cfg.fnPrefix}EditUnit`, remove: `${cfg.fnPrefix}DeleteUnit` })}
                 </td>
             </tr>`;
         }).join('');
@@ -213,12 +223,7 @@ function makeTreeManager(cfg) {
         document.getElementById(cfg.lessonIdField).value = '';
         document.getElementById(cfg.lessonOrderField).value = state.lessons.length > 0 ? Math.max(...state.lessons.map(l => l.order || 0)) + 1 : 1;
         document.getElementById(cfg.lessonStatusId).value = 'published';
-        if (typeof tinymce !== 'undefined' && tinymce.get(cfg.lessonContentId)) {
-            tinymce.get(cfg.lessonContentId).setContent('');
-        } else {
-            const ta = document.getElementById(cfg.lessonContentId);
-            if (ta) ta.value = '';
-        }
+        setEditorHtml(cfg.lessonContentId, '');
         document.getElementById(cfg.lessonTitleFieldId).innerText = 'Add Lesson';
         openModal(document.getElementById(cfg.lessonModalId));
     });
@@ -232,12 +237,7 @@ function makeTreeManager(cfg) {
         document.getElementById(cfg.unitIdField).value = '';
         document.getElementById(cfg.unitOrderField).value = state.units.length > 0 ? Math.max(...state.units.map(u => u.order || 0)) + 1 : 1;
         document.getElementById(cfg.unitStatusId).value = 'published';
-        if (typeof tinymce !== 'undefined' && tinymce.get(cfg.unitContentId)) {
-            tinymce.get(cfg.unitContentId).setContent('');
-        } else {
-            const ta = document.getElementById(cfg.unitContentId);
-            if (ta) ta.value = '';
-        }
+        setEditorHtml(cfg.unitContentId, '');
         document.getElementById(cfg.unitTitleFieldId).innerText = 'Add Unit';
         openModal(document.getElementById(cfg.unitModalId));
     });
@@ -272,10 +272,7 @@ function makeTreeManager(cfg) {
         const author = '';
         const order = parseInt(document.getElementById(cfg.lessonOrderField).value) || 0;
         const status = document.getElementById(cfg.lessonStatusId).value;
-        const rawContent = typeof tinymce !== 'undefined' && tinymce.get(cfg.lessonContentId)
-            ? tinymce.get(cfg.lessonContentId).getContent()
-            : (document.getElementById(cfg.lessonContentId)?.value || '');
-        const content = sanitizeRichText(rawContent);
+        const content = sanitizeRichText(getEditorHtml(cfg.lessonContentId));
 
         if (!categoryId) { window.showToast('Please select a category.', 'error'); return; }
         if (!title) { window.showToast('Lesson title is required.', 'error'); return; }
@@ -303,10 +300,7 @@ function makeTreeManager(cfg) {
         const author = '';
         const order = parseInt(document.getElementById(cfg.unitOrderField).value) || 0;
         const status = document.getElementById(cfg.unitStatusId).value;
-        const rawContent = typeof tinymce !== 'undefined' && tinymce.get(cfg.unitContentId)
-            ? tinymce.get(cfg.unitContentId).getContent()
-            : (document.getElementById(cfg.unitContentId)?.value || '');
-        const content = sanitizeRichText(rawContent);
+        const content = sanitizeRichText(getEditorHtml(cfg.unitContentId));
 
         if (!lessonId) { window.showToast('Please select a Lesson.', 'error'); return; }
         if (!title) { window.showToast('Unit title is required.', 'error'); return; }
@@ -351,12 +345,7 @@ function makeTreeManager(cfg) {
         document.getElementById(cfg.lessonOrderField).value = les.order || 0;
         document.getElementById(cfg.lessonStatusId).value = les.status || 'published';
 
-        if (typeof tinymce !== 'undefined' && tinymce.get(cfg.lessonContentId)) {
-            tinymce.get(cfg.lessonContentId).setContent(les.content || '');
-        } else {
-            const ta = document.getElementById(cfg.lessonContentId);
-            if (ta) ta.value = les.content || '';
-        }
+        setEditorHtml(cfg.lessonContentId, les.content || '');
         document.getElementById(cfg.lessonTitleFieldId).innerText = 'Edit Lesson';
         openModal(document.getElementById(cfg.lessonModalId));
     };
@@ -383,12 +372,7 @@ function makeTreeManager(cfg) {
         document.getElementById(cfg.unitOrderField).value = unit.order || 0;
         document.getElementById(cfg.unitStatusId).value = unit.status || 'published';
 
-        if (typeof tinymce !== 'undefined' && tinymce.get(cfg.unitContentId)) {
-            tinymce.get(cfg.unitContentId).setContent(unit.content || '');
-        } else {
-            const ta = document.getElementById(cfg.unitContentId);
-            if (ta) ta.value = unit.content || '';
-        }
+        setEditorHtml(cfg.unitContentId, unit.content || '');
         document.getElementById(cfg.unitTitleFieldId).innerText = 'Edit Unit';
         openModal(document.getElementById(cfg.unitModalId));
     };
