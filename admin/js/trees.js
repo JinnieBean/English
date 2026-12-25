@@ -436,6 +436,7 @@ export function initTinyMCE() {
     if (tinymceInitialized || typeof tinymce === 'undefined') return;
     tinymce.init({
         selector: '.tinymce-editor',
+        license_key: 'gpl', // free open-source edition; without this line the editor is disabled
         plugins: 'lists link image media table code help wordcount fullscreen',
         toolbar_sticky: false,
         toolbar_mode: 'wrap',
