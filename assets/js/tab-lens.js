@@ -22,12 +22,12 @@ const MOTION = {
     pull: 32,       // px, the furthest a drag takes the bar
     leave: { response: .24, damping: 1 } // everything, once the next page has been chosen
 };
-const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
-const spring = (x = 0) => ({ x, v: 0 });
+export const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
+export const spring = (x = 0) => ({ x, v: 0 });
 
 /** Exact solution of a damped spring, so it never depends on the frame rate. unit: how
  *  many px one of its own units is on screen. */
-function move(s, target, { response, damping }, dt, unit = 1) {
+export function move(s, target, { response, damping }, dt, unit = 1) {
     const omega = 2 * Math.PI / response;
     const d = s.x - target;
     if (damping >= 1) {
@@ -379,6 +379,124 @@ export function initGlassSwitch(root) {
 }
 
 /* ---------- The bar ---------- */
+/** Loads a page while the lens is still on its way to its tab. */
+function prefetch({ href }) {
+    if (!href || navigator.connection?.saveData || [...document.head.querySelectorAll('link[rel="prefetch"]')].some(l => l.href === href)) return;
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href }));
+}
+
+/** A strip of page links on glass (.unit-subnav). As on the phone bar, a press brings the
+ *  lens, a drag takes it along, and the page opens once it has landed. */
+export function initGlassTabs(strip) {
+    const RUN = 260, SLOP = 5, LET_GO = 90; // ms as in courses.css, px, px
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const bar = strip.parentElement;
+    const links = [...strip.querySelectorAll('a')];
+    const first = links.find(l => l.matches('.active'));
+    if (!first) return;
+    const lens = Object.assign(document.createElement('span'), { className: CAN_BEND ? 'subnav-lens can-bend' : 'subnav-lens' });
+    lens.setAttribute('aria-hidden', 'true');
+    strip.append(lens);
+    let chosen = first, hold = null, timer = 0, dropped = -1e9, pressed = 0, bent = '';
+    const middle = (l) => l.offsetLeft + l.offsetWidth / 2;
+    const nearest = (x) => links.reduce((a, b) => (Math.abs(middle(b) - x) < Math.abs(middle(a) - x) ? b : a));
+    const put = (link, x = middle(link)) => {
+        lens.style.setProperty('--x', `${(x - link.offsetWidth / 2).toFixed(1)}px`);
+        lens.style.setProperty('--w', `${link.offsetWidth}px`);
+    };
+    const mark = (link) => {
+        chosen.classList.remove('active');
+        chosen = link;
+        chosen.classList.add('active');
+    };
+    const lift = (link) => {
+        clearTimeout(timer);
+        const w = link.offsetWidth, h = lens.offsetHeight;
+        if (CAN_BEND && bent !== `${w}x${h}`) {
+            bent = `${w}x${h}`;
+            bendFilter('subnav-glass', w, h, { rim: 22, bend: 16, split: .12 });
+        }
+        strip.classList.add('is-moving', 'is-lifted');
+    };
+    const goHome = () => {
+        strip.classList.remove('is-dragging');
+        mark(first);
+        put(first);
+        clearTimeout(timer);
+        timer = setTimeout(() => { timer = 0; strip.classList.remove('is-lifted'); }, RUN / 2);
+    };
+    const open = (link, wait = RUN) => {
+        strip.classList.remove('is-dragging');
+        if (link === first) { goHome(); return; }
+        prefetch(link);
+        lift(link);
+        mark(link);
+        put(link);
+        timer = setTimeout(() => {
+            strip.classList.remove('is-lifted'); // it settles, then the page changes
+            timer = setTimeout(() => { location.href = link.href; }, 60);
+        }, wait);
+    };
+
+    // One line where it fits, else all six in two short lines each
+    let room = 0;
+    const fit = () => {
+        bar.classList.remove('is-compact');
+        bar.classList.toggle('is-compact', strip.scrollWidth > bar.clientWidth + 1);
+        if (!hold && !timer) { strip.classList.remove('is-moving'); put(chosen); }
+    };
+    fit();
+    new ResizeObserver(() => { if (room !== (room = bar.parentElement.clientWidth)) fit(); }).observe(bar.parentElement);
+    document.fonts?.ready.then(fit);
+
+    strip.addEventListener('dragstart', (e) => e.preventDefault());
+    strip.addEventListener('pointerdown', (e) => {
+        const link = e.target.closest('a');
+        if (!link || !e.isPrimary || e.button !== 0 || calm.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        hold = { id: e.pointerId, link, x: e.clientX, since: performance.now(), dragged: false };
+        lift(link);
+        put(link);
+    });
+    strip.addEventListener('pointermove', (e) => {
+        if (hold?.id !== e.pointerId) return;
+        const way = e.clientX - hold.x;
+        if (!hold.dragged) {
+            if (Math.abs(way) <= SLOP) return;
+            hold.dragged = true;
+            strip.classList.add('is-dragging');
+            try { strip.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ }
+        }
+        const x = clamp(middle(hold.link) + way, middle(links[0]), middle(links.at(-1)));
+        hold.over = nearest(x);
+        mark(hold.over);
+        put(hold.over, x);
+    });
+    const release = (e, cancelled) => {
+        if (hold?.id !== e.pointerId) return;
+        const { dragged, over, since } = hold;
+        const { top, bottom } = strip.getBoundingClientRect();
+        const away = e.clientY < top - LET_GO || e.clientY > bottom + LET_GO;
+        hold = null;
+        if (dragged) dropped = performance.now();
+        if (cancelled || (dragged && away)) goHome();
+        else if (dragged) open(over);
+        else timer = setTimeout(goHome, 400); // the click comes right after; if not, nothing was chosen
+        pressed = since;
+    };
+    window.addEventListener('pointerup', (e) => release(e, false));
+    window.addEventListener('pointercancel', (e) => release(e, true));
+    strip.addEventListener('click', (e) => {
+        const link = e.target.closest('a');
+        if (e.detail && performance.now() - dropped < 400) { e.preventDefault(); return; } // the end of a drag
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || calm.matches) return;
+        e.preventDefault();
+        // The lens has been on its way since the press
+        open(link, e.detail ? clamp(RUN - (performance.now() - pressed), 90, RUN) : RUN);
+    });
+    // Shown again by the back button
+    window.addEventListener('pageshow', (e) => { if (e.persisted) goHome(); });
+}
+
 export function initTabLens(sidebar, phone) {
     const SLOP = 5, LONG_PRESS = 350, LET_GO_ABOVE = 90;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -489,11 +607,6 @@ export function initTabLens(sidebar, phone) {
         };
         location.href = el.href;
     }
-    /** Loads the page while the lens is still on its way. */
-    function fetchAhead({ href }) {
-        if (!href || navigator.connection?.saveData || [...document.head.querySelectorAll('link[rel="prefetch"]')].some(l => l.href === href)) return;
-        document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href }));
-    }
 
     /** The labels leave a hole where the lens shows its own picture of them. */
     function cut(hole) {
@@ -591,7 +704,7 @@ export function initTabLens(sidebar, phone) {
         clearTimeout(waiting);
         clearTimeout(leaving?.timer);
         leaving = null;
-        fetchAhead(link);
+        prefetch(link);
         if (!lens && !show(e.clientX)) return;
         const tab = lens.tabs.find(t => t.el === link);
         if (!tab) return;

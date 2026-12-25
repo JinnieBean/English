@@ -11,6 +11,9 @@ import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/f
 import { db } from './firebase-config.js';
 import { cachedLoad } from './idb-cache.js';
 import { escapeHtml, iconSvg, normalizeSearch } from './utils.js';
+import { initSyllables } from './syllable-pop.js';
+
+initSyllables();
 
 /* src tag -> the unit_* page that hosts the row (for jump-back links) */
 const SRC_PAGE = {

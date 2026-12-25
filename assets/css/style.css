@@ -34,6 +34,7 @@
     --glass-ground: #f1f8f7; /* about what the labels stand on, for the colour fringes of the lens */
     --glass-tint-solid: rgba(255, 255, 255, .97);
     --glass-panel: rgba(255, 255, 255, .7);
+    --glass-sheet: rgba(255, 255, 255, .8); /* over running text: more milk keeps it readable */
     --glass-dim: brightness(1);
     --glass-pill: rgba(10, 50, 54, .09);
     --glass-pill-rim: 0 0 #0000;
@@ -155,6 +156,7 @@
     --glass-ground: #1f343a;
     --glass-tint-solid: rgba(30, 47, 52, .98);
     --glass-panel: rgba(17, 31, 35, .74);
+    --glass-sheet: rgba(30, 47, 52, .84);
     --glass-dim: brightness(.55); /* white pictures behind would swallow the light labels */
     --glass-pill: rgba(0, 0, 0, .34);
     --glass-pill-rim: 0 0 #0000;
@@ -1819,10 +1821,9 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     gap: 0.55rem;
     width: 260px;
     padding: 0.5rem 0.8rem;
-    background: var(--card-bg);
-    border: 1px solid var(--line-color);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
+    background: var(--glass-tint-solid);
+    border-radius: 999px;
+    box-shadow: var(--glass-rim), var(--glass-shadow);
 }
 .audio-panel[hidden] { display: none; }
 .audio-error::after { content: 'unavailable'; font-size: var(--text-xs); color: var(--danger); }
@@ -2114,17 +2115,27 @@ button.wf-toggle {
     position: absolute;
     z-index: 90;
     width: min(320px, calc(100vw - 16px));
-    background: var(--card-bg);
-    border: 1px solid var(--line-color);
-    border-radius: 12px;
-    box-shadow: var(--shadow-lg);
-    padding: .85rem 1rem;
+    background: var(--glass-tint-solid);
+    border-radius: 20px;
+    box-shadow: var(--glass-rim), var(--shadow-lg);
+    padding: .9rem 1.1rem;
     animation: fadeIn .15s ease;
+}
+/* Frosted, but not bent: there is text to read on it, and text behind it */
+.dict-lookup-btn { background: var(--glass-tint-solid); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    @media not (prefers-reduced-transparency: reduce) {
+        .dict-pop, .audio-panel, .dict-lookup-btn {
+            background: var(--glass-sheet);
+            -webkit-backdrop-filter: blur(14px) saturate(1.7) var(--glass-dim);
+            backdrop-filter: blur(14px) saturate(1.7) var(--glass-dim);
+        }
+    }
 }
 .dict-pop .dp-word {
     font-family: var(--font-heading);
     font-size: 1.15rem;
-    color: var(--accent-color);
+    color: var(--glass-active);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2138,8 +2149,8 @@ button.wf-toggle {
     gap: 1rem;
     font-size: .78rem;
 }
-.dict-pop .dp-links a { color: var(--accent-color); text-decoration: none; }
-.dict-pop .dp-links a:hover { text-decoration: underline; }
+.dict-pop a { color: var(--glass-active); text-decoration: underline; text-decoration-color: var(--accent-color); text-underline-offset: 3px; }
+.dict-pop a:hover { text-decoration-thickness: 2px; }
 
 /* =========================================
    LEARNER AUTH BOX + SIDEBAR STUDY LINKS
@@ -3083,18 +3094,17 @@ button.wf-toggle {
 .dict-lookup-btn {
     position: fixed;
     z-index: 95;
-    background: var(--accent-fill);
-    color: #fff;
+    color: var(--glass-active);
     border: none;
     border-radius: 999px;
     padding: .4rem .85rem;
     font-size: .78rem;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--glass-rim), var(--glass-shadow);
     white-space: nowrap;
 }
-.dict-lookup-btn:hover { background: var(--accent-dark); }
+.dict-lookup-btn:hover { text-decoration: underline; }
 
 /* Quiz per-question review (#15) */
 .quiz-review {

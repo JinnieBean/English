@@ -3,6 +3,10 @@ import { db } from './firebase-config.js';
 import { escapeHtml, normalizeSearch, iconSvg, debounce, coverUrl, DEFAULT_COVER } from './utils.js';
 import { allBookmarks, getBookmark, getKnownSet, setBookmark, onStoreAuthChanged } from './progress-store.js';
 import { cachedLoad, cacheGet } from './idb-cache.js';
+import { initGlassTabs } from './tab-lens.js';
+import { initSyllables } from './syllable-pop.js';
+
+initSyllables();
 
 /* ---------- Shared page helpers ---------- */
 
@@ -188,30 +192,21 @@ function renderUnitSubnav(active) {
     if (!nav) return;
     const unitId = new URLSearchParams(window.location.search).get('id');
     const tabs = [
-        ['unit_detail.html', 'Topic Vocabulary'],
-        ['unit_phrasal.html', 'Phrasal Verbs'],
-        ['unit_prep.html', 'Prepositional Phrases'],
-        ['unit_wordform.html', 'Word Formation'],
-        ['unit_pattern.html', 'Word Patterns'],
-        ['unit_wordexp.html', 'Word Expansion']
+        // page, name, name in two short lines for where all six would not fit
+        ['unit_detail.html', 'Topic Vocabulary', 'Topic<br>Vocab'],
+        ['unit_phrasal.html', 'Phrasal Verbs', 'Phrasal<br>Verbs'],
+        ['unit_prep.html', 'Prepositional Phrases', 'Prep.<br>Phrases'],
+        ['unit_wordform.html', 'Word Formation', 'Word<br>Formation'],
+        ['unit_pattern.html', 'Word Patterns', 'Word<br>Patterns'],
+        ['unit_wordexp.html', 'Word Expansion', 'Word<br>Expansion']
     ];
-    nav.innerHTML = `<div class="subnav-scroll">` + tabs.map(([target, label]) => {
+    nav.innerHTML = `<div class="subnav-scroll">` + tabs.map(([target, label, short]) => {
         const href = unitId ? `${target}?id=${encodeURIComponent(unitId)}` : target;
         const isActive = target === active;
-        return `<a href="${href}" class="subnav-link${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>${label}</a>`;
+        return `<a href="${href}" class="subnav-link${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''} aria-label="${label}" draggable="false"><span class="subnav-full">${label}</span><span class="subnav-short">${short}</span></a>`;
     }).join('') + `</div>`;
 
-    /* Phase 2: fade edges when the tab strip overflows (mobile). */
-    const strip = nav.querySelector('.subnav-scroll');
-    if (!strip) return;
-    const syncFades = () => {
-        const overflows = strip.scrollWidth > strip.clientWidth + 1;
-        nav.classList.toggle('subnav-overflow-left', overflows && strip.scrollLeft > 2);
-        nav.classList.toggle('subnav-overflow-right', overflows && strip.scrollLeft < strip.scrollWidth - strip.clientWidth - 2);
-    };
-    strip.addEventListener('scroll', syncFades, { passive: true });
-    window.addEventListener('resize', debounce(syncFades, 150), { passive: true });
-    syncFades();
+    initGlassTabs(nav.querySelector('.subnav-scroll'));
 }
 
 const wfToggleLabel = (collapsed) => collapsed
