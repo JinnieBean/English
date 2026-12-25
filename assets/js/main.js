@@ -187,28 +187,6 @@ async function buildUnitPager(cur) {
 }
 
 /** Tab bar shared by the six unit_* pages; `active` is the current page file. */
-function renderUnitSubnav(active) {
-    const nav = document.getElementById('unit-subnav');
-    if (!nav) return;
-    const unitId = new URLSearchParams(window.location.search).get('id');
-    const tabs = [
-        // page, name, name in two short lines for where all six would not fit
-        ['unit_detail.html', 'Topic Vocabulary', 'Topic<br>Vocab'],
-        ['unit_phrasal.html', 'Phrasal Verbs', 'Phrasal<br>Verbs'],
-        ['unit_prep.html', 'Prepositional Phrases', 'Prep.<br>Phrases'],
-        ['unit_wordform.html', 'Word Formation', 'Word<br>Formation'],
-        ['unit_pattern.html', 'Word Patterns', 'Word<br>Patterns'],
-        ['unit_wordexp.html', 'Word Expansion', 'Word<br>Expansion']
-    ];
-    nav.innerHTML = `<div class="subnav-scroll">` + tabs.map(([target, label, short]) => {
-        const href = unitId ? `${target}?id=${encodeURIComponent(unitId)}` : target;
-        const isActive = target === active;
-        return `<a href="${href}" class="subnav-link${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''} aria-label="${label}" draggable="false"><span class="subnav-full">${label}</span><span class="subnav-short">${short}</span></a>`;
-    }).join('') + `</div>`;
-
-    initGlassTabs(nav.querySelector('.subnav-scroll'));
-}
-
 const wfToggleLabel = (collapsed) => collapsed
     ? '<span aria-hidden="true">&#9654;</span> Meanings and examples'
     : '<span aria-hidden="true">&#9660;</span> Hide details';
@@ -305,8 +283,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         quoteContainer.innerHTML = `"${escapeHtml(randomSlogan.text)}"\n                          <cite>— ${escapeHtml(randomSlogan.author)}</cite>`;
     }
 
-    /* Shared tab bar on the six unit_* pages (rendered from JS) */
-    renderUnitSubnav(location.pathname.split('/').pop() || 'unit_detail.html');
+    /* Shared tab bar on the six unit_* pages (drawn by unit-tabs.js) */
+    const unitTabs = document.querySelector('#unit-subnav .subnav-scroll');
+    if (unitTabs) initGlassTabs(unitTabs);
 
     /* Sync bookmark star buttons immediately when cloud auth resolves */
     onStoreAuthChanged(() => {

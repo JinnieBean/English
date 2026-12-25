@@ -198,7 +198,7 @@
 
 /* Unit Detail Page */
 
-/* Tab bar shared by the six unit_* pages (rendered by renderUnitSubnav in main.js): a
+/* Tab bar shared by the six unit_* pages (drawn by unit-tabs.js): a
    capsule of the same glass as the phone bar, floating over the list. The highlight is
    .subnav-lens, moved by initGlassTabs() in tab-lens.js. */
 /* .main-content scrolls by default, which would keep the bar from sticking */
@@ -211,27 +211,6 @@
     max-width: 100%;
     margin-bottom: 1.5rem;
 }
-/* The glass is a layer of its own: with a backdrop-filter on the bar itself, the lens
-   would see only the bar and turn grey */
-.unit-subnav::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 999px;
-    background: var(--glass-tint-solid);
-    box-shadow: var(--glass-rim), var(--glass-shadow);
-}
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    @media not (prefers-reduced-transparency: reduce) {
-        .unit-subnav::before {
-            background: var(--glass-sheet);
-            -webkit-backdrop-filter: blur(12px) saturate(1.7) var(--glass-dim);
-            backdrop-filter: blur(12px) saturate(1.7) var(--glass-dim);
-        }
-    }
-}
-
 .subnav-scroll {
     position: relative;
     display: flex;
@@ -241,7 +220,7 @@
     user-select: none;
     -webkit-touch-callout: none;
 }
-/* Where the names do not fit side by side (set by initGlassTabs), all six share the width */
+/* Where the names do not fit side by side (set by unit-tabs.js), all six share the width */
 .subnav-short { display: none; text-align: center; }
 .unit-subnav.is-compact { width: 100%; }
 .is-compact .subnav-scroll { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -272,7 +251,6 @@
     transition: color 0.2s ease-out;
     -webkit-tap-highlight-color: transparent;
 }
-.subnav-link:hover { color: var(--glass-active); background: var(--glass-lens); }
 .subnav-link.active { color: var(--glass-active); font-weight: 600; }
 .subnav-link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -4px; }
 

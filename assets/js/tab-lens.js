@@ -287,8 +287,10 @@ function bendFilter(id, w, h, { rim, bend, split = 0 }) {
     };
 }
 
+let barGlass = false;
 export function initBarGlass(sidebar, phone) {
-    if (!CAN_BEND) return;
+    if (!CAN_BEND || barGlass) return; // first-paint.js has done it, or ui.js where it is missing
+    barGlass = true;
     const menu = document.getElementById('mobile-menu-btn');
     let drawn = '';
     new ResizeObserver(() => {
@@ -306,11 +308,63 @@ export function initBarGlass(sidebar, phone) {
 }
 
 /* ---------- A switch with two or more sides ---------- */
+/** The bend along the rim of a strip; first-paint.js does it for those already in the page */
+const bent = new Set();
+export function bendRim(bar) {
+    if (!CAN_BEND || bent.has(bar)) return;
+    bent.add(bar);
+    const id = `rim-glass-${bent.size}`;
+    let drawn = '';
+    new ResizeObserver(() => {
+        const w = bar.offsetWidth, h = bar.offsetHeight;
+        if (!w || !h || drawn === `${w}x${h}`) return;
+        drawn = `${w}x${h}`;
+        bendFilter(id, w, h, { rim: 18, bend: 36 });
+        bar.style.setProperty('--rim-refraction', `url(#${id})`);
+    }).observe(bar);
+}
+
+/** What the strips of glass (style.css) share with the phone bar: the page bends along their
+ *  rim, and held they swell, light up and give way to a drag. Along the strip only a quarter
+ *  of the way counts, past its ends and across it all of it. */
+function glassBody(bar) {
+    let from = null;
+    bendRim(bar);
+    const pull = (e) => {
+        if (!from) return;
+        const w = bar.offsetWidth, h = bar.offsetHeight, { scale, threshold } = weigh(w, h);
+        const x = e.clientX - from.left, start = from.x - from.left, way = x - start, up = e.clientY - from.y;
+        const inside = clamp(x, 0, w) - clamp(start, 0, w);
+        const dx = Math.sign(way) * Math.min(MOTION.pull / w, (Math.abs(way) - .75 * Math.abs(inside)) / threshold);
+        const dy = Math.sign(up) * Math.min(MOTION.pull / w, Math.abs(up) / threshold);
+        const strain = Math.abs(dx) - Math.abs(dy);
+        bar.style.setProperty('--pull-x', `${(dx * w).toFixed(2)}px`);
+        bar.style.setProperty('--pull-y', `${(dy * h).toFixed(2)}px`);
+        bar.style.setProperty('--grow-x', (scale + strain).toFixed(5));
+        bar.style.setProperty('--grow-y', (scale - strain).toFixed(5));
+    };
+    return {
+        press(e) {
+            from = { x: e.clientX, y: e.clientY, left: bar.getBoundingClientRect().left };
+            bar.style.setProperty('--press-x', `${(from.x - from.left).toFixed(0)}px`);
+            bar.classList.add('is-held');
+            pull(e);
+        },
+        pull,
+        release() {
+            from = null;
+            bar.classList.remove('is-held');
+            ['--pull-x', '--pull-y', '--grow-x', '--grow-y'].forEach(name => bar.style.removeProperty(name));
+        }
+    };
+}
+
 /** The lens of a .zh-switch: press a side and it lifts and goes there, drag and it follows,
  *  let go and it lands. The buttons keep their own click handlers and aria-pressed. */
 export function initGlassSwitch(root) {
     const buttons = [...root.querySelectorAll('button')];
     const chosen = () => Math.max(0, buttons.findIndex(b => b.getAttribute('aria-pressed') === 'true'));
+    const body = glassBody(root);
     const place = (at) => root.style.setProperty('--at', at);
     let hold = null, landing = 0, dropped = -1e9, last = chosen();
     root.style.setProperty('--sides', buttons.length);
@@ -346,11 +400,13 @@ export function initGlassSwitch(root) {
         const index = buttons.indexOf(e.target.closest('button'));
         if (index < 0 || !e.isPrimary || e.button !== 0) return;
         hold = { id: e.pointerId, index, x: e.clientX, at: index, dragged: false };
+        body.press(e);
         lift();
         place(index);
     });
     root.addEventListener('pointermove', (e) => {
         if (hold?.id !== e.pointerId) return;
+        body.pull(e);
         const way = e.clientX - hold.x;
         if (!hold.dragged) {
             if (Math.abs(way) <= 5) return;
@@ -364,6 +420,7 @@ export function initGlassSwitch(root) {
     const release = (e, cancelled) => {
         if (hold?.id !== e.pointerId) return;
         const { dragged, at } = hold;
+        body.release();
         hold = null;
         if (dragged) dropped = performance.now();
         if (dragged && !cancelled) buttons[Math.round(at)].click();
@@ -394,10 +451,14 @@ export function initGlassTabs(strip) {
     const links = [...strip.querySelectorAll('a')];
     const first = links.find(l => l.matches('.active'));
     if (!first) return;
-    const lens = Object.assign(document.createElement('span'), { className: CAN_BEND ? 'subnav-lens can-bend' : 'subnav-lens' });
-    lens.setAttribute('aria-hidden', 'true');
-    strip.append(lens);
-    let chosen = first, hold = null, timer = 0, dropped = -1e9, pressed = 0, bent = '';
+    const lens = strip.querySelector('.subnav-lens');
+    lens.classList.toggle('can-bend', CAN_BEND);
+    // unit-tabs.js on the next page then keeps the bar where it is
+    const leave = (link) => {
+        const stuck = scrollY > 0 && bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 2;
+        try { if (stuck) sessionStorage.setItem('tn-unit-tabs-stuck', link.href); } catch { /* no storage */ }
+    };
+    let chosen = first, hold = null, timer = 0, dropped = -1e9, pressed = 0, bent = '', bend = null;
     const middle = (l) => l.offsetLeft + l.offsetWidth / 2;
     const nearest = (x) => links.reduce((a, b) => (Math.abs(middle(b) - x) < Math.abs(middle(a) - x) ? b : a));
     const put = (link, x = middle(link)) => {
@@ -414,10 +475,13 @@ export function initGlassTabs(strip) {
         const w = link.offsetWidth, h = lens.offsetHeight;
         if (CAN_BEND && bent !== `${w}x${h}`) {
             bent = `${w}x${h}`;
-            bendFilter('subnav-glass', w, h, { rim: 22, bend: 16, split: .12 });
+            bend = bendFilter('subnav-glass', w, h, { rim: 22, bend: 16, split: .12 });
         }
+        bend?.size(lens.offsetWidth, h);
         strip.classList.add('is-moving', 'is-lifted');
     };
+    // The names differ in width: the bend follows the lens as it grows and shrinks
+    if (CAN_BEND) new ResizeObserver(() => { if (strip.classList.contains('is-lifted')) bend?.size(lens.offsetWidth, lens.offsetHeight); }).observe(lens);
     const goHome = () => {
         strip.classList.remove('is-dragging');
         mark(first);
@@ -434,11 +498,13 @@ export function initGlassTabs(strip) {
         put(link);
         timer = setTimeout(() => {
             strip.classList.remove('is-lifted'); // it settles, then the page changes
-            timer = setTimeout(() => { location.href = link.href; }, 60);
+            timer = setTimeout(() => { leave(link); location.href = link.href; }, 60);
         }, wait);
     };
 
-    // One line where it fits, else all six in two short lines each
+    const body = glassBody(bar);
+
+    // The same choice as in unit-tabs.js, again when the width or the font changes
     let room = 0;
     const fit = () => {
         bar.classList.remove('is-compact');
@@ -453,12 +519,14 @@ export function initGlassTabs(strip) {
     strip.addEventListener('pointerdown', (e) => {
         const link = e.target.closest('a');
         if (!link || !e.isPrimary || e.button !== 0 || calm.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        hold = { id: e.pointerId, link, x: e.clientX, since: performance.now(), dragged: false };
+        hold = { id: e.pointerId, link, x: e.clientX, y: e.clientY, since: performance.now(), dragged: false };
+        body.press(e);
         lift(link);
         put(link);
     });
     strip.addEventListener('pointermove', (e) => {
         if (hold?.id !== e.pointerId) return;
+        body.pull(e);
         const way = e.clientX - hold.x;
         if (!hold.dragged) {
             if (Math.abs(way) <= SLOP) return;
@@ -474,6 +542,7 @@ export function initGlassTabs(strip) {
     const release = (e, cancelled) => {
         if (hold?.id !== e.pointerId) return;
         const { dragged, over, since } = hold;
+        body.release();
         const { top, bottom } = strip.getBoundingClientRect();
         const away = e.clientY < top - LET_GO || e.clientY > bottom + LET_GO;
         hold = null;
@@ -488,7 +557,8 @@ export function initGlassTabs(strip) {
     strip.addEventListener('click', (e) => {
         const link = e.target.closest('a');
         if (e.detail && performance.now() - dropped < 400) { e.preventDefault(); return; } // the end of a drag
-        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || calm.matches) return;
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        if (calm.matches) { leave(link); return; }
         e.preventDefault();
         // The lens has been on its way since the press
         open(link, e.detail ? clamp(RUN - (performance.now() - pressed), 90, RUN) : RUN);

@@ -414,9 +414,8 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
     grid-template-columns: repeat(var(--sides, 2), minmax(0, 1fr));
     padding: 4px;
     border: 0;
-    border-radius: 999px;
-    background: var(--glass-tint);
-    box-shadow: var(--glass-rim), var(--glass-shadow);
+    background: none;
+    box-shadow: none; /* the glass is in style.css, GLASS STRIPS */
     overflow: visible;
     touch-action: pan-y;
     -webkit-user-select: none;
