@@ -1,12 +1,12 @@
 /* english.css */
 
 .english-container {
-    padding-top: 0;
+    padding-top: var(--space-5);
 }
 
 .english-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4rem 2rem;
     align-items: center;
     max-width: 1000px;
@@ -34,8 +34,9 @@
 }
 
 .topic-image-container {
-    width: 380px;
-    height: 240px;
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 380 / 240;
     border-radius: 120px; /* Oval shape */
     overflow: hidden;
     margin-bottom: 1rem;
@@ -61,7 +62,7 @@
 
 .topic-title {
     font-family: var(--font-heading, 'Playfair Display', serif);
-    font-size: 3rem;
+    font-size: clamp(2.25rem, 10vw, 3rem);
     color: var(--text-primary, #0a4f54);
     font-weight: 400;
 }
@@ -72,11 +73,10 @@
 
 @media (max-width: 768px) {
     .english-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 3rem;
     }
     .topic-image-container {
-        width: 100%;
         max-width: 350px;
     }
     .grid-divider {

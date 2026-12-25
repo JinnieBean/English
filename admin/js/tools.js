@@ -1,26 +1,30 @@
-import { collection, getDocs, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { adminDb as db } from './admin-firebase.js';
-import { friendlyError, AUDIO_VERSION } from '../../assets/js/utils.js';
+import { friendlyError, sanitizeRichText, AUDIO_VERSION } from '../../assets/js/utils.js';
+import { autofillWord } from '../../assets/js/longman.js';
 import { hooks, confirmDialog, logAudit } from './common.js';
-import { vocabData, phrasalData, patternData, wordformData, lexicalData, fetchAll } from './data.js';
+import { vocabData, phrasalData, patternData, wordformData, wordexpData, fetchAll } from './data.js';
 
 /* =========================================================
    DATA TOOLS — Export / Import JSON
    ========================================================= */
 const ALL_COLLECTIONS = [
     'books', 'units', 'vocabularies', 'phrasal_verbs', 'prep_phrases',
-    'word_formations', 'word_patterns', 'lexical_expansions',
-    'grammar_categories', 'grammar_lessons', 'grammar_units',
-    'pronunciation_categories', 'pronunciation_lessons', 'pronunciation_units'
+    'word_formations', 'word_patterns', 'word_expansions',
+    'grammar_categories', 'grammar_lessons', 'grammar_units', 'grammar_intro',
+    'pronunciation_categories', 'pronunciation_lessons', 'pronunciation_units', 'pronunciation_intro'
 ];
 
-document.getElementById('export-all-btn')?.addEventListener('click', async () => {
+document.getElementById('export-all-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
+    btn.disabled = true;
     try {
         window.showToast('Collecting data…', 'info');
         const dump = {};
         for (const name of ALL_COLLECTIONS) {
-            const snap = await getDocs(collection(db, name));
-            dump[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const items = await fetchAll(name); // throws when offline
+            dump[name] = items.map(({ _coll, ...rest }) => rest);
         }
         const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -32,6 +36,8 @@ document.getElementById('export-all-btn')?.addEventListener('click', async () =>
     } catch (err) {
         console.error(err);
         window.showToast(friendlyError(err), 'error');
+    } finally {
+        btn.disabled = false;
     }
 });
 
@@ -40,7 +46,9 @@ function stripMeta(obj) {
     return clean;
 }
 
-document.getElementById('import-btn')?.addEventListener('click', async () => {
+document.getElementById('import-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.disabled) return;
     const collName = document.getElementById('import-collection')?.value;
     const fileInput = document.getElementById('import-file');
     const file = fileInput?.files?.[0];
@@ -48,16 +56,33 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
         window.showToast('Choose a collection and a JSON file first.', 'info');
         return;
     }
+    btn.disabled = true;
     try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        let docs = Array.isArray(parsed) ? parsed : (Array.isArray(parsed[collName]) ? parsed[collName] : null);
+        // A full-dump export made before the lexical_expansions -> word_expansions
+        // rename stores this collection under the legacy key — accept both.
+        let docs = Array.isArray(parsed) ? parsed : null;
+        if (!docs && Array.isArray(parsed?.[collName])) docs = parsed[collName];
+        if (!docs && collName === 'word_expansions' && Array.isArray(parsed?.lexical_expansions)) docs = parsed.lexical_expansions;
         if (!docs) {
             window.showToast('JSON format not recognised — expected an array of documents.', 'error');
             return;
         }
         docs = docs.filter(d => d && typeof d === 'object');
         if (!docs.length) { window.showToast('The file contains no documents.', 'error'); return; }
+        // Ids end up in the admin tables' button handlers: accept plain ones only
+        const badId = docs.find(d => d.id && !/^[\w-]{1,128}$/.test(d.id));
+        if (badId) {
+            window.showToast(`Nothing imported — invalid document id "${String(badId.id).slice(0, 40)}".`, 'error');
+            return;
+        }
+
+        const badOrder = docs.find(d => 'order' in d && !Number.isFinite(Number(d.order)));
+        if (badOrder) {
+            window.showToast(`Nothing imported — "order" must be a number (got "${String(badOrder.order).slice(0, 40)}").`, 'error');
+            return;
+        }
 
         const existingIds = new Set((await fetchAll(collName)).map(d => d.id));
         const newCount = docs.filter(d => !d.id || !existingIds.has(d.id)).length;
@@ -66,7 +91,8 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
         const ok = await confirmDialog({
             title: `Import into "${collName}"?`,
             message: `${docs.length} documents found — ${newCount} will be created, ${updateCount} existing will be overwritten by ID.`,
-            confirmText: 'Import'
+            confirmText: 'Import',
+            danger: false
         });
         if (!ok) return;
 
@@ -76,10 +102,12 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
             const batch = writeBatch(db);
             for (const raw of docs.slice(i, i + CHUNK)) {
                 const data = { ...stripMeta(raw), updatedAt: serverTimestamp() };
+                if ('order' in data) data.order = Number(data.order);
+                if (typeof data.content === 'string') data.content = sanitizeRichText(data.content); // lesson HTML
                 const isNew = !raw.id || !existingIds.has(raw.id);
                 if (isNew) data.createdAt = serverTimestamp();
                 const ref = raw.id ? doc(db, collName, raw.id) : doc(collection(db, collName));
-                batch.set(ref, data, { merge: false });
+                batch.set(ref, data, { merge: !isNew });
             }
             await batch.commit();
             done += Math.min(CHUNK, docs.length - i);
@@ -92,6 +120,8 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
     } catch (err) {
         console.error(err);
         window.showToast(friendlyError(err), 'error');
+    } finally {
+        btn.disabled = false;
     }
 });
 
@@ -100,9 +130,9 @@ document.getElementById('import-btn')?.addEventListener('click', async () => {
    Scans every audio-bearing field:
      vocabularies.audio · phrasal_verbs.audio · word_patterns.audio
      word_formations.forms[].audios[].url
-     lexical_expansions.words[].audio
+     word_expansions.words[].audio
    ========================================================= */
-const AUDIO_COLLECTIONS = ['vocabularies', 'phrasal_verbs', 'word_patterns', 'word_formations', 'lexical_expansions'];
+const AUDIO_COLLECTIONS = ['vocabularies', 'phrasal_verbs', 'word_patterns', 'word_formations', 'word_expansions'];
 
 // Show the currently forced Longman audio version in the Settings panel
 document.getElementById('audio-version-display')?.replaceChildren(document.createTextNode(AUDIO_VERSION));
@@ -112,7 +142,7 @@ const AUDIO_DATA_BY_COLL = () => ({
     phrasal_verbs: phrasalData,
     word_patterns: patternData,
     word_formations: wordformData,
-    lexical_expansions: lexicalData
+    word_expansions: wordexpData
 });
 
 /** Deep-clone a doc, run replacer over its audio URLs.
@@ -136,7 +166,7 @@ function mapAudioUrls(collName, data, replacer) {
             return touched ? { ...f, audios } : f;
         });
         if (urlsChanged > 0) out = { ...data, forms };
-    } else if (collName === 'lexical_expansions' && Array.isArray(data.words)) {
+    } else if (collName === 'word_expansions' && Array.isArray(data.words)) {
         let words = data.words, touched = false;
         words = words.map(w => {
             if (!w.audio) return w;
@@ -215,8 +245,9 @@ document.getElementById('audio-apply-btn')?.addEventListener('click', async () =
             const { out, urlsChanged } = mapAudioUrls(coll, d, replacer);
             if (!out) return;
             totalDocs++; totalUrls += urlsChanged;
-            const field = coll === 'word_formations' ? 'forms' : coll === 'lexical_expansions' ? 'words' : 'audio';
-            pending.push({ coll, id: d.id, field, value: out[field], label: field === 'audio' ? out.audio : `${out[field]?.length ?? 0} item(s)` });
+            const field = coll === 'word_formations' ? 'forms' : coll === 'word_expansions' ? 'words' : 'audio';
+            const targetColl = (coll === 'word_expansions' && d._coll) ? d._coll : coll;
+            pending.push({ coll: targetColl, id: d.id, field, value: out[field], label: field === 'audio' ? out.audio : `${out[field]?.length ?? 0} item(s)` });
         });
     });
 
@@ -228,12 +259,13 @@ document.getElementById('audio-apply-btn')?.addEventListener('click', async () =
     const ok = await confirmDialog({
         title: 'Rewrite audio URLs?',
         message: `${totalDocs} document(s) will be updated (${totalUrls} URL(s)). This cannot be undone with Undo — export a backup first if unsure.`,
-        confirmText: 'Update'
+        confirmText: 'Update',
+        danger: false
     });
     if (!ok) return;
 
     let origHtml = '';
-    if (btn) { origHtml = btn.innerHTML; btn.dataset.busy = '1'; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating…'; }
+    if (btn) { origHtml = btn.innerHTML; btn.dataset.busy = '1'; btn.disabled = true; btn.innerHTML = '<i aria-hidden="true" class="fas fa-spinner fa-spin"></i> Updating…'; }
 
     try {
         const CHUNK = 300;
@@ -257,5 +289,51 @@ document.getElementById('audio-apply-btn')?.addEventListener('click', async () =
         window.showToast(friendlyError(err), 'error');
     } finally {
         if (btn) { btn.dataset.busy = ''; btn.disabled = false; btn.innerHTML = origHtml; }
+    }
+});
+
+/* =========================================================
+   LONGMAN AUTOFILL — personal proxy override
+   Stored per-browser in localStorage (`tn-longman-proxy`); the autofill
+   engine tries it before every public proxy. The value must be a URL
+   prefix the target Longman URL is appended to, e.g.
+   https://your-worker.workers.dev/?url=
+   ========================================================= */
+const LONGMAN_PROXY_KEY = 'tn-longman-proxy';
+
+document.getElementById('longman-proxy').value =
+    localStorage.getItem(LONGMAN_PROXY_KEY) || '';
+
+document.getElementById('longman-proxy-save')?.addEventListener('click', () => {
+    const v = document.getElementById('longman-proxy').value.trim();
+    if (v) localStorage.setItem(LONGMAN_PROXY_KEY, v);
+    else localStorage.removeItem(LONGMAN_PROXY_KEY);
+    window.showToast(v ? 'Longman proxy saved on this browser.' : 'Longman proxy cleared.', 'success');
+});
+
+document.getElementById('longman-proxy-test')?.addEventListener('click', async () => {
+    const statusEl = document.getElementById('longman-proxy-status');
+    const btn = document.getElementById('longman-proxy-test');
+    if (!localStorage.getItem(LONGMAN_PROXY_KEY)) {
+        window.showToast('Save a proxy URL first.', 'info');
+        return;
+    }
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = 'Testing with "able"…';
+    try {
+        const r = await autofillWord('able', null);
+        const exact = [r.audioSource, r.pronSource, r.syllablesSource]
+            .some((s) => s && s.startsWith('longman (') && !s.includes('guessed'));
+        if (statusEl) {
+            statusEl.textContent = exact
+                ? `Proxy works — exact Longman data (${[r.audioSource, r.syllablesSource].filter(Boolean).join(', ')}).`
+                : 'Proxy reachable but no exact Longman tags — Longman may still block it.';
+        }
+        window.showToast(exact ? 'Proxy works!' : 'Proxy did not return Longman tags.', exact ? 'success' : 'error');
+    } catch (err) {
+        if (statusEl) statusEl.textContent = `Test failed: ${friendlyError(err)}`;
+        window.showToast(friendlyError(err), 'error');
+    } finally {
+        btn.disabled = false;
     }
 });

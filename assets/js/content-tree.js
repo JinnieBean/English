@@ -13,10 +13,12 @@
  */
 import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, iconSvg, sanitizeRichText } from './utils.js';
 import {
-    lessonLearned, setLessonLearned, recordActivity
+    lessonLearned, setLessonLearned, recordActivity, onStoreAuthChanged
 } from './progress-store.js';
+import { lessonCards } from './card-loader.js';
+import { cachedLoad } from './idb-cache.js';
 
 const SKELETON = `
     <div class="grammar-category" style="margin-bottom: 3rem;">
@@ -39,8 +41,10 @@ function showError(container, message, retryFn) {
 const isDraft = (d) => d.status === 'draft';
 
 async function fetchAll(name) {
-    const snap = await getDocs(collection(db, name));
-    const items = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => !isDraft(x));
+    const { data: items } = await cachedLoad(`tree:${name}`, async () => {
+        const snap = await getDocs(collection(db, name));
+        return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => !isDraft(x));
+    });
     items.sort((a, b) => (a.order || 0) - (b.order || 0));
     return items;
 }
@@ -107,10 +111,19 @@ export async function initContentTree(cfg) {
                 }).join('');
 
                 // B5 — put a check mark next to lessons already marked as learned
-                overviewContainer.querySelectorAll('[data-lp-key]').forEach(a => {
-                    if (!lessonLearned(a.dataset.lpKey)) return;
-                    a.insertAdjacentHTML('beforeend', '<span class="lp-done" title="Learned">&#10003;</span>');
-                });
+                const syncOverviewLearned = () => {
+                    overviewContainer.querySelectorAll('[data-lp-key]').forEach(a => {
+                        const existing = a.querySelector('.lp-done');
+                        const done = lessonLearned(a.dataset.lpKey);
+                        if (done && !existing) {
+                            a.insertAdjacentHTML('beforeend', '<span class="lp-done" title="Learned">&#10003;</span>');
+                        } else if (!done && existing) {
+                            existing.remove();
+                        }
+                    });
+                };
+                syncOverviewLearned();
+                onStoreAuthChanged(syncOverviewLearned);
 
                 requestAnimationFrame(() => window.initRevealAnimations?.());
             } catch (e) {
@@ -127,13 +140,31 @@ export async function initContentTree(cfg) {
         const urlParams = new URLSearchParams(window.location.search);
         const lessonId = urlParams.get('id');
 
+        const showMissing = () => {
+            window.renderBreadcrumb?.([
+                { label: 'Home', href: 'index.html' },
+                { label: cfg.label, href: cfg.overviewHref },
+                { label: 'Not found' }
+            ]);
+            lessonContainer.innerHTML = `
+                <div class="error-state">
+                    <p>This lesson could not be found.</p>
+                    <a class="btn-retry" href="${cfg.overviewHref}">Back to overview</a>
+                </div>`;
+        };
+
         const loadLesson = async () => {
-            if (!lessonId) {
-                lessonContainer.innerHTML = '<p class="error-state"><p>Lesson ID missing from the URL.</p></p>';
-                return;
-            }
+            if (!lessonId) { showMissing(); return; }
 
             lessonContainer.innerHTML = '<div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text short"></div>';
+
+            const loadDoc = async (coll, id) => {
+                const { data } = await cachedLoad(`doc:${coll}:${id}`, async () => {
+                    const s = await getDoc(doc(db, coll, id));
+                    return s.exists() ? s.data() : null;
+                });
+                return data;
+            };
 
             try {
                 let title = '';
@@ -141,38 +172,28 @@ export async function initContentTree(cfg) {
                 let content = '';
 
                 if (lessonId === 'intro' && cfg.intro) {
-                    const snap = await getDoc(doc(db, cfg.intro, 'main'));
-                    if (snap.exists()) {
-                        const data = snap.data();
+                    const data = await loadDoc(cfg.intro, 'main');
+                    if (data) {
                         title = data.title || `${cfg.label} Overview`;
                         content = data.content || '';
                     }
                 } else if (urlParams.get('type') === 'unit') {
-                    const snap = await getDoc(doc(db, cfg.units, lessonId));
-                    if (snap.exists()) {
-                        const data = snap.data();
+                    const data = await loadDoc(cfg.units, lessonId);
+                    if (data) {
                         title = data.title;
                         authorHtml = data.author ? `<p class="lesson-author">Written By ${escapeHtml(data.author)}</p>` : '';
                         content = data.content || '';
                     }
                 } else {
-                    const snap = await getDoc(doc(db, cfg.lessons, lessonId));
-                    if (snap.exists()) {
-                        const data = snap.data();
+                    const data = await loadDoc(cfg.lessons, lessonId);
+                    if (data) {
                         title = data.title;
                         authorHtml = data.author ? `<p class="lesson-author">Written By ${escapeHtml(data.author)}</p>` : '';
                         content = data.content || '';
                     }
                 }
 
-                if (!title) {
-                    lessonContainer.innerHTML = `
-                        <div class="error-state">
-                            <p>Content not found.</p>
-                            <a class="btn-retry" href="${cfg.overviewHref}">Back to overview</a>
-                        </div>`;
-                    return;
-                }
+                if (!title) { showMissing(); return; }
 
                 document.title = `${title} — Thor's Notes`;
                 window.renderBreadcrumb?.([
@@ -188,9 +209,6 @@ export async function initContentTree(cfg) {
                 const learned = lessonLearned(lpKey);
 
                 lessonContainer.innerHTML = `
-                    <nav class="back-nav">
-                        <a href="${cfg.overviewHref}" class="back-link">&larr; Back to ${escapeHtml(cfg.label)}</a>
-                    </nav>
                     <div class="lesson-header">
                         <h1 class="lesson-main-title">${escapeHtml(title)}</h1>
                         ${authorHtml}
@@ -200,18 +218,34 @@ export async function initContentTree(cfg) {
                         </button>
                     </div>
                     <div class="lesson-content">
-                        ${content}
+                        ${sanitizeRichText(content)}
                     </div>
                 `;
 
-                document.getElementById('lesson-learned-btn')?.addEventListener('click', function () {
+                const learnedBtn = document.getElementById('lesson-learned-btn');
+                const syncLearnedBtn = () => {
+                    if (!learnedBtn) return;
+                    const isDone = lessonLearned(lpKey);
+                    learnedBtn.classList.toggle('learned', isDone);
+                    learnedBtn.setAttribute('aria-pressed', String(isDone));
+                    learnedBtn.innerHTML = isDone ? '&#10003; Learned' : '&#9711; Mark as learned';
+                };
+                learnedBtn?.addEventListener('click', () => {
                     const nowLearned = !lessonLearned(lpKey);
                     setLessonLearned(lpKey, nowLearned);
                     if (nowLearned) recordActivity(1);
-                    this.classList.toggle('learned', nowLearned);
-                    this.setAttribute('aria-pressed', String(nowLearned));
-                    this.innerHTML = nowLearned ? '&#10003; Learned' : '&#9711; Mark as learned';
+                    syncLearnedBtn();
                 });
+                onStoreAuthChanged(syncLearnedBtn);
+
+                // B-flashcards — derive Q/A cards from the lesson headings and
+                // offer a flashcard/quiz session (SRS-graded, reviewable).
+                if (lpType !== 'intro') {
+                    setupLessonStudyTools(
+                        lessonContainer.querySelector('.lesson-header'),
+                        lessonCards(content, lessonId, `${cfg.cssPrefix}_${lpType}`)
+                    );
+                }
 
                 enhanceLessonPage();
             } catch (e) {
@@ -223,10 +257,157 @@ export async function initContentTree(cfg) {
     }
 }
 
-/* ---------- Lesson reading kit: progress bar, TOC, font size ---------- */
+/* ---------- Lesson flashcards / quiz (shared overlay from ui.js) ---------- */
+function ensureFlashcardOverlay() {
+    if (document.getElementById('flashcard-overlay')) return;
+    document.body.insertAdjacentHTML('beforeend', `
+        <div class="flashcard-overlay" id="flashcard-overlay" aria-hidden="true">
+            <div class="flashcard-modal" role="dialog" aria-modal="true" aria-label="Lesson flashcards">
+                <button class="flashcard-close" id="flashcard-close" data-fc-action="close" aria-label="Close">&times;</button>
+                <div class="flashcard-counter" id="fc-counter" aria-live="polite">1 / 1</div>
+                <div class="flashcard-progress-bar">
+                    <div class="flashcard-progress-fill" id="fc-progress-fill" style="width:0%"></div>
+                </div>
+                <div class="flashcard-card" id="flashcard-card-area"></div>
+                <div class="flashcard-actions"></div>
+            </div>
+        </div>`);
+}
+
+function hiddenToolBtn(id, cls) {
+    let btn = document.getElementById(id);
+    if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = id;
+        btn.className = cls;
+        btn.style.display = 'none';
+        document.body.appendChild(btn);
+    }
+    return btn;
+}
+
+function setupLessonStudyTools(headerEl, cards) {
+    if (!headerEl || cards.length < 2 || !window.initFlashcard) return;
+
+    const fcBtn = document.createElement('button');
+    fcBtn.type = 'button';
+    fcBtn.className = 'lesson-learned-btn lesson-fc-btn';
+    fcBtn.innerHTML = `${iconSvg('layers')} Flashcards (${cards.length})`;
+    headerEl.appendChild(fcBtn);
+    fcBtn.addEventListener('click', () => {
+        ensureFlashcardOverlay();
+        const toggle = hiddenToolBtn('flashcard-toggle-btn', 'flashcard-toggle-btn');
+        window.initFlashcard(cards, null); // null → per-card SRS grading, no unit badge
+        toggle.click();
+    });
+
+    if (cards.length >= 4 && window.initQuiz) {
+        const qzBtn = document.createElement('button');
+        qzBtn.type = 'button';
+        qzBtn.className = 'lesson-learned-btn lesson-fc-btn';
+        qzBtn.innerHTML = `${iconSvg('help')} Quiz`;
+        headerEl.appendChild(qzBtn);
+        qzBtn.addEventListener('click', () => {
+            const toggle = hiddenToolBtn('quiz-toggle-btn', 'flashcard-toggle-btn');
+            window.initQuiz(cards);
+            toggle.click();
+        });
+    }
+}
+
+/* ---------- Lesson audio hardening (temporary browser-TTS fallback) ----------
+   TinyMCE lesson content may embed raw <audio> tags pointing at hosts
+   that block hotlinking (notably dictionary.cambridge.org, which answers
+   direct media requests with a 403 Cloudflare challenge). Until those
+   URLs are re-hosted, every lesson <audio> gets a browser-TTS button so
+   learners can still listen:
+   - blocked/empty src -> replaced with a TTS fallback button (+ note)
+   - other hosts      -> kept, with a TTS button added beside them, and
+     swapped for the same fallback if the media element errors.
+   Clicks are handled by ui.js's global delegated .audio-tts-btn wiring
+   (window.speakText via speechSynthesis), so no per-button binding here. */
+const BLOCKED_AUDIO_HOSTS = ['dictionary.cambridge.org'];
+
+function wordFromAudioUrl(src) {
+    try {
+        const file = new URL(src, window.location.href).pathname.split('/').filter(Boolean).pop() || '';
+        const soundMatch = file.match(/sound[_-]([a-z' -]+?)(?:[_-]\d|$)/i);
+        if (soundMatch) return soundMatch[1].replace(/[_-]+/g, ' ').trim();
+        const stem = file.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\d+$/, '').trim();
+        return /^[a-z' -]{2,60}$/i.test(stem) ? stem : '';
+    } catch { return ''; }
+}
+
+function speakTextForAudio(audioEl, src) {
+    if (audioEl?.dataset?.say) return audioEl.dataset.say;
+    const cap = audioEl?.closest?.('figure')?.querySelector?.('figcaption')?.textContent?.trim();
+    if (cap && cap.length <= 80) return cap;
+    let sib = audioEl?.previousElementSibling;
+    for (let i = 0; i < 3 && sib; i++, sib = sib.previousElementSibling) {
+        const t = sib.textContent?.trim();
+        if (t && t.length <= 80 && /[a-z]/i.test(t)) return t;
+    }
+    return wordFromAudioUrl(src);
+}
+
+function lessonAudioFallback(text) {
+    const say = escapeHtml(text || '');
+    const btn = (say && 'speechSynthesis' in window)
+        ? `<button class="audio-tts-btn" type="button" title="Read aloud with text-to-speech" data-say="${say}" aria-label="Read aloud">${iconSvg('volume')}</button>`
+        : '';
+    const note = say
+        ? `Audio source blocked — tap to listen via text-to-speech: ${say}.`
+        : 'Audio unavailable.';
+    return `<span class="lesson-audio-fallback">${btn}<span class="audio-none">${note}</span></span>`;
+}
+
+function upgradeLessonAudio(content) {
+    content.querySelectorAll('audio').forEach((audioEl) => {
+        if (audioEl.dataset.upgraded === '1') return;
+        audioEl.dataset.upgraded = '1';
+        const src = audioEl.getAttribute('src')
+            || audioEl.querySelector('source')?.getAttribute('src')
+            || '';
+        audioEl.setAttribute('preload', 'none');
+        audioEl.style.maxWidth = '100%';
+
+        let blocked = !src;
+        try {
+            const host = new URL(src, window.location.href).hostname.toLowerCase();
+            blocked = BLOCKED_AUDIO_HOSTS.some(h => host === h || host.endsWith('.' + h));
+        } catch { /* unparseable src -> error listener below handles it */ }
+
+        const swap = () => {
+            if (audioEl.dataset.swapped === '1') return;
+            audioEl.dataset.swapped = '1';
+            const tmp = document.createElement('span');
+            tmp.innerHTML = lessonAudioFallback(speakTextForAudio(audioEl, src));
+            audioEl.replaceWith(tmp.firstElementChild);
+        };
+
+        if (blocked) { swap(); return; }
+
+        // Temporary TTS companion next to working file audio
+        const say = speakTextForAudio(audioEl, src);
+        if (say && 'speechSynthesis' in window && !audioEl.nextElementSibling?.classList?.contains('lesson-tts-inline')) {
+            const wrap = document.createElement('span');
+            wrap.innerHTML = `<button class="audio-tts-btn lesson-tts-inline" type="button" title="Read aloud with text-to-speech (temporary)" data-say="${escapeHtml(say)}" aria-label="Read aloud">${iconSvg('volume')}</button>`;
+            audioEl.after(wrap.firstElementChild);
+        }
+
+        // Swap only on a real fetch failure, not on empty metadata
+        audioEl.addEventListener('error', swap, true);
+        audioEl.querySelectorAll('source').forEach(s => s.addEventListener('error', swap, true));
+    });
+}
+
+/* ---------- Lesson reading kit: progress bar, TOC ---------- */
 function enhanceLessonPage() {
     const content = document.querySelector('.lesson-content');
     if (!content) return;
+
+    upgradeLessonAudio(content);
 
     /* Reading progress bar */
     if (!document.getElementById('reading-progress-bar')) {
@@ -244,32 +425,6 @@ function enhanceLessonPage() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-
-    /* Font size controls (persisted) */
-    const SCALE_KEY = 'lesson-font-scale';
-    let scale = parseFloat(localStorage.getItem(SCALE_KEY) || '1') || 1;
-    const applyScale = () => {
-        content.style.fontSize = (1.05 * scale).toFixed(2) + 'rem';
-    };
-    applyScale();
-    if (!document.getElementById('lesson-font-controls')) {
-        const fc = document.createElement('div');
-        fc.id = 'lesson-font-controls';
-        fc.setAttribute('role', 'group');
-        fc.setAttribute('aria-label', 'Text size');
-        fc.innerHTML = `
-            <button type="button" data-fs="-" title="Smaller text" aria-label="Smaller text">A&minus;</button>
-            <button type="button" data-fs="0" title="Reset text size" aria-label="Reset text size">A</button>
-            <button type="button" data-fs="+" title="Larger text" aria-label="Larger text">A+</button>`;
-        document.body.appendChild(fc);
-        fc.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-            scale = b.dataset.fs === '+' ? Math.min(1.6, scale + 0.1)
-                  : b.dataset.fs === '-' ? Math.max(0.8, scale - 0.1)
-                  : 1;
-            localStorage.setItem(SCALE_KEY, String(scale));
-            applyScale();
-        }));
-    }
 
     /* Table of contents from h2/h3 */
     const headings = [...content.querySelectorAll('h2, h3')];

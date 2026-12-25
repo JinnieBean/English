@@ -1,6 +1,6 @@
-import { collection, setDoc, getDoc, addDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, getDoc, addDoc, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { adminAuth as auth, adminDb as db } from './admin-firebase.js';
-import { friendlyError } from '../../assets/js/utils.js';
+import { escapeHtml, friendlyError } from '../../assets/js/utils.js';
 
 /** Cross-module hooks wired by app.js (avoids circular imports). */
 export const hooks = {
@@ -36,15 +36,59 @@ window.closeModalOverlay = function (modalOrId) {
     const modal = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
     if (modal) {
         modal.style.display = 'none';
-        document.body.classList.remove('modal-open');
     }
+    syncBodyModalState();
     window.closeTinyMCEPopups();
     window.isModalDirty = false;
+    if (window.__modalReturnFocus && document.contains(window.__modalReturnFocus)) {
+        window.__modalReturnFocus.focus();
+    }
+    window.__modalReturnFocus = null;
 };
+
+/** Keep body scroll locked while ANY modal is still open (confirm-on-top safe). */
+function syncBodyModalState() {
+    const anyOpen = [...document.querySelectorAll('.modal')].some(m => m.style.display === 'flex');
+    document.body.classList.toggle('modal-open', anyOpen);
+}
+
+/* ---- Modal focus management (Tab trap + focus restore) ----
+   TinyMCE-safe: when focus sits inside the editor iframe or a .tox-* popup,
+   activeElement is outside the modal element and the handler steps aside,
+   letting the browser's native tab order apply. */
+const MODAL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function topmostOpenModal() {
+    const open = [...document.querySelectorAll('.modal')].filter(m => m.style.display === 'flex');
+    return open[open.length - 1] || null;
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const modal = topmostOpenModal();
+    if (!modal) return;
+    const active = document.activeElement;
+    if (!active || active.tagName === 'IFRAME' || !modal.contains(active)) return;
+    const items = [...modal.querySelectorAll(MODAL_FOCUSABLE)]
+        .filter(el => el.offsetParent !== null && el.getAttribute('aria-hidden') !== 'true');
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+});
 // Legacy alias used by inline handlers
 window.closeModal = function (id) { window.closeModalOverlay(id); };
 
 export function openModal(modal) {
+    window.__modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    const heading = modal.querySelector('h2, h3');
+    if (heading) {
+        if (!heading.id) heading.id = modal.id + '-title';
+        modal.setAttribute('aria-labelledby', heading.id);
+    }
     modal.style.display = 'flex';
     document.body.classList.add('modal-open');
     window.isModalDirty = false;
@@ -65,9 +109,9 @@ window.showToast = function (message, type = 'success', action = null) {
     toast.className = 'toast ' + type;
 
     let icon = '';
-    if (type === 'success') icon = '<i class="fas fa-check-circle" style="color: #4caf50;"></i>';
-    else if (type === 'error') icon = '<i class="fas fa-exclamation-circle" style="color: #d32f2f;"></i>';
-    else icon = '<i class="fas fa-info-circle" style="color: #2196f3;"></i>';
+    if (type === 'success') icon = '<i aria-hidden="true" class="fas fa-check-circle" style="color: #4caf50;"></i>';
+    else if (type === 'error') icon = '<i aria-hidden="true" class="fas fa-exclamation-circle" style="color: #d32f2f;"></i>';
+    else icon = '<i aria-hidden="true" class="fas fa-info-circle" style="color: #2196f3;"></i>';
 
     const inner = document.createElement('div');
     inner.style.cssText = 'display:flex; align-items:center; gap:10px;';
@@ -115,7 +159,7 @@ function ensureConfirmOverlay() {
             <p id="confirm-message"></p>
             <div class="confirm-actions">
                 <button type="button" class="btn-secondary" id="confirm-cancel">Cancel</button>
-                <button type="button" class="btn-danger" id="confirm-ok">Delete</button>
+                <button type="button" class="btn-primary btn-danger" id="confirm-ok">Delete</button>
             </div>
         </div>`;
     document.body.appendChild(overlay);
@@ -128,13 +172,14 @@ function ensureConfirmOverlay() {
     return overlay;
 }
 
-export function confirmDialog({ title = 'Please confirm', message = '', confirmText = 'Delete' } = {}) {
+export function confirmDialog({ title = 'Please confirm', message = '', confirmText = 'Delete', danger = true } = {}) {
     const overlay = ensureConfirmOverlay();
     overlay.querySelector('#confirm-title').textContent = title;
     overlay.querySelector('#confirm-message').textContent = message;
     const okBtn = overlay.querySelector('#confirm-ok');
     okBtn.textContent = confirmText;
-    okBtn.classList.toggle('btn-danger', confirmText === 'Delete');
+    okBtn.classList.toggle('btn-danger', danger);
+    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     overlay.style.display = 'flex';
     document.body.classList.add('modal-open');
     okBtn.focus();
@@ -142,7 +187,8 @@ export function confirmDialog({ title = 'Please confirm', message = '', confirmT
         overlay._resolve = (val) => {
             overlay._resolve = null;
             overlay.style.display = 'none';
-            document.body.classList.remove('modal-open');
+            syncBodyModalState();
+            if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
             resolve(val);
         };
     });
@@ -160,7 +206,7 @@ export function onSubmit(form, handler) {
             origHtml = btn.innerHTML;
             btn.dataset.busy = '1';
             btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+            btn.innerHTML = '<i aria-hidden="true" class="fas fa-spinner fa-spin"></i> Saving…';
         }
         try {
             await handler();
@@ -194,6 +240,14 @@ export function dupToast(label) {
     window.showToast(`A ${label} with these details already exists.`, 'error');
 }
 
+/** Collections that may hold a record with this id. A word expansion can exist
+ *  in both the current and the legacy collection: deleting only one of them
+ *  would make the other copy show up again. */
+export function deleteTargets(collName) {
+    return /^(word|lexical)_expansions$/.test(collName)
+        ? ['word_expansions', 'lexical_expansions'] : [collName];
+}
+
 /** Delete helper: confirm dialog + undo toast. */
 export async function performDelete(collName, id, label, extraWarning = '') {
     const ok = await confirmDialog({
@@ -203,17 +257,20 @@ export async function performDelete(collName, id, label, extraWarning = '') {
     });
     if (!ok) return;
     try {
-        const ref = doc(db, collName, id);
-        const snap = await getDoc(ref);
-        await deleteDoc(ref);
+        const snaps = await Promise.all(deleteTargets(collName).map(c => getDoc(doc(db, c, id))));
+        const saved = snaps.filter(s => s.exists()).map(s => ({ ref: s.ref, data: s.data() }));
+        const removal = writeBatch(db);
+        saved.forEach(({ ref }) => removal.delete(ref));
+        await removal.commit();
         await logAudit('delete', collName, id, label);
-        if (snap.exists()) {
-            const saved = snap.data();
+        if (saved.length) {
             window.showToast(`${label} deleted.`, 'success', {
                 label: 'Undo',
                 onClick: async () => {
                     try {
-                        await setDoc(ref, saved);
+                        const restore = writeBatch(db);
+                        saved.forEach(({ ref, data }) => restore.set(ref, data));
+                        await restore.commit();
                         await logAudit('restore', collName, id, label);
                         await hooks.reload(collName);
                         window.showToast('Delete undone.', 'success');
@@ -256,26 +313,71 @@ export async function logAudit(action, coll, docId, label = '') {
     }
 }
 
+/** Order as a number: the value comes from the database or an imported file. */
+export const orderNum = (item) => Number(item?.order) || 0;
+
+/** Row buttons: Edit stays visible, the rest sits in a "more" menu.
+ *  `fns` holds the names of the global handlers: { edit, duplicate?, remove }. */
+export function rowActions(coll, item, name, fns) {
+    const id = escapeHtml(item.id);
+    const label = escapeHtml(name || 'this item');
+    const menuId = `row-menu-${coll}-${id}`;
+    const url = publicUrlFor(coll, item);
+    return `
+        <div class="row-actions">
+            <button type="button" class="btn-secondary btn-small" onclick="${fns.edit}('${id}')" aria-label="Edit ${label}"><i aria-hidden="true" class="fas fa-pen"></i> Edit</button>
+            <button type="button" class="btn-secondary btn-small row-more" popovertarget="${menuId}" aria-label="More actions for ${label}" title="More actions"><i aria-hidden="true" class="fas fa-ellipsis-h"></i></button>
+            <div id="${menuId}" class="row-menu" popover>
+                ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><i aria-hidden="true" class="fas fa-external-link-alt"></i> View on site</a>` : ''}
+                ${fns.duplicate ? `<button type="button" onclick="${fns.duplicate}('${id}')"><i aria-hidden="true" class="fas fa-copy"></i> Duplicate</button>` : ''}
+                <button type="button" class="row-menu-danger" onclick="${fns.remove}('${id}')"><i aria-hidden="true" class="fas fa-trash"></i> Delete</button>
+            </div>
+        </div>`;
+}
+
+// Open the menu next to its button, upwards when there is no room below
+document.addEventListener('beforetoggle', (e) => {
+    const menu = e.target;
+    if (!menu.classList?.contains('row-menu') || e.newState !== 'open') return;
+    const r = menu.previousElementSibling.getBoundingClientRect();
+    const root = document.documentElement;
+    const up = r.bottom + 170 > root.clientHeight;
+    menu.style.right = `${Math.max(8, root.clientWidth - r.right)}px`;
+    menu.style.top = up ? 'auto' : `${r.bottom + 4}px`;
+    menu.style.bottom = up ? `${root.clientHeight - r.top + 4}px` : 'auto';
+}, true);
+const closeRowMenu = () => document.querySelector('.row-menu:popover-open')?.hidePopover();
+// Capture: the menu closes first, so focus is back on its button when a dialog opens
+document.addEventListener('click', (e) => { if (e.target.closest?.('.row-menu')) closeRowMenu(); }, true);
+document.addEventListener('scroll', closeRowMenu, true);
+
+/** Remove a repeated row inside a form; counts as an unsaved change. */
+window.removeFormRow = (btn) => {
+    btn.parentElement.remove();
+    window.isModalDirty = true;
+};
+
 /** Map a record to its public page so admins can preview it on the site. */
 export function publicUrlFor(coll, item) {
     if (!item) return null;
     const u = item.unitId ? encodeURIComponent(item.unitId) : null;
     const id = encodeURIComponent(item.id || '');
     switch (coll) {
-        case 'books': return 'book.html';
-        case 'units': return item.bookId ? `units.html?bookId=${encodeURIComponent(item.bookId)}` : null;
-        case 'vocabularies': return u && `unit_detail.html?id=${u}`;
-        case 'phrasal_verbs': return u && `unit_phrasal.html?id=${u}`;
-        case 'prep_phrases': return u && `unit_prep.html?id=${u}`;
-        case 'word_formations': return u && `unit_wordform.html?id=${u}`;
-        case 'word_patterns': return u && `unit_pattern.html?id=${u}`;
-        case 'lexical_expansions': return u && `unit_lexical.html?id=${u}`;
-        case 'grammar_categories': return 'grammar.html';
-        case 'grammar_lessons': return `grammar_lesson.html?id=${id}&type=lesson`;
-        case 'grammar_units': return `grammar_lesson.html?id=${id}&type=unit`;
-        case 'pronunciation_categories': return 'pronunciation.html';
-        case 'pronunciation_lessons': return `pronunciation_lesson.html?id=${id}&type=lesson`;
-        case 'pronunciation_units': return `pronunciation_lesson.html?id=${id}&type=unit`;
+        case 'books': return '../book.html';
+        case 'units': return item.bookId ? `../units.html?bookId=${encodeURIComponent(item.bookId)}` : null;
+        case 'vocabularies': return u && `../unit_detail.html?id=${u}`;
+        case 'phrasal_verbs': return u && `../unit_phrasal.html?id=${u}`;
+        case 'prep_phrases': return u && `../unit_prep.html?id=${u}`;
+        case 'word_formations': return u && `../unit_wordform.html?id=${u}`;
+        case 'word_patterns': return u && `../unit_pattern.html?id=${u}`;
+        case 'word_expansions': return u && `../unit_wordexp.html?id=${u}`;
+        case 'lexical_expansions': return u && `../unit_wordexp.html?id=${u}`; // legacy name
+        case 'grammar_categories': return '../grammar.html';
+        case 'grammar_lessons': return `../grammar_lesson.html?id=${id}&type=lesson`;
+        case 'grammar_units': return `../grammar_lesson.html?id=${id}&type=unit`;
+        case 'pronunciation_categories': return '../pronunciation.html';
+        case 'pronunciation_lessons': return `../pronunciation_lesson.html?id=${id}&type=lesson`;
+        case 'pronunciation_units': return `../pronunciation_lesson.html?id=${id}&type=unit`;
         default: return null;
     }
 }
@@ -286,11 +388,15 @@ export function publicUrlFor(coll, item) {
  */
 export function enableDragReorder(tbody, persist) {
     let dragging = null;
+    let before = [];      // row order at the start, put back when the drag is cancelled
+    let dropped = false;
 
     tbody.addEventListener('dragstart', (e) => {
         const tr = e.target.closest('tr[draggable="true"]');
         if (!tr) return;
         dragging = tr;
+        before = [...tbody.children];
+        dropped = false;
         tr.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
         try { e.dataTransfer.setData('text/plain', ''); } catch { /* IE */ }
@@ -302,15 +408,24 @@ export function enableDragReorder(tbody, persist) {
         const over = e.target.closest('tr[draggable="true"]');
         if (!over || over === dragging) return;
         const rect = over.getBoundingClientRect();
-        const before = (e.clientY - rect.top) < rect.height / 2;
-        over.parentNode.insertBefore(dragging, before ? over : over.nextSibling);
+        const above = (e.clientY - rect.top) < rect.height / 2;
+        over.parentNode.insertBefore(dragging, above ? over : over.nextSibling);
     });
 
-    tbody.addEventListener('drop', (e) => { if (dragging) e.preventDefault(); });
+    tbody.addEventListener('drop', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        dropped = true;
+    });
 
     tbody.addEventListener('dragend', () => {
         if (!dragging) return;
         dragging.classList.remove('dragging');
+        if (!dropped) { // Esc, or let go outside the table
+            dragging = null;
+            tbody.append(...before);
+            return;
+        }
         const ids = [...tbody.querySelectorAll('tr[draggable="true"]')]
             .map(tr => tr.dataset.id).filter(Boolean);
         dragging = null;

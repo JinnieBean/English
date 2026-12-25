@@ -9,9 +9,49 @@ import {
     initStore, srsDueList, totalKnown, todayKey,
     onStoreAuthChanged, getUser, isAuthResolved
 } from './progress-store.js';
+
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, iconSvg } from './utils.js';
+import { isLoadable, loadSrcCards } from './card-loader.js';
+
+/** Friendly labels for src-tagged cards shown in the preview list. */
+const SRC_LABELS = {
+    wordform: 'Word form',
+    wordexp: 'Word expansion',
+    lexical: 'Word expansion' // legacy tag
+};
+
+/* 7-day forecast: how many words come due each day (srs.next).
+   Overdue words fold into today's bucket. Mirrors mylearning.js. */
+function renderForecast() {
+    const wrap = document.getElementById('rv-forecast');
+    if (!wrap) return;
+    const entries = srsDueList('9999-12-30').filter(e => e.next !== '9999-12-31' && isLoadable(e));
+    const today = todayKey();
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        days.push({
+            k: todayKey(d),
+            n: 0,
+            label: i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })
+        });
+    }
+    entries.forEach(e => {
+        const k = (e.next || '') <= today ? today : e.next;
+        const day = days.find(d => d.k === k);
+        if (day) day.n++;
+    });
+    const max = Math.max(1, ...days.map(d => d.n));
+    wrap.innerHTML = days.map(d => `
+        <div class="ml-day ml-day-wide" title="${d.k}: ${d.n} word${d.n === 1 ? '' : 's'} due">
+            <div class="ml-bar" style="height:${Math.round((d.n / max) * 100)}%"></div>
+            <span>${d.label}</span>
+            <strong class="ml-day-count">${d.n}</strong>
+        </div>`).join('');
+}
 
 const summaryEl = document.getElementById('review-summary');
 const actionsEl = document.getElementById('review-actions');
@@ -37,14 +77,17 @@ function ensureFlashcardOverlay() {
 }
 
 async function loadWordsFor(entries) {
+    const vocabEntries = entries.filter(e => !e.src);
+    const srcEntries = entries.filter(e => e.src);
+
     const byUnit = new Map();
-    entries.forEach(e => {
+    vocabEntries.forEach(e => {
         if (!e.unitId) return;
         if (!byUnit.has(e.unitId)) byUnit.set(e.unitId, new Set());
         byUnit.get(e.unitId).add(e.id);
     });
 
-    const wanted = new Set(entries.map(e => e.id));
+    const wanted = new Set(vocabEntries.map(e => e.id));
     const words = [];
 
     await Promise.all([...byUnit.keys()].map(async unitId => {
@@ -60,6 +103,14 @@ async function loadWordsFor(entries) {
             console.warn('[review] failed to load unit', unitId, e);
         }
     }));
+
+    // src-tagged cards (phrasal/prep/pattern/wordform/wordexp + lesson cards)
+    // are rebuilt by the shared card-loader.
+    try {
+        words.push(...await loadSrcCards(srcEntries));
+    } catch (e) {
+        console.warn('[review] failed to load src cards', e);
+    }
 
     words.sort((a, b) => (a.word || '').localeCompare(b.word || ''));
     return words;
@@ -79,6 +130,7 @@ function renderPreview(words) {
                     <div class="rv-word-main">
                         <span class="rv-word">${escapeHtml(v.word || '')}</span>
                         <span class="rv-pron">${escapeHtml(v.pron || '')}</span>
+                        ${v.src ? `<span class="rv-src">${escapeHtml(SRC_LABELS[v.src] || v.src.replace(/_/g, ' '))}</span>` : ''}
                     </div>
                     <p class="rv-def">${escapeHtml(v.def || '')}</p>
                 </div>`).join('')}
@@ -87,6 +139,7 @@ function renderPreview(words) {
 
 /** Start a mixed-unit flashcard session (unitId=null → per-card grading). */
 function startSession(words) {
+    if (!words || !words.length) return;
     ensureFlashcardOverlay();
     let btn = document.getElementById('flashcard-toggle-btn');
     if (!btn) {
@@ -117,8 +170,8 @@ function renderSyncNote() {
     }
     const u = getUser();
     el.innerHTML = u
-        ? `&#9729; Synced to <strong>${escapeHtml(u.email || 'your account')}</strong>`
-        : '&#128190; Local only &mdash; sign in with Google (sidebar) to sync your review schedule across devices.';
+        ? `${iconSvg('cloud')} Synced to <strong>${escapeHtml(u.email || 'your account')}</strong>`
+        : `${iconSvg('drive')} Local only &mdash; sign in with Google (sidebar) to sync your review schedule across devices.`;
 }
 
 function renderEmptySchedule() {
@@ -126,7 +179,8 @@ function renderEmptySchedule() {
     actionsEl.innerHTML = '';
     if (listContainer) listContainer.innerHTML = `
         <div class="rv-empty">
-            <span class="rv-empty-icon">&#128218;</span>
+            <span class="rv-empty-icon">${iconSvg('bookOpen')}</span>
+            <p class="es-title">Nothing to review yet</p>
             <p>Your review schedule is empty. Study a unit first &mdash; open
             <a href="book.html">Vocabulary</a>, pick a book and practise its flashcards.
             Words you mark as <em>Known</em> or <em>Still learning</em> will appear here
@@ -148,10 +202,9 @@ function render() {
     }
 
     const todayIso = todayKey();
-    // Cards tagged with src come from phrasal/prep/wordform/pattern/lexical
-    // flashcards and have no document in `vocabularies` — they cannot be
-    // loaded for a review session, so they are kept out of the schedule.
-    const loadable = (e) => e.next !== '9999-12-31' && !e.src;
+    // Graduated words are out; every other card is loadable — vocabularies
+    // directly, src-tagged ones rebuilt through card-loader.js.
+    const loadable = isLoadable;
     const dueEntries = srsDueList(todayIso).filter(loadable);
     const scheduled = srsDueList('9999-12-30').filter(loadable);
     const upcomingEntries = scheduled.filter(e => (e.next || '') > todayIso);
@@ -161,6 +214,7 @@ function render() {
     setStat('rv-rotation', scheduled.length);
     setStat('rv-known', totalKnown());
     renderSyncNote();
+    renderForecast();
 
     // Nothing studied at all yet
     if (totalKnown() === 0 && scheduled.length === 0) {
@@ -175,32 +229,50 @@ function render() {
 
     const buttons = [];
     if (dueEntries.length) {
-        buttons.push(`<button id="start-review-btn" class="btn-retry">Start due review (${dueEntries.length})</button>`);
+        buttons.push(`<button id="start-review-btn" class="btn-retry" disabled>Loading due words&hellip;</button>`);
     }
     if (upcomingCount > 0) {
-        buttons.push(`<button id="practice-upcoming-btn" class="rv-secondary">Practice upcoming (${upcomingCount})</button>`);
+        buttons.push(`<button id="practice-upcoming-btn" class="rv-secondary" disabled>Loading upcoming&hellip;</button>`);
     }
     actionsEl.innerHTML = buttons.join(' ');
 
-    // wire buttons asynchronously (word loading)
+    // wire buttons asynchronously (single fetch per bucket)
     (async () => {
         if (dueEntries.length) {
             _dueWords = await loadWordsFor(dueEntries);
+            renderPreview(_dueWords);
             const b = document.getElementById('start-review-btn');
-            if (b) b.onclick = () => startSession(_dueWords);
+            if (b) {
+                if (_dueWords.length) {
+                    b.disabled = false;
+                    b.textContent = `Start due review (${_dueWords.length})`;
+                    b.onclick = () => startSession(_dueWords);
+                } else {
+                    b.disabled = true;
+                    b.textContent = 'No due words available';
+                }
+            }
+        } else {
+            _dueWords = [];
+            renderPreview([]);
         }
         if (upcomingCount > 0) {
             _upcomingWords = await loadWordsFor(upcomingEntries);
             const b2 = document.getElementById('practice-upcoming-btn');
-            if (b2) b2.onclick = () => startSession(_upcomingWords);
+            if (b2) {
+                if (_upcomingWords.length) {
+                    b2.disabled = false;
+                    b2.textContent = `Practice upcoming (${_upcomingWords.length})`;
+                    b2.onclick = () => startSession(_upcomingWords);
+                } else {
+                    b2.disabled = true;
+                    b2.textContent = 'No upcoming words available';
+                }
+            }
+        } else {
+            _upcomingWords = [];
         }
     })();
-
-    if (dueEntries.length) {
-        loadWordsFor(dueEntries).then(renderPreview);
-    } else {
-        renderPreview([]);
-    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -211,10 +283,5 @@ document.addEventListener('DOMContentLoaded', () => {
     onStoreAuthChanged(() => render());
 
     // Refresh numbers shortly after any flashcard session closes
-    let lastOpen = false;
-    setInterval(() => {
-        const isOpen = document.getElementById('flashcard-overlay')?.classList.contains('active');
-        if (lastOpen && !isOpen) setTimeout(render, 300); // just closed → refresh
-        lastOpen = !!isOpen;
-    }, 1000);
+    window.addEventListener('tn:flashcard-closed', () => setTimeout(render, 200));
 });

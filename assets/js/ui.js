@@ -1,369 +1,12 @@
-<<<<<<< HEAD
 /**
  * ui.js — Thor's Notes UI Enhancement Module
  * Handles: Dark Mode (#7), Fade-in (#9), Custom Audio (#13),
  *          Vocab Highlight (#14), Flashcard Mode (#10),
  *          Progress Indicator (#11), Breadcrumb (#5), Stats (#8)
  */
-
-/* ==============================================
-   #7 — DARK MODE TOGGLE
-   ============================================== */
-function initDarkMode() {
-    const toggle = document.getElementById('dark-mode-toggle');
-    if (!toggle) return;
-
-    const icon = toggle.querySelector('.dm-icon');
-    const label = toggle.querySelector('.dm-label');
-
-    const applyTheme = (dark) => {
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-        if (icon) icon.textContent = dark ? '☀️' : '🌙';
-        if (label) label.textContent = dark ? 'Light Mode' : 'Dark Mode';
-        toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-    };
-
-    // Apply saved preference immediately
-    const saved = localStorage.getItem('theme-dark') === 'true';
-    applyTheme(saved);
-
-    toggle.addEventListener('click', () => {
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        applyTheme(!isDark);
-        localStorage.setItem('theme-dark', !isDark);
-    });
-}
-
-/* ==============================================
-   #9 — INTERSECTION OBSERVER FADE-IN
-   ============================================== */
-function initRevealAnimations() {
-    const elements = document.querySelectorAll('.reveal');
-    if (!elements.length) return;
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-
-    elements.forEach((el, i) => {
-        el.style.transitionDelay = `${i * 0.05}s`;
-        observer.observe(el);
-    });
-}
-
-/* ==============================================
-   #5 — BREADCRUMB GENERATION
-   ============================================== */
-function initBreadcrumb() {
-    const container = document.getElementById('breadcrumb-container');
-    if (!container) return;
-
-    const crumbs = JSON.parse(container.dataset.crumbs || '[]');
-    if (!crumbs.length) return;
-
-    const items = crumbs.map((c, i) => {
-        const isLast = i === crumbs.length - 1;
-        if (isLast) {
-            return `<span class="bc-current">${c.label}</span>`;
-        }
-        return `<a href="${c.href}">${c.label}</a><span class="bc-sep">›</span>`;
-    });
-
-    container.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">${items.join('')}</nav>`;
-}
-
-/* ==============================================
-   #13 — CUSTOM AUDIO PLAYER
-   ============================================== */
-function buildCustomAudioPlayer(src) {
-    if (!src) {
-        return `<span style="font-size:0.8rem;color:var(--text-secondary);font-style:italic;">No audio</span>`;
-    }
-
-    const id = 'ap-' + Math.random().toString(36).substr(2, 8);
-    return `
-        <div class="custom-audio-player" id="${id}" data-src="${src}">
-            <button class="audio-play-btn" aria-label="Play audio" type="button"
-                onclick="window.toggleAudio('${id}')">
-                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            </button>
-            <div class="audio-waveform" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
-                <span></span><span></span><span></span>
-            </div>
-            <span class="audio-duration" id="${id}-dur">0:00</span>
-            <div class="audio-controls-extra">
-                <button class="audio-speed-btn" type="button" onclick="window.toggleAudioSpeed('${id}')" title="Playback Speed">1x</button>
-                <input type="range" class="audio-vol-slider" id="${id}-vol" min="0" max="1" step="0.1" value="1" oninput="window.changeAudioVolume('${id}', this.value)" title="Volume">
-            </div>
-            <audio id="${id}-audio" preload="none" src="${src}"></audio>
-        </div>
-    `;
-}
-
-window._audioInstances = {};
-
-window.toggleAudio = function(playerId) {
-    const container = document.getElementById(playerId);
-    if (!container) return;
-
-    const audio = document.getElementById(playerId + '-audio');
-    const btn = container.querySelector('.audio-play-btn svg');
-    const durEl = document.getElementById(playerId + '-dur');
-
-    // Pause all other players
-    Object.keys(window._audioInstances).forEach(id => {
-        if (id !== playerId) {
-            const other = window._audioInstances[id];
-            if (other && !other.paused) {
-                other.pause();
-                const otherContainer = document.getElementById(id);
-                if (otherContainer) {
-                    otherContainer.classList.remove('playing');
-                    const otherBtn = otherContainer.querySelector('.audio-play-btn svg');
-                    if (otherBtn) otherBtn.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
-                }
-            }
-        }
-    });
-
-    window._audioInstances[playerId] = audio;
-
-    if (audio.paused) {
-        audio.play().catch(() => {});
-        container.classList.add('playing');
-        btn.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-    } else {
-        audio.pause();
-        container.classList.remove('playing');
-        btn.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
-    }
-
-    audio.addEventListener('ended', () => {
-        container.classList.remove('playing');
-        btn.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
-    }, { once: true });
-
-    audio.addEventListener('loadedmetadata', () => {
-        const mins = Math.floor(audio.duration / 60);
-        const secs = Math.floor(audio.duration % 60).toString().padStart(2, '0');
-        if (durEl && !isNaN(audio.duration)) durEl.textContent = `${mins}:${secs}`;
-    });
-
-    audio.addEventListener('timeupdate', () => {
-        const mins = Math.floor(audio.currentTime / 60);
-        const secs = Math.floor(audio.currentTime % 60).toString().padStart(2, '0');
-        if (durEl) durEl.textContent = `${mins}:${secs}`;
-    });
-};
-
-window.toggleAudioSpeed = function(playerId) {
-    const audio = document.getElementById(playerId + '-audio');
-    const container = document.getElementById(playerId);
-    if (!audio || !container) return;
-
-    const btn = container.querySelector('.audio-speed-btn');
-    if (!btn) return;
-
-    // Cycle speeds: 1x -> 1.5x -> 2x -> 0.5x -> 1x
-    let speed = audio.playbackRate;
-    if (speed === 1) speed = 1.5;
-    else if (speed === 1.5) speed = 2;
-    else if (speed === 2) speed = 0.5;
-    else speed = 1;
-
-    audio.playbackRate = speed;
-    btn.textContent = speed + 'x';
-};
-
-window.changeAudioVolume = function(playerId, volume) {
-    const audio = document.getElementById(playerId + '-audio');
-    if (!audio) return;
-    audio.volume = parseFloat(volume);
-};
-
-/* ==============================================
-   #14 — HIGHLIGHT VOCAB WORD IN EXAMPLE
-   ============================================== */
-function highlightWordInExample(exampleEl, word) {
-    if (!exampleEl || !word) return;
-    const cleanWord = word.replace(/\s*\([^)]*\)\s*$/g, '').trim();
-    if (!cleanWord) return;
-
-    const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match word boundaries (case insensitive)
-    const regex = new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi');
-    const text = exampleEl.textContent;
-    if (regex.test(text)) {
-        exampleEl.innerHTML = text.replace(regex, '<span class="highlight-word">$1</span>');
-    }
-}
-
-/* ==============================================
-   #11 — PROGRESS INDICATOR
-   ============================================== */
-function buildProgressBadge(unitId, total) {
-    const key = `progress-${unitId}`;
-    const seen = JSON.parse(localStorage.getItem(key) || '[]');
-    const count = Math.min(seen.length, total);
-    const pct = total > 0 ? (count / total) * 100 : 0;
-
-    return `
-        <div class="unit-progress-badge" title="${count}/${total} words reviewed">
-            <div class="unit-progress-bar-wrap">
-                <div class="unit-progress-bar-fill" style="width:${pct}%"></div>
-            </div>
-            <span>${count}/${total}</span>
-        </div>
-    `;
-}
-
-/* ==============================================
-   #10 — FLASHCARD MODE
-   ============================================== */
-let _flashcardData = [];
-let _flashcardIndex = 0;
-let _flashcardRevealed = false;
-
-function initFlashcard(vocabs) {
-    if (!vocabs || !vocabs.length) return;
-    _flashcardData = [...vocabs].sort(() => Math.random() - 0.5);
-
-    const btn = document.getElementById('flashcard-toggle-btn');
-    const overlay = document.getElementById('flashcard-overlay');
-    const closeBtn = document.getElementById('flashcard-close');
-    const prevBtn = document.getElementById('fc-prev');
-    const nextBtn = document.getElementById('fc-next');
-    const cardArea = document.getElementById('flashcard-card-area');
-
-    if (!btn || !overlay) return;
-
-    btn.addEventListener('click', () => {
-        _flashcardIndex = 0;
-        _flashcardRevealed = false;
-        renderFlashcard();
-        overlay.classList.add('active');
-    });
-
-    closeBtn?.addEventListener('click', () => overlay.classList.remove('active'));
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) overlay.classList.remove('active');
-    });
-
-    cardArea?.addEventListener('click', () => {
-        _flashcardRevealed = !_flashcardRevealed;
-        renderFlashcard();
-    });
-
-    prevBtn?.addEventListener('click', () => {
-        if (_flashcardIndex > 0) {
-            _flashcardIndex--;
-            _flashcardRevealed = false;
-            renderFlashcard();
-        }
-    });
-
-    nextBtn?.addEventListener('click', () => {
-        if (_flashcardIndex < _flashcardData.length - 1) {
-            _flashcardIndex++;
-            _flashcardRevealed = false;
-            renderFlashcard();
-        } else {
-            overlay.classList.remove('active');
-        }
-    });
-}
-
-function renderFlashcard() {
-    const v = _flashcardData[_flashcardIndex];
-    if (!v) return;
-
-    const counter = document.getElementById('fc-counter');
-    const fill = document.getElementById('fc-progress-fill');
-    const cardArea = document.getElementById('flashcard-card-area');
-
-    const total = _flashcardData.length;
-    const idx = _flashcardIndex + 1;
-    const pct = (idx / total) * 100;
-
-    if (counter) counter.textContent = `${idx} / ${total}`;
-    if (fill) fill.style.width = pct + '%';
-
-    const cleanWord = (v.word || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
-    const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const exHighlight = v.example
-        ? v.example.replace(new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi'), '<span class="highlight-word">$1</span>')
-        : '';
-
-    if (cardArea) {
-        if (!_flashcardRevealed) {
-            cardArea.innerHTML = `
-                <div class="flashcard-front">
-                    <div class="flashcard-word">${v.word || ''}</div>
-                    <div class="flashcard-pron">${v.pron || ''}</div>
-                    <div class="flashcard-hint">Tap to reveal meaning</div>
-                </div>
-            `;
-        } else {
-            cardArea.innerHTML = `
-                <div class="flashcard-back">
-                    <div class="flashcard-def">${v.def || ''}</div>
-                    ${exHighlight ? `<div class="flashcard-example">${exHighlight}</div>` : ''}
-                </div>
-            `;
-        }
-    }
-}
-
-/* ==============================================
-   #8 — INDEX PAGE STATS
-   ============================================== */
-function updateIndexStats(vocabCount, unitCount, grammarCount) {
-    const animateNumber = (el, target) => {
-        if (!el || isNaN(target)) return;
-        let current = 0;
-        const step = Math.ceil(target / 40);
-        const timer = setInterval(() => {
-            current = Math.min(current + step, target);
-            el.textContent = current;
-            if (current >= target) clearInterval(timer);
-        }, 30);
-    };
-
-    animateNumber(document.getElementById('stat-vocab'), vocabCount);
-    animateNumber(document.getElementById('stat-units'), unitCount);
-    animateNumber(document.getElementById('stat-grammar'), grammarCount);
-}
-
-/* ==============================================
-   INIT
-   ============================================== */
-document.addEventListener('DOMContentLoaded', () => {
-    initDarkMode();
-    initRevealAnimations();
-    initBreadcrumb();
-});
-
-// Export functions to window for use in main.js
-window.buildCustomAudioPlayer = buildCustomAudioPlayer;
-window.highlightWordInExample = highlightWordInExample;
-window.buildProgressBadge = buildProgressBadge;
-window.initFlashcard = initFlashcard;
-window.updateIndexStats = updateIndexStats;
-window.initRevealAnimations = initRevealAnimations;
-=======
-/**
- * ui.js — Thor's Notes UI Enhancement Module
- * Handles: Dark Mode (#7), Fade-in (#9), Custom Audio (#13),
- *          Vocab Highlight (#14), Flashcard Mode (#10),
- *          Progress Indicator (#11), Breadcrumb (#5), Stats (#8)
- */
-import { escapeHtml, formatTime, applyAudioVersion } from './utils.js';
+import { escapeHtml, formatTime, applyAudioVersion, recordLastStudied, getLastStudied, debounce, iconSvg } from './utils.js';
+import { initBarGlass, initTabLens } from './tab-lens.js';
+import { ensureSearchIndex, getCachedSearchIndex, searchItems } from './search-index.js';
 import {
     initStore, getKnownSet, markKnown,
     srsGrade, srsDueList, getUser, signInWithGoogle, signOutUser,
@@ -380,11 +23,30 @@ function initDarkMode() {
     const icon = toggle.querySelector('.dm-icon');
     const label = toggle.querySelector('.dm-label');
 
+    // Browser-chrome color follows the effective theme. Pages ship two metas:
+    // a default (light) one and one keyed to prefers-color-scheme. When the
+    // stored preference disagrees with the system, collapse to a fixed value.
+    const applyThemeColor = (dark) => {
+        const base = document.querySelector('meta[name="theme-color"]:not([media])');
+        const sys = document.querySelector('meta[name="theme-color"][media]');
+        if (!base) return;
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark === prefersDark) {
+            base.content = '#e8f0ec';
+            if (sys) {
+                sys.media = '(prefers-color-scheme: dark)';
+                sys.content = '#0f1f22';
+            }
+        } else {
+            base.content = dark ? '#0f1f22' : '#e8f0ec';
+            if (sys) sys.media = 'not all';
+        }
+    };
+
     const applyTheme = (dark) => {
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-        if (icon) icon.textContent = dark ? '\u2600\uFE0F' : '\uD83C\uDF19';
-        if (label) label.textContent = dark ? 'Light Mode' : 'Dark Mode';
         toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        applyThemeColor(dark);
     };
 
     // Apply saved preference immediately
@@ -401,17 +63,33 @@ function initDarkMode() {
 /* ==============================================
    #9 — INTERSECTION OBSERVER FADE-IN
    ============================================== */
+/** Resolves once the card's picture can be painted, or after a second. */
+function pictureReady(el) {
+    const img = el.matches('.note-card, .topic-card') && el.querySelector('img');
+    if (!img) return null;
+    return Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
+}
+
 function initRevealAnimations() {
     const elements = document.querySelectorAll('.reveal:not(.visible)');
     if (!elements.length) return;
 
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-                observer.unobserve(entry.target);
-            }
+    const show = (el) => {
+        el.classList.add('visible');
+        // Hand the element back to its own styles, so hover is not delayed
+        Promise.allSettled((el.getAnimations?.() || []).map(a => a.finished)).then(() => {
+            el.style.transitionDelay = '';
+            if (el.matches('.note-card, .topic-card:not(.coming-soon)')) el.classList.remove('reveal', 'visible');
         });
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        // Cards that arrive together wait for each other's pictures
+        const arrived = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+        arrived.forEach(el => observer.unobserve(el));
+        const cards = arrived.filter(el => el.matches('.note-card, .topic-card'));
+        arrived.filter(el => !cards.includes(el)).forEach(show);
+        if (cards.length) Promise.all(cards.map(pictureReady)).then(() => cards.forEach(show));
     }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
     elements.forEach((el, i) => {
@@ -423,25 +101,66 @@ function initRevealAnimations() {
 /* ==============================================
    #5 — BREADCRUMB GENERATION
    Usage: <nav class="breadcrumb-container" id="breadcrumb-container"
-             data-crumbs='[{"label":"Home","href":"index.html"},...]'></nav>
+            data-crumbs='[{"label":"Home","href":"index.html"},...]'></nav>
    Dynamic pages may instead call window.renderBreadcrumb([{label, href}...]).
+   Pages that fill the container asynchronously should mark it with
+   `data-section` or `data-dynamic` so a skeleton shows until data arrives.
    ============================================== */
-window.renderBreadcrumb = function (crumbs) {
+const BC_HOME_SVG = '<svg class="bc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
+const BC_CHEVRON_SVG = '<svg class="bc-sep" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+
+function bcRenderItems(crumbs) {
+    return crumbs.map((c, i) => {
+        const isLast = i === crumbs.length - 1;
+        const label = escapeHtml(c.label);
+        const icon = (i === 0 && /^home$/i.test(String(c.label).trim())) ? BC_HOME_SVG : '';
+        const sep = isLast ? '' : BC_CHEVRON_SVG;
+        if (isLast || !c.href) {
+            return `<span class="bc-item"><span class="bc-current" aria-current="page">${icon}${label}</span></span>${sep}`;
+        }
+        return `<span class="bc-item"><a class="bc-link" href="${escapeHtml(c.href)}">${icon}${label}</a></span>${sep}`;
+    });
+}
+
+window.renderBreadcrumb = function (crumbs, opts = {}) {
     const container = document.getElementById('breadcrumb-container');
     if (!container || !crumbs?.length) return;
 
-    const items = crumbs.map((c, i) => {
-        const isLast = i === crumbs.length - 1;
-        const label = escapeHtml(c.label);
-        if (isLast || !c.href) {
-            return `<span class="bc-current" aria-current="page">${label}</span>`;
-        }
-        return `<a href="${escapeHtml(c.href)}">${label}</a><span class="bc-sep" aria-hidden="true">›</span>`;
-    });
+    /* Phase 2 (mobile): trails longer than 3 levels collapse the middle
+       links into an ellipsis chip; clicking it expands the full trail. */
+    if (!opts.noCollapse && crumbs.length > 3) {
+        const head = crumbs[0];
+        const tail = crumbs[crumbs.length - 1];
+        const dropped = crumbs.slice(1, -1);
+        const fullTrail = crumbs.map(c => c.label).join(' / ');
+        const ellipsisChip = `<span class="bc-item">`
+            + `<button type="button" class="bc-link bc-ellipsis" aria-label="Show full breadcrumb path" title="${escapeHtml(fullTrail)}">…</button></span>${BC_CHEVRON_SVG}`;
+        container.hidden = false;
+        container.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">`
+            + bcRenderItems([head]).join('') + ellipsisChip + bcRenderItems([tail]).join('')
+            + `</nav>`;
+        const btn = container.querySelector('.bc-ellipsis');
+        if (btn) btn.addEventListener('click', () => {
+            const full = bcRenderItems([head, ...dropped, tail]);
+            container.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">${full.join('')}</nav>`;
+        });
+        return;
+    }
+
+    const items = bcRenderItems(crumbs);
 
     container.hidden = false;
     container.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">${items.join('')}</nav>`;
 };
+
+function renderBreadcrumbPlaceholder(container) {
+    container.hidden = false;
+    container.innerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb" aria-busy="true">`
+        + `<span class="bc-skeleton" style="width:5rem"></span>${BC_CHEVRON_SVG}`
+        + `<span class="bc-skeleton" style="width:7.5rem"></span>${BC_CHEVRON_SVG}`
+        + `<span class="bc-skeleton" style="width:9.5rem"></span>`
+        + `</nav>`;
+}
 
 function initBreadcrumb() {
     const container = document.getElementById('breadcrumb-container');
@@ -451,7 +170,10 @@ function initBreadcrumb() {
     try { crumbs = JSON.parse(container.dataset.crumbs || '[]'); } catch { crumbs = []; }
     if (!crumbs.length) {
         // Dynamic pages fill this container themselves after their data loads
-        if (!container.dataset.section && !container.id.includes('dynamic')) {
+        if (container.childElementCount) return; // the page was quicker
+        if (container.dataset.section || 'dynamic' in container.dataset) {
+            renderBreadcrumbPlaceholder(container);
+        } else if (!container.id.includes('dynamic')) {
             container.hidden = true;
         }
         return;
@@ -477,8 +199,14 @@ function ttsButton(text) {
     }
     return `
         <button class="audio-tts-btn" type="button" title="Text-to-speech"
-            data-say="${escapeHtml(text)}" aria-label="Read aloud">&#128266;</button>
+            data-say="${escapeHtml(text)}" aria-label="Read aloud">${iconSvg('volume')}</button>
     `;
+}
+
+const AUDIO_SPEEDS = [1, 0.75, 1.5, 0.5];
+function getSavedAudioSpeed() {
+    const saved = parseFloat(localStorage.getItem('tn-audio-speed') || '1');
+    return AUDIO_SPEEDS.includes(saved) ? saved : 1;
 }
 
 function buildCustomAudioPlayer(src, ttsText) {
@@ -491,18 +219,23 @@ function buildCustomAudioPlayer(src, ttsText) {
     const effectiveSrc = applyAudioVersion(src);
     const id = 'ap-' + Math.random().toString(36).slice(2, 10);
     const safeSrc = escapeHtml(effectiveSrc);
+    const safeTts = escapeHtml(ttsText || '');
+    const initSpeed = getSavedAudioSpeed();
     return `
-        <div class="custom-audio-player" id="${id}" data-src="${safeSrc}">
+        <div class="custom-audio-player" id="${id}" data-src="${safeSrc}" data-tts="${safeTts}">
             <button class="audio-play-btn" aria-label="Play audio" type="button">
                 <svg viewBox="0 0 24 24">${_PLAY_SVG}</svg>
             </button>
+            <button class="audio-more-btn" type="button" title="Speed, repeat, download" aria-label="Audio options" aria-expanded="false" aria-controls="${id}-panel">${iconSvg('more')}</button>
+            <div class="audio-panel" id="${id}-panel" hidden>
             <input type="range" class="audio-seek-slider" id="${id}-seek" min="0" max="100" step="0.1"
                 value="0" aria-label="Seek">
             <span class="audio-duration" id="${id}-dur">--:--</span>
             <div class="audio-controls-extra">
-                <button class="audio-speed-btn" type="button" title="Playback speed" aria-label="Playback speed">1x</button>
-                <button class="audio-loop-btn" type="button" title="Repeat" aria-label="Repeat" aria-pressed="false">&#128257;</button>
-                <a class="audio-download-btn" href="${safeSrc}" download title="Download" aria-label="Download audio">&#11015;</a>
+                <button class="audio-speed-btn" type="button" title="Playback speed" aria-label="Playback speed">${initSpeed}x</button>
+                <button class="audio-loop-btn" type="button" title="Repeat" aria-label="Repeat" aria-pressed="false">${iconSvg('repeat')}</button>
+                <a class="audio-download-btn" href="${safeSrc}" download title="Download" aria-label="Download audio">${iconSvg('download')}</a>
+            </div>
             </div>
             <audio id="${id}-audio" preload="none" src="${safeSrc}"></audio>
         </div>
@@ -511,12 +244,35 @@ function buildCustomAudioPlayer(src, ttsText) {
 
 window._audioInstances = {};
 
+/** Closes open audio option panels, except the one inside `keep`. */
+function closeAudioPanels(keep) {
+    document.querySelectorAll('.audio-panel:not([hidden])').forEach(panel => {
+        if (keep?.contains(panel)) return;
+        panel.hidden = true;
+        panel.parentElement.querySelector('.audio-more-btn').setAttribute('aria-expanded', 'false');
+    });
+}
+
 function playerIdOfAudio(audioEl) {
     return audioEl?.id?.replace(/-audio$/, '') || null;
 }
 
+function setPlayingLook(container, on) {
+    container?.classList.toggle('playing', on);
+    const svg = container?.querySelector('.audio-play-btn svg');
+    if (svg) svg.innerHTML = on ? _PAUSE_SVG : _PLAY_SVG;
+}
+
 function showAudioError(container) {
     if (!container) return;
+    setPlayingLook(container, false); // a failed file never fires "pause"
+    const ttsText = container.dataset.tts;
+    if (ttsText && 'speechSynthesis' in window) {
+        const durEl = container.querySelector('.audio-duration');
+        if (durEl) durEl.textContent = 'TTS';
+        window.speakText({ dataset: { say: ttsText } });
+        return;
+    }
     container.classList.add('audio-error');
     const durEl = container.querySelector('.audio-duration');
     if (durEl) durEl.textContent = 'unavailable';
@@ -538,17 +294,27 @@ window.toggleAudio = function (playerId) {
     window._audioInstances[playerId] = audio;
 
     if (audio.paused) {
-        audio.play().catch(() => {
+        audio.playbackRate = getSavedAudioSpeed();
+        // While starting, failures are handled here and not by the "error" listener,
+        // which would read the word aloud a second time.
+        container.dataset.starting = '1';
+        const started = () => { delete container.dataset.starting; };
+        const failed = (e) => {
+            started();
+            if (e?.name !== 'AbortError') showAudioError(container); // AbortError: paused while loading
+        };
+        audio.play().then(started, (e) => {
             // One retry after forcing a fresh load (helps stale/blocked metadata),
             // then surface the failure visibly instead of failing silently.
-            if (container.dataset.retry !== '1') {
+            if (e?.name !== 'AbortError' && container.dataset.retry !== '1') {
                 container.dataset.retry = '1';
                 try { audio.load(); } catch { /* noop */ }
                 setTimeout(() => {
-                    audio.play().catch(() => showAudioError(container));
+                    if (!container.isConnected) return; // the flashcard was already left
+                    audio.play().then(started, failed);
                 }, 200);
             } else {
-                showAudioError(container);
+                failed(e);
             }
         });
     } else {
@@ -574,15 +340,14 @@ window.toggleAudioSpeed = function (playerId) {
     const btn = container.querySelector('.audio-speed-btn');
     if (!btn) return;
 
-    // Cycle speeds: 1x -> 1.5x -> 2x -> 0.5x -> 1x
-    let speed = audio.playbackRate;
-    if (speed === 1) speed = 1.5;
-    else if (speed === 1.5) speed = 2;
-    else if (speed === 2) speed = 0.5;
-    else speed = 1;
+    // Cycle speeds: 1x -> 0.75x -> 1.5x -> 0.5x -> 1x (persisted)
+    const cur = getSavedAudioSpeed();
+    const nextIdx = (AUDIO_SPEEDS.indexOf(cur) + 1) % AUDIO_SPEEDS.length;
+    const speed = AUDIO_SPEEDS[nextIdx];
 
+    localStorage.setItem('tn-audio-speed', String(speed));
     audio.playbackRate = speed;
-    btn.textContent = speed + 'x';
+    document.querySelectorAll('.audio-speed-btn').forEach(b => { b.textContent = speed + 'x'; });
 };
 
 window.toggleAudioLoop = function (playerId) {
@@ -625,6 +390,7 @@ function wireGlobalAudio() {
         }
 
         const player = e.target.closest('.custom-audio-player');
+        closeAudioPanels(player);
         if (!player) return;
         const pid = player.id;
         if (!pid) return;
@@ -632,6 +398,15 @@ function wireGlobalAudio() {
         if (e.target.closest('.audio-play-btn')) {
             e.preventDefault();
             window.toggleAudio(pid);
+        } else if (e.target.closest('.audio-more-btn')) {
+            const more = e.target.closest('.audio-more-btn');
+            const panel = player.querySelector('.audio-panel');
+            panel.hidden = !panel.hidden;
+            more.setAttribute('aria-expanded', String(!panel.hidden));
+            // Keep it on screen when the button sits near the right edge
+            panel.style.left = '';
+            const over = panel.getBoundingClientRect().right - document.documentElement.clientWidth + 12;
+            if (over > 0) panel.style.left = `${-over}px`;
         } else if (e.target.closest('.audio-speed-btn')) {
             window.toggleAudioSpeed(pid);
         } else if (e.target.closest('.audio-loop-btn')) {
@@ -639,6 +414,15 @@ function wireGlobalAudio() {
         }
         // .audio-download-btn is a real link — let it behave natively
     });
+
+    document.addEventListener('keydown', (e) => {
+        const open = e.key === 'Escape' && document.querySelector('.audio-panel:not([hidden])');
+        if (!open) return;
+        const more = open.parentElement.querySelector('.audio-more-btn');
+        closeAudioPanels();
+        more.focus();
+        e.stopImmediatePropagation(); // leave the flashcard dialog open
+    }, true);
 
     /* ---- Seek slider ---- */
     document.addEventListener('input', (e) => {
@@ -653,29 +437,20 @@ function wireGlobalAudio() {
     onMedia('play', (e) => {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.add('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PAUSE_SVG;
+        setPlayingLook(document.getElementById(pid), true);
     });
 
     onMedia('pause', (e) => {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.remove('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PLAY_SVG;
+        setPlayingLook(document.getElementById(pid), false);
     });
 
     onMedia('ended', (e) => {
         const audio = e.target;
         const pid = playerIdOfAudio(audio);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.remove('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PLAY_SVG;
+        setPlayingLook(document.getElementById(pid), false);
         const seekEl = document.getElementById(pid + '-seek');
         if (seekEl) seekEl.value = 0;
         const durEl = document.getElementById(pid + '-dur');
@@ -708,9 +483,8 @@ function wireGlobalAudio() {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
         // Only mark the error if the element actually failed to fetch its source.
-        if (e.target?.error) {
-            showAudioError(document.getElementById(pid));
-        }
+        const container = document.getElementById(pid);
+        if (e.target?.error && !container?.dataset.starting) showAudioError(container);
     });
 }
 wireGlobalAudio();
@@ -724,30 +498,65 @@ function highlightWordInExample(exampleEl, word) {
     if (!cleanWord) return;
 
     const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Match word boundaries (case insensitive); textContent is safe here —
-    // we only wrap matched plain text, never inject raw data.
-    const regex = new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi');
-    const text = exampleEl.textContent;
-    if (regex.test(text)) {
-        exampleEl.innerHTML = text.replace(regex, '<span class="highlight-word">$1</span>');
+    const regex = new RegExp(`\\b(${escaped}(?:ed|ing|s|d|er|est|ly)?)\\b`, 'gi');
+    const text = exampleEl.textContent || '';
+    let lastIdx = 0;
+    let out = '';
+    let matched = false;
+    for (const m of text.matchAll(regex)) {
+        matched = true;
+        out += escapeHtml(text.slice(lastIdx, m.index));
+        out += `<span class="highlight-word">${escapeHtml(m[0])}</span>`;
+        lastIdx = m.index + m[0].length;
+    }
+    if (matched) {
+        out += escapeHtml(text.slice(lastIdx));
+        exampleEl.innerHTML = out;
     }
 }
+
+/* ---------- Screen-reader announcements (#14) ----------
+   One shared polite live region; every transient status (session results,
+   bookmark changes, offline state…) is mirrored here for AT users. */
+let _liveEl = null;
+function announce(msg) {
+    if (!msg) return;
+    if (!_liveEl) {
+        _liveEl = document.createElement('div');
+        _liveEl.id = 'tn-live';
+        _liveEl.className = 'sr-only';
+        _liveEl.setAttribute('aria-live', 'polite');
+        _liveEl.setAttribute('role', 'status');
+        document.body.appendChild(_liveEl);
+    }
+    _liveEl.textContent = '';
+    setTimeout(() => { _liveEl.textContent = msg; }, 60);
+}
+window.announce = announce;
 
 /* ==============================================
    #11 — PROGRESS INDICATOR (driven by flashcard/SRS results)
    Backed by progress-store.js (local-first, cloud-synced when signed in)
    ============================================== */
-function renderProgressBadge(unitId, total) {
+function renderProgressBadge(unitId, total, cardIds) {
     const badge = document.getElementById(`progress-badge-${unitId}`);
     if (!badge) return;
-    const count = Math.min(getKnownSet(unitId).size, total);
+    if (Array.isArray(cardIds)) badge._cardIds = cardIds;
+    const ids = badge._cardIds;
+    const knownSet = getKnownSet(unitId);
+    const rawCount = Array.isArray(ids)
+        ? ids.filter(id => knownSet.has(id)).length
+        : knownSet.size;
+    const count = Math.min(rawCount, total);
     const pct = total > 0 ? (count / total) * 100 : 0;
+    const complete = total > 0 && count >= total;
     badge.innerHTML = `
-        <div class="unit-progress-badge" title="${count}/${total} words marked as known">
+        <div class="unit-progress-badge${complete ? ' unit-progress-complete' : ''}" title="${count}/${total} words marked as known">
+            <span class="unit-progress-icon" aria-hidden="true">&#10003;</span>
+            <span class="unit-progress-label"><strong>${count}/${total}</strong> known</span>
             <div class="unit-progress-bar-wrap">
                 <div class="unit-progress-bar-fill" style="width:${pct}%"></div>
             </div>
-            <span>${count}/${total}</span>
         </div>
     `;
 }
@@ -759,20 +568,45 @@ window.renderProgressBadge = renderProgressBadge;
    Keyboard: Space/Enter/F = flip · ←/→ = navigate ·
              1 = still learning · 2 = known · Esc = close
    ============================================== */
+let _flashcardBaseData = [];
 let _flashcardData = [];
 let _flashcardIndex = 0;
 let _flashcardRevealed = false;
+let _fcKeysBound = false;
 let _flashcardUnitId = null;
 let _fcKnown = new Set();
 let _fcSessionDone = false;
+let _fcRestore = null;   // saved page session while quiz-wrong cards are shown
 let _lastFocused = null;
 
 function fcOpen() {
     return document.getElementById('flashcard-overlay')?.classList.contains('active');
 }
 
+/* ---------- Overlay focus trap (#11) ----------
+   Keeps Tab/Shift+Tab inside the open modal so keyboard users never fall
+   through to the page behind the overlay. */
+const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function trapTab(e, overlay) {
+    if (e.key !== 'Tab') return;
+    const nodes = [...overlay.querySelectorAll(FOCUSABLE_SEL)]
+        .filter(el => el.offsetWidth || el.offsetHeight || el === document.activeElement);
+    if (!nodes.length) { e.preventDefault(); return; }
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (!overlay.contains(document.activeElement)) {
+        e.preventDefault(); first.focus();
+    } else if (e.shiftKey && (document.activeElement === first || !nodes.includes(document.activeElement))) {
+        e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+    }
+}
+
 function initFlashcard(vocabs, unitId) {
     if (!vocabs || !vocabs.length) return;
+    _flashcardBaseData = [...vocabs];
     _flashcardData = [...vocabs].sort(() => Math.random() - 0.5);
     // unitId===undefined  -> infer from words (normal unit page)
     // unitId===null        -> MIXED units (review page); grade per-card below
@@ -792,6 +626,7 @@ function initFlashcard(vocabs, unitId) {
 }
 
 function bindFlashcardEvents(btn, overlay) {
+    let swipedAt = 0;
     btn.addEventListener('click', () => openFlashcards());
     // Delegated handling: action buttons are re-rendered on every card
     overlay.addEventListener('click', (e) => {
@@ -807,15 +642,51 @@ function bindFlashcardEvents(btn, overlay) {
         // Don't flip when interacting with action buttons or the shared
         // Longman/TTS audio player rendered on the card.
         if (e.target.closest('[data-fc-action], .custom-audio-player, .audio-tts-btn')) return;
-        _flashcardRevealed = !_flashcardRevealed;
-        renderFlashcard();
+        // A mouse drag that just graded a card also ends in a click: do not flip the next one
+        if (Date.now() - swipedAt < 400) return;
+        flipFlashcard();
     });
 
+    /* Swipe left/right on the card = Still learning / Known (mobile).
+       The overlay locks page scroll, so horizontal drags are unambiguous. */
+    const area = document.getElementById('flashcard-card-area');
+    let sw = null;
+    area?.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        if (ev.target.closest('[data-fc-action], .custom-audio-player, .audio-tts-btn, input, button, a, svg')) return;
+        sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    });
+    area?.addEventListener('pointerup', (ev) => {
+        if (!sw || ev.pointerId !== sw.id) { sw = null; return; }
+        const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
+        sw = null;
+        if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) {
+            swipedAt = Date.now();
+            handleFcAction(dx < 0 ? 'unknown' : 'known');
+        }
+    });
+    area?.addEventListener('pointercancel', () => { sw = null; });
+
+
+    // Bind the document-level shortcuts only once per page (the overlay
+    // markup can be injected from several places).
+    if (!_fcKeysBound) {
+    _fcKeysBound = true;
     document.addEventListener('keydown', (e) => {
         if (!fcOpen()) return;
+        trapTab(e, overlay);
+        if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+R, Ctrl+F… belong to the browser
+        if (e.target.matches?.('input') && e.key.startsWith('Arrow')) return; // the seek slider
         switch (e.key) {
-            case ' ': case 'Enter': case 'f': case 'F':
-                e.preventDefault(); _flashcardRevealed = !_flashcardRevealed; renderFlashcard(); break;
+            case ' ': case 'Enter': {
+                const tag = document.activeElement?.tagName;
+                if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') break;
+                e.preventDefault(); flipFlashcard(); break;
+            }
+            case 'f': case 'F':
+                e.preventDefault(); flipFlashcard(); break;
+            case 'a': case 'A': case 'r': case 'R':
+                e.preventDefault(); playCurrentFlashcardAudio(); break;
             case 'ArrowRight': e.preventDefault(); handleFcAction('next'); break;
             case 'ArrowLeft': e.preventDefault(); handleFcAction('prev'); break;
             case '1': handleFcAction('unknown'); break;
@@ -823,6 +694,45 @@ function bindFlashcardEvents(btn, overlay) {
             case 'Escape': closeFlashcards(); break;
         }
     });
+    }
+}
+
+/** Open flashcards with an explicit card list (e.g. the words a quiz
+ *  session got wrong). Falls back to the current _flashcardData. */
+function openFlashcardsWith(cards) {
+    if (!cards?.length) return;
+    ensureOverlayThen(() => {
+        // Remember the page's own session so closing restores it
+        _fcRestore = { data: _flashcardData, unitId: _flashcardUnitId, known: _fcKnown };
+        _flashcardData = [...cards];
+        _flashcardUnitId = cards[0]?.unitId || null;
+        _fcKnown = getKnownSet(_flashcardUnitId);
+        openFlashcards();
+    });
+}
+
+function ensureOverlayThen(cb) {
+    if (document.getElementById('flashcard-overlay')) { cb(); return; }
+    /* Pages that never injected the overlay (e.g. quiz-only pages) get it
+       on demand so Flashcards: wrong always works. */
+    document.body.insertAdjacentHTML('beforeend', `
+        <div class="flashcard-overlay" id="flashcard-overlay" aria-hidden="true">
+            <div class="flashcard-modal" role="dialog" aria-modal="true" aria-label="Flashcard practice">
+                <button class="flashcard-close" id="flashcard-close" data-fc-action="close" aria-label="Close">&times;</button>
+                <div class="flashcard-counter" id="fc-counter" aria-live="polite">1 / 1</div>
+                <div class="flashcard-progress-bar">
+                    <div class="flashcard-progress-fill" id="fc-progress-fill" style="width:0%"></div>
+                </div>
+                <div class="flashcard-card" id="flashcard-card-area"></div>
+                <div class="flashcard-actions"></div>
+            </div>
+        </div>
+    `);
+    const ov = document.getElementById('flashcard-overlay');
+    const cardArea = document.getElementById('flashcard-card-area');
+    const btnFake = { addEventListener() {} };
+    bindFlashcardEvents(btnFake, ov, cardArea);
+    cb();
 }
 
 function openFlashcards() {
@@ -837,18 +747,50 @@ function openFlashcards() {
     document.body.style.overflow = 'hidden';
     overlay.querySelector('.flashcard-modal')?.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-hidden', 'false');
-    document.getElementById('flashcard-close')?.focus();
+    focusFlashcard();
+}
+
+/** Focus the dialog itself, not its Close button: Space must flip the card. */
+function focusFlashcard() {
+    const modal = document.querySelector('#flashcard-overlay .flashcard-modal');
+    if (!modal) return;
+    modal.tabIndex = -1;
+    modal.focus({ preventScroll: true });
 }
 
 function closeFlashcards() {
     const overlay = document.getElementById('flashcard-overlay');
     if (!overlay) return;
+    // If this session was a temporary one (quiz-wrong cards), restore the
+    // page's own vocabulary so the Flashcards toolbar button still works.
+    if (_fcRestore) {
+        _flashcardData = _fcRestore.data;
+        _flashcardUnitId = _fcRestore.unitId;
+        _fcKnown = _fcRestore.known;
+        _fcRestore = null;
+    } else if (_flashcardBaseData.length) {
+        _flashcardData = shuffle(_flashcardBaseData);
+    }
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     pauseAllAudio();
     persistKnown();
+    window.dispatchEvent(new CustomEvent('tn:flashcard-closed'));
     if (_lastFocused instanceof HTMLElement) _lastFocused.focus();
+}
+
+function isFcAutoplay() {
+    return localStorage.getItem('tn-fc-autoplay') === 'true';
+}
+
+function playCurrentFlashcardAudio() {
+    const area = document.getElementById('flashcard-card-area');
+    if (!area) return;
+    const playBtn = area.querySelector('.audio-play-btn');
+    if (playBtn) { playBtn.click(); return; }
+    const ttsBtn = area.querySelector('.audio-tts-btn');
+    if (ttsBtn) ttsBtn.click();
 }
 
 /** Stop every playing audio instance (used when leaving a flashcard). */
@@ -860,7 +802,8 @@ function pauseAllAudio() {
 
 function persistKnown() {
     if (_flashcardUnitId) {
-        renderProgressBadge(_flashcardUnitId, document.querySelectorAll('.vocab-item').length || _flashcardData.length);
+        const deck = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+        renderProgressBadge(_flashcardUnitId, deck.length, deck.map(v => v.id));
         // refresh the review-count badge in the sidebar too
         updateReviewBadge();
     }
@@ -869,7 +812,7 @@ function persistKnown() {
 function handleFcAction(action) {
     switch (action) {
         case 'close': closeFlashcards(); break;
-        case 'flip': _flashcardRevealed = !_flashcardRevealed; renderFlashcard(); break;
+        case 'flip': flipFlashcard(); break;
         case 'prev':
             pauseAllAudio();
             if (_fcSessionDone) { restartFlashcards(_flashcardData); return; }
@@ -904,11 +847,29 @@ case 'known': {
             advanceOrFinish();
             break;
         }
-        case 'restart-all': pauseAllAudio(); restartFlashcards(_flashcardData); break;
+        case 'restart-all': {
+            pauseAllAudio();
+            const full = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+            restartFlashcards(full);
+            break;
+        }
         case 'restart-unknown': {
             pauseAllAudio();
-            const rest = _flashcardData.filter(v => !_fcKnown.has(v.id));
-            restartFlashcards(rest.length ? rest : _flashcardData);
+            const source = _flashcardBaseData.length ? _flashcardBaseData : _flashcardData;
+            const rest = source.filter(v => !_fcKnown.has(v.id));
+            restartFlashcards(rest.length ? rest : source);
+            break;
+        }
+        case 'toggle-autoplay': {
+            const next = !isFcAutoplay();
+            localStorage.setItem('tn-fc-autoplay', String(next));
+            const btn = document.querySelector('[data-fc-action="toggle-autoplay"]');
+            if (btn) {
+                btn.setAttribute('aria-pressed', String(next));
+                btn.classList.toggle('fc-active', next);
+                btn.title = next ? 'Auto-play audio: ON (A to replay)' : 'Auto-play audio: OFF (A to replay)';
+            }
+            if (next) playCurrentFlashcardAudio();
             break;
         }
     }
@@ -932,8 +893,9 @@ function finishSession() {
     const fill = document.getElementById('fc-progress-fill');
     if (counter) counter.textContent = 'Done!';
     if (fill) fill.style.width = '100%';
-    const knownCount = _fcKnown.size;
+    const knownCount = _flashcardData.filter(v => _fcKnown.has(v.id)).length;
     const total = _flashcardData.length;
+    announce(`Flashcard session complete: ${knownCount} of ${total} words marked as known.`);
     if (cardArea) {
         cardArea.innerHTML = `
             <div class="flashcard-summary">
@@ -973,46 +935,70 @@ function renderFlashcard() {
 
     const cleanWord = (v.word || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
     const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const rawExample = v.example ? escapeHtml(v.example) : '';
-    const exHighlight = rawExample
-        ? rawExample.replace(new RegExp(`(${escaped}(?:ed|ing|s|d|er|est|ly)?)`, 'gi'), '<span class="highlight-word">$1</span>')
-        : '';
+    let exHighlight = '';
+    if (v.example && cleanWord) {
+        const re = new RegExp(`\\b(${escaped}(?:ed|ing|s|d|er|est|ly)?)\\b`, 'gi');
+        const rawText = String(v.example);
+        let lastIdx = 0;
+        for (const m of rawText.matchAll(re)) {
+            exHighlight += escapeHtml(rawText.slice(lastIdx, m.index));
+            exHighlight += `<span class="highlight-word">${escapeHtml(m[0])}</span>`;
+            lastIdx = m.index + m[0].length;
+        }
+        exHighlight += escapeHtml(rawText.slice(lastIdx));
+    } else if (v.example) {
+        exHighlight = escapeHtml(v.example);
+    }
 
     const isKnown = _fcKnown.has(v.id);
+    const autoOn = isFcAutoplay();
 
     if (actionsBar) actionsBar.innerHTML = `
-        <button class="fc-btn fc-btn-unknown ${!isKnown ? 'fc-active' : ''}" type="button" data-fc-action="unknown" title="Still learning (1)">&#10007; Learning</button>
         <button class="fc-btn fc-btn-prev" type="button" data-fc-action="prev" title="Previous (&larr;)">&larr; Prev</button>
         <button class="fc-btn fc-btn-flip" type="button" data-fc-action="flip" title="Flip (Space)">Flip</button>
         <button class="fc-btn fc-btn-next" type="button" data-fc-action="next" title="Next (&rarr;)">Next &rarr;</button>
+        <button class="fc-btn fc-btn-unknown ${!isKnown ? 'fc-active' : ''}" type="button" data-fc-action="unknown" title="Still learning (1)">&#10007; Learning</button>
+        <button class="fc-btn fc-btn-secondary ${autoOn ? 'fc-active' : ''}" type="button" data-fc-action="toggle-autoplay" aria-pressed="${autoOn}" title="${autoOn ? 'Auto-play audio: ON (A to replay)' : 'Auto-play audio: OFF (A to replay)'}">&#128266; Auto</button>
         <button class="fc-btn fc-btn-known ${isKnown ? 'fc-active' : ''}" type="button" data-fc-action="known" title="Known (2)">&#10003; Known</button>
     `;
+    // The button just pressed was redrawn; keep the keyboard inside the dialog
+    if (fcOpen() && document.activeElement === document.body) focusFlashcard();
 
     if (cardArea) {
-        if (!_flashcardRevealed) {
-            // Same Longman audio as the vocabulary list; TTS only as fallback
-            // when the word has no stored audio URL.
-            const audioHtml = v.audio
-                ? `<div class="flashcard-audio">${buildCustomAudioPlayer(v.audio)}</div>`
-                : ttsButton(cleanWord);
-            cardArea.innerHTML = `
-                <div class="flashcard-front ${isKnown ? 'fc-marked-known' : ''}">
+        // Same Longman audio as the vocabulary list; TTS automatically used as fallback
+        // when the word has no stored audio URL or if the audio fails to load.
+        const audioHtml = v.audio
+            ? `<div class="flashcard-audio">${buildCustomAudioPlayer(v.audio, cleanWord)}</div>`
+            : ttsButton(cleanWord);
+        // Both faces are rendered ONCE; flipping only toggles a CSS class,
+        // so audio keeps playing and the 3D rotation stays smooth.
+        cardArea.innerHTML = `
+            <div class="flashcard-card-inner${_flashcardRevealed ? ' is-flipped' : ''}">
+                <div class="flashcard-front fc-face ${isKnown ? 'fc-marked-known' : ''}">
                     <div class="flashcard-word">${escapeHtml(v.word || '')}</div>
                     <div class="flashcard-pron">${escapeHtml(v.pron || '')}</div>
                     ${audioHtml}
-                    <div class="flashcard-hint">Tap card or press Space to reveal meaning</div>
+                    <div class="flashcard-hint">Tap card or press Space to flip &middot; A to replay audio</div>
                 </div>
-            `;
-        } else {
-            cardArea.innerHTML = `
-                <div class="flashcard-back">
+                <div class="flashcard-back fc-face fc-face--back">
                     <div class="flashcard-def">${escapeHtml(v.def || '')}</div>
                     ${exHighlight ? `<div class="flashcard-example">${exHighlight}</div>` : ''}
                     <div class="flashcard-hint">Press <strong>2</strong> if you know it, <strong>1</strong> to review later</div>
                 </div>
-            `;
+            </div>
+        `;
+        if (autoOn && !_flashcardRevealed) {
+            setTimeout(() => { if (fcOpen() && !_fcSessionDone) playCurrentFlashcardAudio(); }, 120);
         }
     }
+}
+
+/** Flip the current card WITHOUT re-rendering it (audio keeps playing).
+ *  The visual work is done by CSS rotateY on .flashcard-card-inner. */
+function flipFlashcard() {
+    _flashcardRevealed = !_flashcardRevealed;
+    document.querySelector('.flashcard-card-inner')
+        ?.classList.toggle('is-flipped', _flashcardRevealed);
 }
 
 /* ==============================================
@@ -1028,6 +1014,7 @@ let _quizMode = 'choice';
 let _quizAudio = null;
 let _quizSourcePool = [];
 let _quizMenuPool = [];
+let _quizLastFocused = null;
 
 function initQuiz(vocabs) {
     if (!vocabs || vocabs.length < 4) return;
@@ -1061,12 +1048,19 @@ function ensureQuizOverlay() {
     document.addEventListener('keydown', (e) => {
         const openNow = overlay.classList.contains('active');
         if (!openNow) return;
+        trapTab(e, overlay);
         if (e.key === 'Escape') closeQuiz();
-        if (_quizMode === 'choice' && /^[1-4]$/.test(e.key)) {
+        if ((_quizMode === 'choice' || _quizMode === 'listening') && /^[1-4]$/.test(e.key)) {
             document.querySelector(`.quiz-option[data-index="${+e.key - 1}"]`)?.click();
         }
-        if (_quizMode === 'typing' && e.key === 'Enter') {
-            document.getElementById('typing-check-btn')?.click();
+        if (e.key === 'Enter' && !e.target.closest?.('#quiz-close, #quiz-back-btn')) {
+            if (_quizAnswered) {
+                const nextBtn = document.getElementById('quiz-next-btn');
+                if (nextBtn && !nextBtn.disabled) { e.preventDefault(); nextBtn.click(); }
+            } else if (_quizMode === 'typing') {
+                e.preventDefault();
+                document.getElementById('typing-check-btn')?.click();
+            }
         }
     });
 }
@@ -1087,8 +1081,12 @@ function openQuizMenu(vocabs) {
     const eligible = vocabs.filter(v => v.word && v.def);
     const listenOk = vocabs.filter(v => v.audio).length >= 4;
     const overlay = document.getElementById('quiz-overlay');
+    // Not when coming back from "Other modes": that button is about to go
+    if (!overlay.classList.contains('active')) _quizLastFocused = document.activeElement;
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    overlay.querySelector('.quiz-modal')?.setAttribute('role', 'dialog');
     const counter = document.getElementById('quiz-counter');
     const fill = document.getElementById('quiz-progress-fill');
     if (counter) counter.textContent = 'Choose a mode';
@@ -1118,17 +1116,25 @@ function openQuizMenu(vocabs) {
             startQuiz(vocabs, btn.dataset.quizMode);
         });
     });
+    area.querySelector('[data-quiz-mode]:not(.disabled)')?.focus();
 }
 
-function startQuiz(vocabs, mode) {
+function startQuiz(vocabs, mode, forced) {
     _quizMode = mode;
-    _quizSourcePool = vocabs;
+    if (!forced) _quizSourcePool = vocabs;
     let pool = vocabs.filter(v => v.word && v.def);
     if (mode === 'listening') pool = vocabs.filter(v => v.word && v.audio);
-    if (pool.length < 4) { renderQuizSummary(); return; }
+    if (!forced && pool.length < 4) { renderQuizSummary(); return; }
 
-    _quizData = shuffle(pool).slice(0, Math.min(10, pool.length)).map(v => ({
+    const questions = forced
+        ? shuffle(forced).slice(0, 10)
+        : shuffle(pool).slice(0, Math.min(10, pool.length));
+    _quizData = questions.map(v => ({
         ...v,
+        answered: false,
+        correct: false,
+        chosen: null,
+        typed: '',
         options: mode === 'choice'
             ? buildOptions(v, pool)
             : mode === 'listening'
@@ -1138,6 +1144,15 @@ function startQuiz(vocabs, mode) {
     _quizIndex = 0;
     _quizScore = 0;
     renderQuizQuestion();
+}
+
+/** Feed quiz answers into the Leitner SRS: a correct answer advances the
+ *  box, a wrong one resets it and schedules tomorrow — same rules as the
+ *  flashcards, so both tools share one review schedule. */
+function quizGrade(q, correct) {
+    if (!q || !q.id) return;
+    srsGrade(q.id, q.unitId || null, correct, q.src);
+    updateReviewBadge();
 }
 
 function buildOptions(current, pool) {
@@ -1154,10 +1169,13 @@ function closeQuiz() {
     const overlay = document.getElementById('quiz-overlay');
     overlay?.classList.remove('active');
     overlay?.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (_quizLastFocused instanceof HTMLElement) _quizLastFocused.focus();
 }
 
 function stopQuizAudio() {
     try { _quizAudio?.pause(); } catch {}
+    if (_quizAudio) window.speechSynthesis?.cancel();
     _quizAudio = null;
 }
 
@@ -1189,12 +1207,73 @@ function renderQuizQuestion() {
     const q = _quizData[_quizIndex];
     const area = document.getElementById('quiz-question-area');
     if (!q || !area) return;
-    _quizAnswered = false;
+    _quizAnswered = q.answered;
     setQuizChrome(_quizIndex, _quizData.length);
 
     if (_quizMode === 'choice') renderChoiceQuestion(q, area);
     else if (_quizMode === 'typing') renderTypingQuestion(q, area);
     else renderListeningQuestion(q, area);
+
+    renderQuizNav(area);
+    if (q.answered) restoreAnsweredState(q, area);
+}
+
+function quizScore() {
+    return _quizData.filter(q => q.answered && q.correct).length;
+}
+
+function renderQuizNav(area) {
+    const last = _quizIndex === _quizData.length - 1;
+    const nav = document.createElement('div');
+    nav.className = 'quiz-nav';
+    nav.innerHTML = `
+        <button type="button" class="fc-btn fc-btn-prev" id="quiz-back-btn" ${_quizIndex === 0 ? 'disabled' : ''}>&#8592; Back</button>
+        <button type="button" class="fc-btn fc-btn-next" id="quiz-next-btn" ${_quizData[_quizIndex].answered ? '' : 'disabled'}>${last ? 'Finish' : 'Next &#8594;'}</button>`;
+    area.appendChild(nav);
+    nav.querySelector('#quiz-back-btn').addEventListener('click', () => {
+        if (_quizIndex === 0) return;
+        stopQuizAudio();
+        _quizIndex--;
+        renderQuizQuestion();
+    });
+    nav.querySelector('#quiz-next-btn').addEventListener('click', () => {
+        if (!_quizData[_quizIndex].answered) return;
+        stopQuizAudio();
+        if (_quizIndex < _quizData.length - 1) { _quizIndex++; renderQuizQuestion(); }
+        else renderQuizSummary();
+    });
+}
+
+function updateQuizNextBtn() {
+    const btn = document.getElementById('quiz-next-btn');
+    if (btn) btn.disabled = !_quizData[_quizIndex]?.answered;
+}
+
+function restoreAnsweredState(q, area) {
+    const fb = document.getElementById('quiz-feedback');
+    if (_quizMode === 'typing') {
+        const input = document.getElementById('typing-input');
+        if (input) { input.value = q.typed; input.setAttribute('readonly', 'true'); }
+        const exact = normAns(q.typed) === normAns(stripPos(q.word));
+        const near = !exact && levenshtein(normAns(q.typed), normAns(stripPos(q.word))) <= 1;
+        if (q.correct) {
+            if (fb) fb.innerHTML = `<span class="qfb qfb-ok">${iconSvg('check')} Correct${near ? ' — “' + escapeHtml(stripPos(q.word)) + '” (close enough!)' : '!'}</span>`;
+            area.querySelector('.quiz-typing-def')?.classList.add('correct');
+        } else {
+            if (fb) fb.innerHTML = `<span class="qfb qfb-bad">${iconSvg('x')} Not quite — the answer was <strong>${escapeHtml(stripPos(q.word))}</strong></span>`;
+            area.querySelector('.quiz-typing-def')?.classList.add('wrong');
+        }
+        return;
+    }
+    area.querySelectorAll('.quiz-option').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.correct === '1') b.classList.add('correct');
+        if (+b.dataset.index === q.chosen && b.dataset.correct !== '1') b.classList.add('wrong');
+    });
+    const answerText = _quizMode === 'choice' ? (q.def || '') : stripPos(q.word);
+    if (fb) fb.innerHTML = q.correct
+            ? `<span class="qfb qfb-ok">${iconSvg('check')} Correct!</span>`
+            : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(answerText)}</span>`;
 }
 
 /* ---------- mode: multiple choice ---------- */
@@ -1222,15 +1301,21 @@ function renderChoiceQuestion(q, area) {
 
 function settleChoice(area, correct, chosenBtn, q) {
     _quizAnswered = true;
-    if (correct) _quizScore++;
+    q.answered = true;
+    q.correct = correct;
+    q.chosen = +chosenBtn.dataset.index;
     area.querySelectorAll('.quiz-option').forEach(b => {
         b.disabled = true;
         if (b.dataset.correct === '1') b.classList.add('correct');
     });
     if (!correct) chosenBtn.classList.add('wrong');
     const fb = document.getElementById('quiz-feedback');
-    if (fb) fb.textContent = correct ? 'Correct!' : `Answer: ${stripPos(q.word)}`;
-    setTimeout(advanceQuiz, correct ? 700 : 1600);
+    const answerText = _quizMode === 'choice' ? (q.def || '') : stripPos(q.word);
+    if (fb) fb.innerHTML = correct
+        ? `<span class="qfb qfb-ok">${iconSvg('check')} Correct!</span>`
+        : `<span class="qfb qfb-bad">${iconSvg('x')} Answer: ${escapeHtml(answerText)}</span>`;
+    quizGrade(q, correct);
+    updateQuizNextBtn();
 }
 
 /* ---------- mode: typing ---------- */
@@ -1239,7 +1324,7 @@ function renderTypingQuestion(q, area) {
         <div class="quiz-prompt">Type the word for this meaning:</div>
         <div class="quiz-typing-def">${escapeHtml(q.def)}</div>
         <div class="quiz-typing-row">
-            <input type="text" id="typing-input" class="quiz-typing-input" autocomplete="off"
+            <input type="text" id="typing-input" class="quiz-typing-input" autocomplete="off" enterkeyhint="go"
                 autocapitalize="off" spellcheck="false" placeholder="Type the word…" aria-label="Your answer">
             <button type="button" class="fc-btn fc-btn-flip" id="typing-check-btn">Check</button>
         </div>
@@ -1253,6 +1338,9 @@ function renderTypingQuestion(q, area) {
         if (!guess) return;
         const exact = guess === answer;
         const near = !exact && levenshtein(guess, answer) <= 1;
+        q.answered = true;
+        q.correct = exact || near;
+        q.typed = input.value;
         gradeTyping(area, q, exact, near, answer);
     });
 }
@@ -1261,31 +1349,32 @@ function gradeTyping(area, q, exact, near, answer) {
     _quizAnswered = true;
     const fb = document.getElementById('quiz-feedback');
     if (exact || near) {
-        _quizScore++;
-        if (fb) fb.textContent = near ? `Correct — “${stripPos(q.word)}” (close enough!)` : 'Correct!';
+        if (fb) fb.innerHTML = `<span class="qfb qfb-ok">${iconSvg('check')} Correct${near ? ' — “' + escapeHtml(stripPos(q.word)) + '” (close enough!)' : '!'}</span>`;
         area.querySelector('.quiz-typing-def')?.classList.add('correct');
     } else {
-        if (fb) fb.innerHTML = `Not quite — the answer was <strong>${escapeHtml(stripPos(q.word))}</strong>`;
+        if (fb) fb.innerHTML = `<span class="qfb qfb-bad">${iconSvg('x')} Not quite — the answer was <strong>${escapeHtml(stripPos(q.word))}</strong></span>`;
         area.querySelector('.quiz-typing-def')?.classList.add('wrong');
     }
     document.getElementById('typing-input')?.setAttribute('readonly', 'true');
-    setTimeout(advanceQuiz, exact ? 700 : 1600);
+    quizGrade(q, exact || near);
+    updateQuizNextBtn();
 }
 
 /* ---------- mode: listening ---------- */
-function playQuizAudio(src) {
+function playQuizAudio(q) {
     stopQuizAudio();
-    try {
-        _quizAudio = new Audio(applyAudioVersion(src));
-        _quizAudio.play().catch(() => {});
-    } catch { /* noop */ }
+    const audio = _quizAudio = new Audio(applyAudioVersion(q.audio));
+    audio.play().catch((e) => {
+        // The file is gone or blocked: read the word aloud, or the question has no answer
+        if (e?.name !== 'AbortError' && _quizAudio === audio) window.speakText({ dataset: { say: q.word } });
+    });
 }
 
 function renderListeningQuestion(q, area) {
     area.innerHTML = `
         <div class="quiz-prompt">Listen and choose the word:</div>
         <div class="quiz-listen-controls">
-            <button type="button" class="audio-tts-btn quiz-replay-btn" title="Replay audio" aria-label="Replay audio">&#128266;</button>
+            <button type="button" class="audio-tts-btn quiz-replay-btn" title="Replay audio" aria-label="Replay audio">${iconSvg('volume')}</button>
         </div>
         <div class="quiz-options">
             ${q.options.map((opt, i) => `
@@ -1296,8 +1385,8 @@ function renderListeningQuestion(q, area) {
         </div>
         <div class="quiz-feedback" id="quiz-feedback" aria-live="polite"></div>`;
 
-    playQuizAudio(q.audio);
-    area.querySelector('.quiz-replay-btn')?.addEventListener('click', () => playQuizAudio(q.audio));
+    if (!q.answered) playQuizAudio(q);
+    area.querySelector('.quiz-replay-btn')?.addEventListener('click', () => playQuizAudio(q));
     area.querySelectorAll('.quiz-option').forEach(btn => {
         btn.addEventListener('click', () => {
             if (_quizAnswered) return;
@@ -1307,14 +1396,9 @@ function renderListeningQuestion(q, area) {
     });
 }
 
-function advanceQuiz() {
-    stopQuizAudio();
-    if (_quizIndex < _quizData.length - 1) { _quizIndex++; renderQuizQuestion(); }
-    else renderQuizSummary();
-}
-
 function renderQuizSummary() {
     stopQuizAudio();
+    _quizScore = quizScore();
     recordActivity(Math.max(1, Math.round(_quizScore / 2)));
     const area = document.getElementById('quiz-question-area');
     const counter = document.getElementById('quiz-counter');
@@ -1323,20 +1407,69 @@ function renderQuizSummary() {
     if (fill) fill.style.width = '100%';
     if (!area) return;
     const pct = _quizData.length ? Math.round((_quizScore / _quizData.length) * 100) : 0;
+    const wrong = _quizData.filter(q => !q.correct);
     const titles = { choice: 'Multiple choice', typing: 'Typing test', listening: 'Listening quiz' };
     area.innerHTML = `
         <div class="flashcard-summary">
             <div class="fc-summary-title">${pct >= 80 ? 'Excellent!' : pct >= 50 ? 'Good job!' : 'Keep practising!'}</div>
             <p class="fc-summary-text">${titles[_quizMode] || 'Quiz'} — you scored ${_quizScore} / ${_quizData.length} (${pct}%).</p>
             <div class="fc-summary-actions">
+                ${wrong.length ? `<button class="fc-btn fc-btn-unknown" type="button" id="quiz-retry-wrong">Retry wrong (${wrong.length})</button>` : ''}
+                ${wrong.length ? `<button class="fc-btn" type="button" id="quiz-study-wrong">${iconSvg('layers')} Flashcards: wrong (${wrong.length})</button>` : ''}
                 <button class="fc-btn" type="button" id="quiz-restart">Play again</button>
+                <button class="fc-btn fc-btn-secondary" type="button" id="quiz-review-btn" aria-expanded="false" aria-controls="quiz-review-list">Review answers</button>
                 <button class="fc-btn fc-btn-secondary" type="button" id="quiz-menu-btn">Other modes</button>
                 <button class="fc-btn fc-btn-secondary" type="button" id="quiz-close-2">Close</button>
             </div>
+            <div class="quiz-review" id="quiz-review-list" hidden></div>
         </div>`;
+    document.getElementById('quiz-retry-wrong')?.addEventListener('click', () => startQuiz(_quizSourcePool, _quizMode, wrong));
+    /* Study the missed words as flashcards: close the quiz and feed the
+       wrong answers straight into the flashcard engine (same module). */
+    document.getElementById('quiz-study-wrong')?.addEventListener('click', () => {
+        const cards = wrong.map(({ answered, correct, chosen, typed, options, ...v }) => v);
+        closeQuiz();
+        openFlashcardsWith(cards);
+    });
     document.getElementById('quiz-restart')?.addEventListener('click', () => startQuiz(_quizSourcePool, _quizMode));
     document.getElementById('quiz-menu-btn')?.addEventListener('click', () => openQuizMenu(_quizSourcePool));
     document.getElementById('quiz-close-2')?.addEventListener('click', closeQuiz);
+
+    // #15 — per-question review: my answer vs the correct one
+    const reviewBtn = document.getElementById('quiz-review-btn');
+    const reviewList = document.getElementById('quiz-review-list');
+    reviewBtn?.addEventListener('click', () => {
+        const open = !reviewList.hidden;
+        reviewList.hidden = open;
+        reviewBtn.setAttribute('aria-expanded', String(!open));
+        reviewBtn.textContent = open ? 'Review answers' : 'Hide answers';
+        if (open || reviewList.dataset.built) return;
+        reviewList.dataset.built = '1';
+        reviewList.innerHTML = _quizData.map((q, i) => {
+            let promptHtml, mine, right;
+            if (_quizMode === 'typing') {
+                promptHtml = escapeHtml(q.def || ''); mine = q.typed || '—'; right = stripPos(q.word);
+            } else if (_quizMode === 'listening') {
+                promptHtml = `&#9835; ${escapeHtml(stripPos(q.word))}`;
+                mine = q.chosen != null ? stripPos(q.options[q.chosen]) : '—';
+                right = stripPos(q.word);
+            } else {
+                promptHtml = escapeHtml(stripPos(q.word));
+                mine = q.chosen != null ? q.options[q.chosen] : '—';
+                right = q.def;
+            }
+            return `
+                <div class="qr-row ${q.correct ? 'qr-ok' : 'qr-bad'}">
+                    <span class="qr-num">${i + 1}</span>
+                    <div class="qr-body">
+                        <div class="qr-prompt">${promptHtml}</div>
+                        <div class="qr-mine">${q.correct ? '&#10003;' : '&#10007;'} Your answer: ${escapeHtml(mine)}</div>
+                        ${q.correct ? '' : `<div class="qr-right">Correct: ${escapeHtml(right)}</div>`}
+                    </div>
+                </div>`;
+        }).join('');
+    });
+    announce(`${titles[_quizMode] || 'Quiz'} finished: ${_quizScore} of ${_quizData.length} correct.`);
 }
 
 /* ==============================================
@@ -1362,76 +1495,33 @@ function updateIndexStats(vocabCount, unitCount, grammarCount) {
 /* ==============================================
    GLOBAL SEARCH (site-wide instant search)
    ============================================== */
-let _gsPromise = null;
-const GS_CACHE_KEY = 'tn-search-cache-v2';
-const GS_TTL = 30 * 60 * 1000;
 
-function ensureSearchIndex() {
-    // Share a single in-flight build across concurrent callers
-    if (!_gsPromise) {
-        _gsPromise = buildSearchIndex();
-    }
-    return _gsPromise;
-}
-
-async function buildSearchIndex() {
-    let items = null;
-    try {
-        const cached = JSON.parse(sessionStorage.getItem(GS_CACHE_KEY) || 'null');
-        if (cached && Date.now() - cached.t < GS_TTL && Array.isArray(cached.items)) {
-            items = cached.items;
-        } else {
-            const { collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-            const { db } = await import('./firebase-config.js');
-            const grab = async (n) => (await getDocs(collection(db, n))).docs
-                .map(d => ({ id: d.id, ...d.data() }))
-                .filter(x => x.status !== 'draft');
-
-            const [vocabs, phrasals, preps, patterns, wordforms, lexicals, gLessons, gUnits, pLessons, pUnits, units, books] =
-                await Promise.all([
-                    grab('vocabularies'), grab('phrasal_verbs'), grab('prep_phrases'),
-                    grab('word_patterns'), grab('word_formations'), grab('lexical_expansions'),
-                    grab('grammar_lessons'), grab('grammar_units'),
-                    grab('pronunciation_lessons'), grab('pronunciation_units'),
-                    grab('units'), grab('books')
-                ]);
-            const unitTitle = {};
-            units.forEach(u => { unitTitle[u.id] = u.title; });
-            const inUnit = (id) => unitTitle[id] || '';
-
-            // NOTE: assigns the OUTER `items` (no shadowing!)
-            items = [];
-            vocabs.forEach(v => v.word && items.push({ t: 'Vocabulary', label: v.word, sub: inUnit(v.unitId), url: `unit_detail.html?id=${v.unitId}` }));
-            phrasals.forEach(v => v.word && items.push({ t: 'Phrasal Verbs', label: v.word, sub: inUnit(v.unitId), url: `unit_phrasal.html?id=${v.unitId}` }));
-            preps.forEach(v => v.word && items.push({ t: 'Prepositional Phrases', label: v.word, sub: inUnit(v.unitId), url: `unit_prep.html?id=${v.unitId}` }));
-            patterns.forEach(v => v.word && items.push({ t: 'Word Patterns', label: v.word, sub: inUnit(v.unitId), url: `unit_pattern.html?id=${v.unitId}` }));
-            wordforms.forEach(w => w.rootWord && items.push({ t: 'Word Formation', label: w.rootWord, sub: inUnit(w.unitId), url: `unit_wordform.html?id=${w.unitId}` }));
-            lexicals.forEach(l => (l.words || []).forEach(w => w.word && items.push({ t: 'Lexical Expansion', label: w.word, sub: inUnit(l.unitId), url: `unit_lexical.html?id=${l.unitId}` })));
-            books.forEach(b => b.title && items.push({ t: 'Books', label: b.title, sub: b.subtitle || 'Book', url: `units.html?bookId=${b.id}` }));
-            gLessons.forEach(l => l.title && items.push({ t: 'Grammar', label: l.title, sub: 'Lesson', url: `grammar_lesson.html?id=${l.id}&type=lesson` }));
-            gUnits.forEach(u => u.title && items.push({ t: 'Grammar', label: u.title, sub: 'Unit', url: `grammar_lesson.html?id=${u.id}&type=unit` }));
-            pLessons.forEach(l => l.title && items.push({ t: 'Pronunciation', label: l.title, sub: 'Lesson', url: `pronunciation_lesson.html?id=${l.id}&type=lesson` }));
-            pUnits.forEach(u => u.title && items.push({ t: 'Pronunciation', label: u.title, sub: 'Unit', url: `pronunciation_lesson.html?id=${u.id}&type=unit` }));
-
-            try { sessionStorage.setItem(GS_CACHE_KEY, JSON.stringify({ t: Date.now(), items })); } catch {}
-        }
-    } catch (e) {
-        console.warn('[search] index failed:', e);
-        _gsPromise = null; // allow retry on next keystroke
-        return null;
-    }
-    return items;
+/** "/" focuses the search box from anywhere (unless already typing). */
+function focusOnSlash(input) {
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement
+            || t instanceof HTMLSelectElement || t.isContentEditable) return;
+        e.preventDefault();
+        input.focus();
+        input.select();
+    });
 }
 
 function initGlobalSearch() {
     const headerContent = document.querySelector('.main-header .header-content');
     if (!headerContent) return;
 
+    // The search page has its own big box: no second one above it
+    const pageInput = document.getElementById('sr-input');
+    if (pageInput) { focusOnSlash(pageInput); return; }
+
     const wrap = document.createElement('div');
     wrap.className = 'global-search';
     wrap.innerHTML = `
         <svg class="gs-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input type="search" class="gs-input" placeholder="Search words, grammar…" aria-label="Search the whole site">
+        <input type="search" class="gs-input" placeholder="Search words, lessons" title="Press / to search" aria-label="Search the whole site">
         <div class="gs-results" hidden></div>`;
     headerContent.appendChild(wrap);
 
@@ -1442,22 +1532,16 @@ function initGlobalSearch() {
     let debounceT;
 
     const close = () => { box.hidden = true; activeIdx = -1; };
+    const allUrl = () => `search.html?q=${encodeURIComponent(input.value.trim())}`;
 
     const renderResults = () => {
         const term = input.value.toLowerCase().trim();
-        if (!term || !currentResults.length) { close(); return; }
-        const scored = [];
-        for (const it of currentResults) {
-            const lbl = (it.label || '').toLowerCase();
-            let score = 0;
-            if (lbl === term) score = 100;
-            else if (lbl.startsWith(term)) score = 80;
-            else if (lbl.includes(term)) score = 60;
-            else if ((it.sub || '').toLowerCase().includes(term)) score = 30;
-            if (score) scored.push({ score, it });
-        }
-        scored.sort((a, b) => b.score - a.score);
-        const top = scored.slice(0, 12).map(x => x.it);
+        if (!term) { close(); return; }
+        const ranked = searchItems(currentResults, term);
+        // Best match first, with each type under one heading
+        const groups = new Map();
+        ranked.slice(0, 12).forEach(it => groups.set(it.t, [...(groups.get(it.t) || []), it]));
+        const top = [...groups.values()].flat();
 
         if (!top.length) {
             box.innerHTML = '<div class="gs-empty">No matches found.</div>';
@@ -1478,28 +1562,42 @@ function initGlobalSearch() {
         box.innerHTML = top.map((it, i) => {
             const header = it.t !== lastType ? `<div class="gs-group">${escapeHtml(it.t)}</div>` : '';
             lastType = it.t;
+            // Show the meaning snippet when the hit came from the definition
+            // (or alongside it) so def-search results make sense at a glance.
+            const defHit = it.d && it.d.toLowerCase().includes(term)
+                && !(it.label || '').toLowerCase().includes(term);
             return `${header}
                 <a class="gs-item ${i === activeIdx ? 'active' : ''}" href="${escapeHtml(it.url)}">
                     <span class="gs-label">${hl(it.label)}</span>
                     ${it.sub ? `<span class="gs-sub">${escapeHtml(it.sub)}</span>` : ''}
+                    ${defHit ? `<span class="gs-def">${hl(it.d)}</span>` : ''}
                 </a>`;
-        }).join('');
+        }).join('') + `
+            <a class="gs-all" href="${escapeHtml(allUrl())}">See all ${ranked.length} result${ranked.length === 1 ? '' : 's'} &rarr;</a>`;
         box.hidden = false;
     };
 
+    // The Firestore index is only fetched on the first actual keystroke
+    // (never on focus) and cached in sessionStorage afterwards.
     input.addEventListener('input', () => {
         clearTimeout(debounceT);
+        if (!input.value.trim()) { close(); return; }
+        if (!currentResults.length) {
+            box.innerHTML = '<div class="gs-empty">Searching&hellip;</div>';
+            box.hidden = false;
+        }
         debounceT = setTimeout(async () => {
             currentResults = (await ensureSearchIndex()) || [];
             renderResults();
         }, 180);
     });
 
-    input.addEventListener('focus', async () => {
-        currentResults = (await ensureSearchIndex()) || [];
-    });
-
     input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { close(); input.blur(); return; }
+        if (e.key === 'Enter' && box.hidden) {
+            if (input.value.trim()) window.location.href = allUrl();
+            return;
+        }
         if (box.hidden) return;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
@@ -1513,10 +1611,11 @@ function initGlobalSearch() {
         } else if (e.key === 'Enter') {
             const target = box.querySelectorAll('.gs-item')[Math.max(activeIdx, 0)];
             if (target) window.location.href = target.getAttribute('href');
-        } else if (e.key === 'Escape') {
-            close(); input.blur();
+            else if (input.value.trim()) window.location.href = allUrl();
         }
     });
+
+    focusOnSlash(input);
 
     document.addEventListener('click', (e) => {
         if (!wrap.contains(e.target)) close();
@@ -1529,11 +1628,13 @@ function initGlobalSearch() {
    ============================================== */
 function initDictPopup() {
     let pop = null;
+    let lookupBtn = null;
     const dismiss = () => { pop?.remove(); pop = null; };
+    const removeLookup = () => { lookupBtn?.remove(); lookupBtn = null; };
 
     // Esc closes the popup from anywhere on the page
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && pop) dismiss();
+        if (e.key === 'Escape') { dismiss(); removeLookup(); }
     });
 
     const baseForms = (w) => {
@@ -1546,29 +1647,69 @@ function initDictPopup() {
         return out;
     };
 
+    const findLexeme = (wordRaw) => {
+        const lexicon = window.__unitLexicon || {};
+        for (const cand of baseForms(wordRaw.toLowerCase())) {
+            if (lexicon[cand]) return lexicon[cand];
+        }
+        return null;
+    };
+
+    const ZONE_SEL = '.vocab-example, .phrasal-example, .wf-example-line, .vocab-def, .phrasal-def, .wf-def-line, .lesson-content';
+    const cleanWord = (t) => String(t || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+
     document.addEventListener('dblclick', (e) => {
-        const zone = e.target.closest('.vocab-example, .phrasal-example, .wf-example-line');
+        const zone = e.target.closest(ZONE_SEL);
         if (!zone) return;
         const sel = window.getSelection();
-        const wordRaw = String(sel || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+        const wordRaw = cleanWord(String(sel || ''));
         if (!wordRaw || wordRaw.split(/\s+/).length > 3) return;
-
-        const lexicon = window.__unitLexicon || {};
-        const lower = wordRaw.toLowerCase();
-        let hit = null;
-        for (const cand of baseForms(lower)) {
-            if (lexicon[cand]) { hit = lexicon[cand]; break; }
-        }
-        showDictPop(e, sel, wordRaw, hit);
+        removeLookup();
+        const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect()
+            : { left: e.clientX, top: e.clientY, width: 0, bottom: e.clientY };
+        showDictPop(rect, wordRaw, findLexeme(wordRaw));
     });
 
-    function showDictPop(e, sel, wordRaw, hit) {
+    /* #12 — touch-friendly alternative to double-click: selecting a word in
+       an example/definition floats a "Look up" button above the selection. */
+    const onSelection = debounce(() => {
+        removeLookup();
+        const sel = window.getSelection();
+        const text = String(sel || '');
+        if (!text || text.split(/\s+/).length > 3 || !sel.rangeCount) return;
+        const range = sel.getRangeAt(0);
+        const anchor = range.commonAncestorContainer.parentElement;
+        if (!anchor || !anchor.closest(ZONE_SEL)) return;
+        const wordRaw = cleanWord(text);
+        if (!wordRaw) return;
+        const rect = range.getBoundingClientRect();
+        if (!rect.width && !rect.height) return;
+        dismiss();
+        lookupBtn = document.createElement('button');
+        lookupBtn.type = 'button';
+        lookupBtn.className = 'dict-lookup-btn';
+        lookupBtn.innerHTML = `${iconSvg('book')} Look up`;
+        lookupBtn.style.left = Math.max(8, rect.left + rect.width / 2 - 48) + 'px';
+        lookupBtn.style.top = Math.max(8, rect.top - 42) + 'px';
+        lookupBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            showDictPop(rect, wordRaw, findLexeme(wordRaw));
+            removeLookup();
+        });
+        document.body.appendChild(lookupBtn);
+    }, 300);
+    document.addEventListener('selectionchange', onSelection);
+    // The button is viewport-fixed, so it must not drift on scroll
+    window.addEventListener('scroll', removeLookup, { passive: true });
+
+    function showDictPop(rect, wordRaw, hit) {
         dismiss();
         pop = document.createElement('div');
         pop.className = 'dict-pop';
         const slug = encodeURIComponent(wordRaw.toLowerCase());
-        const audioBtn = hit
-            ? `<button type="button" class="audio-tts-btn" data-say="${escapeHtml(hit.word)}" title="Read aloud">&#128266;</button>`
+        const sayText = hit?.word || wordRaw;
+        const audioBtn = ('speechSynthesis' in window)
+            ? `<button type="button" class="audio-tts-btn" data-say="${escapeHtml(sayText)}" title="Read aloud" aria-label="Read aloud">${iconSvg('volume')}</button>`
             : '';
         pop.innerHTML = `
             <div class="dp-word">${escapeHtml(wordRaw)} ${audioBtn}</div>
@@ -1580,20 +1721,32 @@ function initDictPopup() {
                 <a href="https://dictionary.cambridge.org/dictionary/english/${slug}" target="_blank" rel="noopener">Cambridge &#8599;</a>
             </div>`;
 
+        // Fallback lookup in cached site-wide search index (0 Firestore reads)
+        if (!hit) {
+            const curPop = pop;
+            getCachedSearchIndex().then((idxItems) => {
+                if (!idxItems || pop !== curPop) return;
+                const forms = baseForms(wordRaw.toLowerCase());
+                const found = idxItems.find(it => it.d && forms.has((it.label || '').replace(/\s*\([^)]*\)\s*$/g, '').trim().toLowerCase()));
+                if (!found) return;
+                const defEl = curPop.querySelector('.dp-def');
+                if (defEl) {
+                    defEl.classList.remove('dp-muted');
+                    defEl.innerHTML = `${escapeHtml(found.d)}${found.url ? ` <a href="${escapeHtml(found.url)}" style="font-size:0.85em;white-space:nowrap;">(${escapeHtml(found.sub || found.t)})</a>` : ''}`;
+                }
+            }).catch(() => {});
+        }
+
         document.body.appendChild(pop);
         const pw = pop.offsetWidth, ph = pop.offsetHeight;
-        const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: e.clientX, top: e.clientY, width: 0, bottom: e.clientY };
         let left = rect.left + window.scrollX + rect.width / 2 - pw / 2;
         let top = rect.top + window.scrollY - ph - 8;
-        if (top < window.scrollY + 8) top = (rect.bottom || e.clientY) + window.scrollY + 8;
+        if (top < window.scrollY + 8) top = (rect.bottom || rect.top) + window.scrollY + 8;
         const vw = document.documentElement.clientWidth;
-        if (vw < 480) left = Math.max(8, (vw - pw) / 2); else left = Math.max(window.scrollX + 8, left);
+        if (vw < 480) left = Math.max(8, (vw - pw) / 2);
+        else left = Math.min(window.scrollX + vw - pw - 8, Math.max(window.scrollX + 8, left));
         pop.style.left = left + 'px';
         pop.style.top = top + 'px';
-
-        pop.querySelector('.audio-tts-btn')?.addEventListener('click', function () {
-            window.speakText(this);
-        });
 
         setTimeout(() => {
             const off = (ev) => {
@@ -1633,10 +1786,11 @@ function buildAuthBox() {
     function render(user) {
         // Session not resolved yet — avoid flashing the signed-out state
         if (!isAuthResolved()) {
-            statusEl.innerHTML = '<span class="tn-auth-name tn-muted">Loading&hellip;</span>';
-            actionsEl.innerHTML = '';
             return;
         }
+        
+        box.classList.add('loaded'); // fade in auth box smoothly
+        
         if (user) {
             const name = user.displayName || user.email || 'Learner';
             statusEl.innerHTML = `
@@ -1699,14 +1853,96 @@ function buildAuthBox() {
 function updateReviewBadge() {
     const el = document.getElementById('review-count-badge');
     if (!el) return;
+    // Matches review.js exactly: graduated words are excluded; every other
+    // card (including src-tagged ones) is loadable via card-loader.js.
     const due = srsDueList().filter(en => en.next !== '9999-12-31').length;
     el.textContent = due > 99 ? '99+' : String(due);
     el.hidden = due === 0;
 }
 
 /* ==============================================
-   PWA — service worker registration
-   ============================================== */
+    RESUME — "Continue studying" shortcut
+    ============================================== */
+const UNIT_PAGES = ['unit_detail.html', 'unit_phrasal.html', 'unit_prep.html',
+    'unit_wordform.html', 'unit_pattern.html', 'unit_wordexp.html'];
+
+function trackLastStudied() {
+    const page = location.pathname.split('/').pop();
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if (!id) return;
+    if (UNIT_PAGES.includes(page)) {
+        recordLastStudied({ page, id, kind: 'unit', ts: Date.now() });
+    } else if (page === 'grammar_lesson.html' || page === 'pronunciation_lesson.html') {
+        if (id === 'intro') return;
+        recordLastStudied({ page, id, kind: 'lesson', type: params.get('type') || 'lesson', ts: Date.now() });
+    }
+}
+
+async function initResumeSlot() {
+    const slots = document.querySelectorAll('[data-resume-slot]');
+    if (!slots.length) return;
+    const last = getLastStudied();
+    if (!last) return;
+
+    const href = `${last.page}?id=${encodeURIComponent(last.id)}${last.kind === 'lesson' ? `&type=${last.type}` : ''}`;
+    const render = (title) => slots.forEach(el => {
+        el.innerHTML = `
+        <a class="resume-link" href="${escapeHtml(href)}">
+            <span class="resume-icon" aria-hidden="true">&#9654;</span>
+            <span class="resume-text">
+                <strong>Continue where you left off</strong>
+                <small>${escapeHtml(title) || '&nbsp;'}</small>
+            </span>
+            <span class="resume-cta">Resume &rarr;</span>
+        </a>`;
+        el.hidden = false;
+    });
+    // Take up the space right away: appearing later would push the page down
+    render(last.title || '');
+
+    let title = '';
+    try {
+        const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+        const { db } = await import('./firebase-config.js');
+        const coll = last.kind === 'unit' ? 'units'
+            : `${last.page.startsWith('grammar') ? 'grammar' : 'pronunciation'}_${last.type === 'unit' ? 'units' : 'lessons'}`;
+        const snap = await getDoc(doc(db, coll, last.id));
+        if (snap.exists() && snap.data().status !== 'draft') title = snap.data().title || '';
+    } catch { return; /* offline — the link still opens the cached page */ }
+    if (!title) { // deleted or unpublished
+        slots.forEach(el => { el.hidden = true; });
+        return;
+    }
+    if (title === last.title) return;
+    recordLastStudied({ ...last, title });
+    slots.forEach(el => { el.querySelector('small').textContent = title; });
+}
+
+/* ==============================================
+    OFFLINE BANNER (#13) — network state strip
+    ============================================== */
+const OFFLINE_MSG = 'You\u2019re offline \u2014 showing the last cached content.';
+function initOfflineBanner() {
+    let banner = null;
+    const set = (show) => {
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'tn-offline-banner';
+            banner.setAttribute('role', 'status');
+            banner.textContent = OFFLINE_MSG;
+            document.body.appendChild(banner);
+        }
+        banner.classList.toggle('show', show);
+    };
+    window.addEventListener('offline', () => { set(true); announce('You are offline.'); });
+    window.addEventListener('online', () => { set(false); announce('Back online.'); });
+    if (!navigator.onLine) set(true);
+}
+
+/* ==============================================
+    PWA — service worker registration
+    ============================================== */
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol === 'file:') return;
@@ -1723,17 +1959,22 @@ function initSidebar() {
     const sidebarToggle = document.getElementById('sidebar-toggle-expanded');
     const sidebarBrandContainer = document.querySelector('.sidebar-brand-container');
     const sidebar = document.querySelector('.sidebar');
+    const phone = window.matchMedia('(max-width: 768px)');
 
     if (sidebar) {
         // Apply collapsed state immediately (no-transition to avoid flash)
-        if (localStorage.getItem('sidebar-collapsed') === 'true') {
-            sidebar.classList.add('collapsed', 'no-transition');
-        }
+        // Collapsing is a desktop state; the phone bar and drawer ignore it
+        const applyCollapsed = () => sidebar.classList.toggle('collapsed',
+            !phone.matches && localStorage.getItem('sidebar-collapsed') === 'true');
+        sidebar.classList.add('no-transition');
+        applyCollapsed();
+        phone.addEventListener('change', applyCollapsed);
         // Remove the pre-collapse class from <html> and re-enable transitions
         document.documentElement.classList.remove('sidebar-will-collapse');
         setTimeout(() => sidebar.classList.remove('no-transition'), 50);
 
         const toggleSidebar = () => {
+            if (phone.matches) return;
             sidebar.classList.toggle('collapsed');
             localStorage.setItem('sidebar-collapsed', String(sidebar.classList.contains('collapsed')));
         };
@@ -1751,20 +1992,102 @@ function initSidebar() {
         }
     }
 
+    // The tapped tab stays lit until the next page is ready to show
+    sidebar?.addEventListener('click', (e) => {
+        const link = e.target.closest('a.nav-link');
+        if (!link || !phone.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const tab = link.closest('.zh-nav-group')?.querySelector('summary') || link;
+        if (!tab.matches('.active, .has-active > *')) tab.classList.add('is-pressed');
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('.nav-link.is-pressed').forEach(el => el.classList.remove('is-pressed'));
+    });
+
+    if (sidebar) {
+        initBarGlass(sidebar, phone);
+        initTabLens(sidebar, phone);
+    }
+
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     if (mobileMenuBtn && sidebar) {
-        mobileMenuBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('mobile-open');
-        });
+        // The sidebar element is both the bottom bar and the drawer. While it is the
+        // drawer, an inert copy of the bar stays in place under the scrim, so the
+        // drawer slides over the page and the bar never jumps.
+        const scrim = document.createElement('div');
+        scrim.className = 'sidebar-scrim';
+        document.body.appendChild(scrim);
+        const page = document.querySelector('.main-content');
+        const isOpen = () => sidebar.classList.contains('drawer-in');
+        let barCopy = null;
+        let closeTimer = 0;
 
-        // Close sidebar when clicking outside on mobile
-        document.addEventListener('click', (e) => {
-            if (window.innerWidth <= 768 && sidebar.classList.contains('mobile-open')) {
-                if (!sidebar.contains(e.target) && e.target !== mobileMenuBtn) {
-                    sidebar.classList.remove('mobile-open');
-                }
+        // Bar and drawer style the same links differently. Swap in one step, or each
+        // link would animate its border and padding from one look to the other.
+        const swap = (change) => {
+            sidebar.classList.add('no-transition');
+            change();
+            void sidebar.offsetWidth;
+            sidebar.classList.remove('no-transition');
+        };
+        const finishClose = () => {
+            clearTimeout(closeTimer);
+            swap(() => sidebar.classList.remove('mobile-open', 'drawer-in', 'drawer-closing'));
+            barCopy?.remove();
+            barCopy = null;
+        };
+        const setMobileOpen = (on) => {
+            if (on === isOpen()) return;
+            clearTimeout(closeTimer);
+            if (on && !barCopy) {
+                barCopy = sidebar.cloneNode(true);
+                barCopy.classList.add('sidebar-bar-copy');
+                barCopy.inert = true;
+                barCopy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+                sidebar.after(barCopy);
+                swap(() => sidebar.classList.add('mobile-open')); // now off-screen, ready to slide
+                sidebar.scrollTop = 0;
             }
+            sidebar.classList.toggle('drawer-in', on);
+            sidebar.classList.toggle('drawer-closing', !on);
+            document.body.classList.toggle('sidebar-lock', on);
+            if (page) page.inert = on;
+            mobileMenuBtn.setAttribute('aria-expanded', String(on));
+            if (on) sidebarToggle?.focus({ preventScroll: true });
+            else {
+                mobileMenuBtn.focus({ preventScroll: true });
+                closeTimer = setTimeout(finishClose, 320); // in case transitionend never comes
+            }
+        };
+        sidebar.addEventListener('transitionend', (e) => {
+            if (e.target === sidebar && e.propertyName === 'transform' && !isOpen()) finishClose();
         });
+        mobileMenuBtn.addEventListener('click', () => setMobileOpen(true));
+        scrim.addEventListener('click', () => setMobileOpen(false));
+        // Hold the page still without overflow:hidden, which would drop the scrollbar
+        // and shift the bar sideways
+        const holdPage = (e) => {
+            if (isOpen() && (e.currentTarget === scrim || sidebar.scrollHeight <= sidebar.clientHeight)) e.preventDefault();
+        };
+        [scrim, sidebar].forEach(el => ['wheel', 'touchmove'].forEach(type =>
+            el.addEventListener(type, holdPage, { passive: false })));
+        // In the drawer the header button closes it instead of collapsing the sidebar
+        sidebarToggle?.addEventListener('click', () => { if (phone.matches) setMobileOpen(false); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOpen()) setMobileOpen(false);
+        });
+        const closeNow = () => { if (barCopy) { setMobileOpen(false); finishClose(); } };
+        phone.addEventListener('change', closeNow);
+        window.addEventListener('pagehide', closeNow); // Back must not return to an open drawer
+
+        // The round button floats over the text: out of the way while reading down,
+        // back on the first scroll up
+        let lastY = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const y = Math.max(0, window.scrollY);
+            if (Math.abs(y - lastY) < 8) return;
+            mobileMenuBtn.classList.toggle('is-away', y > lastY && y > 40);
+            lastY = y;
+        }, { passive: true });
     }
 }
 
@@ -1781,6 +2104,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initGlobalSearch();
     initDictPopup();
     registerServiceWorker();
+    initOfflineBanner();
+    trackLastStudied();
+    initResumeSlot();
     setTimeout(updateReviewBadge, 800);
     // Refresh the due-today badge once the account's cloud data is merged in
     onStoreAuthChanged(() => updateReviewBadge());
@@ -1794,4 +2120,3 @@ window.initQuiz = initQuiz;
 window.updateReviewBadge = updateReviewBadge;
 window.updateIndexStats = updateIndexStats;
 window.initRevealAnimations = initRevealAnimations;
->>>>>>> newFeature

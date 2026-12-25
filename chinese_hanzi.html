@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Chữ Hán — HSK 1 — Thor's Notes</title>
+    <meta name="description" content="Thứ tự nét, bộ chữ và tập viết chữ Hán HSK 1.">
+    <meta property="og:title" content="Chữ Hán — HSK 1 — Thor's Notes">
+    <meta property="og:description" content="Thứ tự nét, bộ chữ và tập viết chữ Hán HSK 1.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/images/logo.png">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" href="assets/images/logo.png">
+    <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8f0ec">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1f22">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=Urbanist:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/chinese.css">
+    <script>
+        // Prevent sidebar flash: apply collapsed class immediately if stored
+        (function() {
+            if (localStorage.getItem('sidebar-collapsed') === 'true') {
+                document.documentElement.classList.add('sidebar-will-collapse');
+            }
+            if (localStorage.getItem('theme-dark') === 'true') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content">Đến nội dung chính</a>
+    <noscript><p style="padding:1rem;text-align:center;">Trang này cần bật JavaScript để tải nội dung học.</p></noscript>
+    <div class="app-layout">
+        <!-- Sidebar -->
+                <aside class="sidebar" aria-label="Thanh bên">
+                        <div class="sidebar-header">
+                <a href="index.html" class="sidebar-brand-container">
+                    <div class="logo-wrapper">
+                        <span class="sidebar-brand-icon" id="logo-icon"><img src="assets/images/logo.png" alt="Logo" class="sidebar-brand-logo"></span>
+                        <span class="sidebar-expand-icon" id="expand-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="15" y1="3" x2="15" y2="21"></line>
+                                <polyline points="8 9 11 12 8 15"></polyline>
+                            </svg>
+                        </span>
+                    </div>
+                    <span class="sidebar-brand-text">Thor's Notes</span>
+                </a>
+                <button type="button" class="sidebar-toggle" id="sidebar-toggle-expanded" aria-label="Thu gọn hoặc mở rộng menu" title="Thu gọn hoặc mở rộng menu">
+                    <svg class="icon-collapse" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                        <polyline points="15 15 12 12 15 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu chính">
+                <a href="index.html" class="nav-link nav-all" title="Tất cả ngôn ngữ">
+                    <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><span class="nav-link-text">Tất cả ngôn ngữ</span>
+                </a>
+                <div class="nav-section">
+                    <h3 class="nav-section-title">HSK 1</h3>
+                    <a href="chinese_hsk1.html" class="nav-link" title="Tổng quan">
+                        <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></span><span class="nav-link-text">Tổng quan</span>
+                    </a>
+                    <details class="zh-nav-group">
+                        <summary class="nav-link" title="Phát âm">
+                            <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg></span><span class="nav-link-text">Phát âm</span>
+                            <svg class="zh-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </summary>
+                        <div class="zh-nav-links">
+                            <a href="chinese_pinyin.html" class="nav-link" title="Pinyin">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span><span class="nav-link-text">Pinyin</span>
+                            </a>
+                            <a href="chinese_tones.html" class="nav-link" title="Thanh điệu">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg></span><span class="nav-link-text">Thanh điệu</span>
+                            </a>
+                            <a href="chinese_sounds.html" class="nav-link" title="Âm dễ nhầm">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 3 21 7 17 11"></polyline><line x1="21" y1="7" x2="4" y2="7"></line><polyline points="7 13 3 17 7 21"></polyline><line x1="3" y1="17" x2="20" y2="17"></line></svg></span><span class="nav-link-text">Âm dễ nhầm</span>
+                            </a>
+                            <a href="chinese_chart.html" class="nav-link" title="Bảng pinyin">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg></span><span class="nav-link-text">Bảng pinyin</span>
+                            </a>
+                        </div>
+                    </details>
+                    <details class="zh-nav-group">
+                        <summary class="nav-link" title="Bài học">
+                            <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></span><span class="nav-link-text">Bài học</span>
+                            <svg class="zh-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </summary>
+                        <div class="zh-nav-links">
+                            <a href="chinese_hsk1.html#phan-1" class="nav-link" title="Bài 1–5">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor" stroke="none">1</text></svg></span><span class="nav-link-text">Bài 1–5</span>
+                            </a>
+                            <a href="chinese_hsk1.html#phan-2" class="nav-link" title="Bài 6–10">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor" stroke="none">2</text></svg></span><span class="nav-link-text">Bài 6–10</span>
+                            </a>
+                            <a href="chinese_hsk1.html#phan-3" class="nav-link" title="Bài 11–15">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor" stroke="none">3</text></svg></span><span class="nav-link-text">Bài 11–15</span>
+                            </a>
+                        </div>
+                    </details>
+                    <details class="zh-nav-group has-active">
+                        <summary class="nav-link" title="Tra cứu">
+                            <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.2" y2="16.2"></line></svg></span><span class="nav-link-text">Tra cứu</span>
+                            <svg class="zh-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </summary>
+                        <div class="zh-nav-links">
+                            <a href="chinese_vocab.html" class="nav-link" title="Từ vựng">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="13" rx="2"></rect><path d="M7 3h12a2 2 0 0 1 2 2v11"></path></svg></span><span class="nav-link-text">Từ vựng</span>
+                            </a>
+                            <a href="chinese_grammar.html" class="nav-link" title="Ngữ pháp">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="14" y2="12"></line><line x1="4" y1="18" x2="17" y2="18"></line></svg></span><span class="nav-link-text">Ngữ pháp</span>
+                            </a>
+                            <a href="chinese_hanzi.html" class="nav-link active" title="Chữ Hán">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path></svg></span><span class="nav-link-text">Chữ Hán</span>
+                            </a>
+                        </div>
+                    </details>
+                    <details class="zh-nav-group">
+                        <summary class="nav-link" title="Luyện tập">
+                            <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span><span class="nav-link-text">Luyện tập</span>
+                            <svg class="zh-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </summary>
+                        <div class="zh-nav-links">
+                            <a href="chinese_greetings.html" class="nav-link" title="Chào hỏi">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.9-4.6A8.2 8.2 0 0 1 3.5 11.5 8.6 8.6 0 0 1 12 3a8.6 8.6 0 0 1 9 8.5z"></path></svg></span><span class="nav-link-text">Chào hỏi</span>
+                            </a>
+                            <a href="chinese_numbers.html" class="nav-link" title="Số đếm">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg></span><span class="nav-link-text">Số đếm</span>
+                            </a>
+                            <a href="chinese_time.html" class="nav-link" title="Ngày, giờ và tiền">
+                                <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg></span><span class="nav-link-text">Ngày, giờ và tiền</span>
+                            </a>
+                        </div>
+                    </details>
+                </div>
+            </nav>
+                <div class="sidebar-bottom">
+            <!-- Dark Mode Toggle (#7) -->
+<button class="dark-mode-toggle" id="dark-mode-toggle" title="Đổi nền sáng, tối">
+<span class="dm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><svg class="dm-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="dm-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></svg></span>
+<span class="dm-label"><span class="dm-text-dark">Nền tối</span><span class="dm-text-light">Nền sáng</span></span>
+</button>
+            <div class="tn-auth-box" id="tn-auth-box">
+                <div class="tn-auth-status" role="status"></div>
+                <div class="tn-auth-actions"></div>
+            </div>
+        </div>
+    </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Mở menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+            <header class="main-header compact">
+                <div id="breadcrumb-container" class="breadcrumb-container" data-crumbs='[{"label":"Trang chủ","href":"index.html"},{"label":"Tiếng Trung","href":"chinese.html"},{"label":"HSK 1","href":"chinese_hsk1.html"},{"label":"Chữ Hán"}]'></div>
+        <div class="header-content">
+            <a href="index.html">
+                <h1>Thor's Notes</h1>
+            </a>
+        </div>
+    </header>
+
+    <main class="container zh-main" id="main-content">
+        <!-- notes:start -->
+        <div class="zh-tabs"><div class="zh-segment zh-switch" role="group" aria-label="Phần">
+            <button type="button" data-view="notes" aria-pressed="true">Bài đọc</button>
+            <button type="button" data-view="practice" aria-pressed="false">Luyện tập</button>
+            <span class="zh-switch-lens" aria-hidden="true"><span></span></span>
+        </div></div>
+        <article class="zh-note" id="zh-notes" lang="vi">
+<h2 class="zh-title" tabindex="-1">Học mặt chữ Hán</h2>
+<p class="zh-note-lead">Chữ Hán trông rối, nhưng được ghép từ một số ít bộ phận lặp đi lặp lại. Học cách tách chữ sẽ dễ nhớ hơn nhiều so với học thuộc từng chữ.</p>
+<h3>Chữ bắt đầu từ hình vẽ</h3>
+<p>Nhiều chữ cơ bản vốn là hình vẽ đơn giản của sự vật.</p>
+<div class="zh-pics">
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="#f4b63f"/><path d="M50 12v10M50 78v10M12 50h10M78 50h10M23 23l7 7M70 70l7 7M77 23l-7 7M30 70l-7 7" stroke="#f4b63f" stroke-width="6" stroke-linecap="round"/></svg><span class="zh-hanzi" lang="zh-CN">日</span><figcaption>mặt trời</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 14A38 38 0 1 0 84 72 32 32 0 0 1 62 14z" fill="#f4c95d"/></svg><span class="zh-hanzi" lang="zh-CN">月</span><figcaption>mặt trăng</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 84 28 44l10 14L52 18l18 38 8-10 16 38z" fill="#5fa08c"/><path d="M52 18l-9 24 9-5 8 5z" fill="#fff"/></svg><span class="zh-hanzi" lang="zh-CN">山</span><figcaption>núi</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 40v34M50 74 32 92M50 74l18 18M50 74v18" stroke="#8a5a3c" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M50 6c22 0 32 14 28 28-4 12-16 16-28 16s-24-4-28-16C18 20 28 6 50 6z" fill="#5fa08c"/></svg><span class="zh-hanzi" lang="zh-CN">木</span><figcaption>cây</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 30q13-14 27 0t27 0 27 0M10 52q13-14 27 0t27 0 27 0M10 74q13-14 27 0t27 0 27 0" stroke="#3f8fc4" stroke-width="7" stroke-linecap="round" fill="none"/></svg><span class="zh-hanzi" lang="zh-CN">水</span><figcaption>nước</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 50Q28 24 42 30q8 4 16 0 14-6 34 20-20 28-42 28T8 50z" fill="#d4553a"/><path d="M20 50h60q-14 12-30 12T20 50z" fill="#fff"/></svg><span class="zh-hanzi" lang="zh-CN">口</span><figcaption>miệng</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50Q50 8 94 50 50 92 6 50z" fill="#fff" stroke="#3b2a20" stroke-width="5"/><circle cx="50" cy="50" r="17" fill="#3f8fc4"/><circle cx="50" cy="50" r="8" fill="#3b2a20"/></svg><span class="zh-hanzi" lang="zh-CN">目</span><figcaption>mắt</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="20" r="13" fill="#e8a27f"/><path d="M50 36v24M50 60 30 90M50 60l20 30" stroke="#e8a27f" stroke-width="10" stroke-linecap="round" fill="none"/></svg><span class="zh-hanzi" lang="zh-CN">人</span><figcaption>người</figcaption></figure></div>
+<h3>Ghép lại thành chữ mới</h3>
+<ul class="zh-sums">
+<li><span class="zh-hanzi" lang="zh-CN">日</span> + <span class="zh-hanzi" lang="zh-CN">月</span> = <span class="zh-hanzi" lang="zh-CN">明</span> <span lang="zh-Latn">míng</span> <strong>sáng</strong><small>mặt trời và mặt trăng</small></li>
+<li><span class="zh-hanzi" lang="zh-CN">人</span> + <span class="zh-hanzi" lang="zh-CN">木</span> = <span class="zh-hanzi" lang="zh-CN">休</span> <span lang="zh-Latn">xiū</span> <strong>nghỉ</strong><small>người tựa gốc cây</small></li>
+<li><span class="zh-hanzi" lang="zh-CN">女</span> + <span class="zh-hanzi" lang="zh-CN">子</span> = <span class="zh-hanzi" lang="zh-CN">好</span> <span lang="zh-Latn">hǎo</span> <strong>tốt</strong><small>mẹ và con</small></li>
+<li><span class="zh-hanzi" lang="zh-CN">木</span> + <span class="zh-hanzi" lang="zh-CN">木</span> = <span class="zh-hanzi" lang="zh-CN">林</span> <span lang="zh-Latn">lín</span> <strong>rừng</strong><small>nhiều cây</small></li>
+<li><span class="zh-hanzi" lang="zh-CN">小</span> + <span class="zh-hanzi" lang="zh-CN">大</span> = <span class="zh-hanzi" lang="zh-CN">尖</span> <span lang="zh-Latn">jiān</span> <strong>nhọn</strong><small>trên nhỏ, dưới to</small></li>
+<li><span class="zh-hanzi" lang="zh-CN">田</span> + <span class="zh-hanzi" lang="zh-CN">力</span> = <span class="zh-hanzi" lang="zh-CN">男</span> <span lang="zh-Latn">nán</span> <strong>nam giới</strong><small>sức lực trên ruộng</small></li></ul>
+<p class="zh-note-small">Các câu chuyện này để dễ nhớ, không phải lúc nào cũng đúng với nguồn gốc lịch sử của chữ.</p>
+<h3>Một bên gợi nghĩa, một bên gợi âm</h3>
+<p>Phần lớn chữ Hán thuộc loại này. Nhìn được hai phần, bạn đoán được khá nhiều về một chữ chưa học. Ví dụ, các chữ dưới đây cùng có <span class="zh-hanzi" lang="zh-CN">青</span> nên đọc gần giống nhau, bộ bên trái cho biết nghĩa:</p>
+<div class="zh-says"><button type="button" class="zh-say" data-say="qing1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="zh-say-pinyin" lang="zh-Latn">qīng</span> <span class="zh-hanzi" lang="zh-CN">清</span> <span class="zh-meaning">氵 nước → trong</span></button><button type="button" class="zh-say" data-say="qing2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="zh-say-pinyin" lang="zh-Latn">qíng</span> <span class="zh-hanzi" lang="zh-CN">晴</span> <span class="zh-meaning">日 mặt trời → trời nắng</span></button><button type="button" class="zh-say" data-say="qing2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="zh-say-pinyin" lang="zh-Latn">qíng</span> <span class="zh-hanzi" lang="zh-CN">情</span> <span class="zh-meaning">忄 tim → tình cảm</span></button><button type="button" class="zh-say" data-say="qing3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="zh-say-pinyin" lang="zh-Latn">qǐng</span> <span class="zh-hanzi" lang="zh-CN">请</span> <span class="zh-meaning">讠 lời nói → mời</span></button></div>
+<p>Tương tự với <span class="zh-hanzi" lang="zh-CN">马</span>: <button type="button" class="zh-say" data-say="ma1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="zh-say-pinyin" lang="zh-Latn">mā</span> <span class="zh-hanzi" lang="zh-CN">妈</span> <span class="zh-meaning">女 → mẹ</span></button> và <span class="zh-hanzi" lang="zh-CN">吗</span> <span lang="zh-Latn">ma</span> (口 → từ để hỏi, đọc thanh nhẹ).</p>
+<h3>Các bộ nên học trước</h3>
+<p>Một số bộ đổi hình khi đứng bên cạnh, ví dụ <span class="zh-hanzi" lang="zh-CN">水</span> thành <span class="zh-hanzi" lang="zh-CN">氵</span>, <span class="zh-hanzi" lang="zh-CN">人</span> thành <span class="zh-hanzi" lang="zh-CN">亻</span>.</p>
+<div class="zh-note-scroll"><table class="zh-note-table zh-radicals"><thead><tr><th scope="col">Bộ</th><th scope="col">Liên quan đến</th><th scope="col">Ví dụ</th></tr></thead><tbody><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">亻</span></th><td>người (nhân đứng)</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">你</span> <span lang="zh-Latn">nǐ</span> bạn</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">他</span> <span lang="zh-Latn">tā</span> anh ấy</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">氵</span></th><td>nước (ba chấm thủy)</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">河</span> <span lang="zh-Latn">hé</span> sông</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">海</span> <span lang="zh-Latn">hǎi</span> biển</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">扌</span></th><td>tay, hành động</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">打</span> <span lang="zh-Latn">dǎ</span> đánh</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">推</span> <span lang="zh-Latn">tuī</span> đẩy</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">口</span></th><td>miệng, ăn nói</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">吃</span> <span lang="zh-Latn">chī</span> ăn</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">喝</span> <span lang="zh-Latn">hē</span> uống</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">女</span></th><td>phụ nữ</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">妈</span> <span lang="zh-Latn">mā</span> mẹ</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">姐</span> <span lang="zh-Latn">jiě</span> chị</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">木</span></th><td>cây, đồ gỗ</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">树</span> <span lang="zh-Latn">shù</span> cây</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">桌</span> <span lang="zh-Latn">zhuō</span> bàn</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">讠</span></th><td>lời nói</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">说</span> <span lang="zh-Latn">shuō</span> nói</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">话</span> <span lang="zh-Latn">huà</span> lời nói</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">忄</span></th><td>tim, cảm xúc</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">怕</span> <span lang="zh-Latn">pà</span> sợ</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">忙</span> <span lang="zh-Latn">máng</span> bận</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">饣</span></th><td>đồ ăn</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">饭</span> <span lang="zh-Latn">fàn</span> cơm</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">饿</span> <span lang="zh-Latn">è</span> đói</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">钅</span></th><td>kim loại, tiền</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">钱</span> <span lang="zh-Latn">qián</span> tiền</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">银</span> <span lang="zh-Latn">yín</span> bạc</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">艹</span></th><td>cây cỏ</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">花</span> <span lang="zh-Latn">huā</span> hoa</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">草</span> <span lang="zh-Latn">cǎo</span> cỏ</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">辶</span></th><td>đi lại</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">送</span> <span lang="zh-Latn">sòng</span> tiễn, tặng</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">远</span> <span lang="zh-Latn">yuǎn</span> xa</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">灬</span></th><td>lửa (bốn chấm)</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">热</span> <span lang="zh-Latn">rè</span> nóng</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">煮</span> <span lang="zh-Latn">zhǔ</span> nấu</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">疒</span></th><td>bệnh</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">病</span> <span lang="zh-Latn">bìng</span> bệnh</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">疼</span> <span lang="zh-Latn">téng</span> đau</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">宀</span></th><td>mái nhà</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">家</span> <span lang="zh-Latn">jiā</span> nhà</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">安</span> <span lang="zh-Latn">ān</span> yên ổn</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">犭</span></th><td>thú vật</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">狗</span> <span lang="zh-Latn">gǒu</span> chó</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">猫</span> <span lang="zh-Latn">māo</span> mèo</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">日</span></th><td>mặt trời, thời gian</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">明</span> <span lang="zh-Latn">míng</span> sáng</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">时</span> <span lang="zh-Latn">shí</span> giờ, lúc</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">月</span></th><td>mặt trăng; cũng chỉ thân thể</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">脸</span> <span lang="zh-Latn">liǎn</span> mặt</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">脑</span> <span lang="zh-Latn">nǎo</span> não</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">目</span></th><td>mắt</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">看</span> <span lang="zh-Latn">kàn</span> nhìn</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">睡</span> <span lang="zh-Latn">shuì</span> ngủ</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">门</span></th><td>cửa</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">间</span> <span lang="zh-Latn">jiān</span> gian, khoảng</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">闭</span> <span lang="zh-Latn">bì</span> đóng</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">囗</span></th><td>khung bao quanh</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">国</span> <span lang="zh-Latn">guó</span> nước, quốc gia</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">回</span> <span lang="zh-Latn">huí</span> về</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">礻</span></th><td>lễ, cầu chúc</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">礼</span> <span lang="zh-Latn">lǐ</span> lễ</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">祝</span> <span lang="zh-Latn">zhù</span> chúc</span></td></tr><tr><th scope="row"><span class="zh-hanzi" lang="zh-CN">阝</span></th><td>gò đất (bên trái), khu dân cư (bên phải)</td><td><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">院</span> <span lang="zh-Latn">yuàn</span> sân, viện</span><br><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">都</span> <span lang="zh-Latn">dū</span> thủ đô</span></td></tr></tbody></table></div>
+<h3>Tám nét cơ bản</h3>
+<p>Mọi chữ Hán đều viết từ các nét này. Chấm đỏ là chỗ đặt bút.</p>
+<div class="zh-pics">
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M16 50H84"/><circle class="zh-start" cx="16" cy="50" r="7"/></svg><figcaption><strong>Ngang</strong><br><span lang="zh-CN">横</span> héng</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M50 14V86"/><circle class="zh-start" cx="50" cy="14" r="7"/></svg><figcaption><strong>Sổ</strong><br><span lang="zh-CN">竖</span> shù</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M68 14Q62 58 22 86"/><circle class="zh-start" cx="68" cy="14" r="7"/></svg><figcaption><strong>Phẩy</strong><br><span lang="zh-CN">撇</span> piě</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M28 16Q44 60 84 84"/><circle class="zh-start" cx="28" cy="16" r="7"/></svg><figcaption><strong>Mác</strong><br><span lang="zh-CN">捺</span> nà</figcaption></figure>
+<figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M40 34 60 62"/><circle class="zh-start" cx="40" cy="34" r="7"/></svg><figcaption><strong>Chấm</strong><br><span lang="zh-CN">点</span> diǎn</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M24 72 76 32"/><circle class="zh-start" cx="24" cy="72" r="7"/></svg><figcaption><strong>Hất</strong><br><span lang="zh-CN">提</span> tí</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M20 26H74V84"/><circle class="zh-start" cx="20" cy="26" r="7"/></svg><figcaption><strong>Gập</strong><br><span lang="zh-CN">折</span> zhé</figcaption></figure><figure class="zh-pic"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="zh-stroke" d="M58 14V80L36 64"/><circle class="zh-start" cx="58" cy="14" r="7"/></svg><figcaption><strong>Móc</strong><br><span lang="zh-CN">钩</span> gōu</figcaption></figure></div>
+<h3>Viết nét nào trước?</h3>
+<p>Viết đúng thứ tự giúp chữ cân đối và nhớ lâu hơn. Nét màu đỏ là nét đang viết.</p>
+<ul class="zh-orders">
+<li><span><strong>Ngang trước, sổ sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 十"><svg viewBox="0 0 1024 1024"><defs><path id="o1-0" d="M 541 450 Q 754 474 901 462 Q 935 462 940 467 Q 949 482 935 494 Q 862 560 793 538 Q 745 529 542 499 L 482 492 Q 355 479 290 469 Q 218 457 112 455 Q 97 455 96 443 Q 95 430 116 414 Q 134 401 168 388 Q 180 384 199 393 Q 215 399 292 413 Q 377 434 482 444 L 541 450 Z"/><path id="o1-1" d="M 482 444 Q 482 240 478 171 Q 475 -6 495 -40 Q 511 -56 521 -34 Q 539 21 540 425 Q 540 438 541 450 L 542 499 Q 543 722 569 763 Q 576 781 555 798 Q 528 819 482 830 Q 461 836 447 821 Q 437 812 450 799 Q 480 774 482 739 Q 482 651 482 492 L 482 444 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o1-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o1-0"/><use href="#o1-1" class="is-new"/></g></svg></span></li><li><span><strong>Phẩy trước, mác sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 人"><svg viewBox="0 0 1024 1024"><defs><path id="o2-0" d="M 475 485 Q 547 653 563 683 Q 573 695 565 708 Q 558 721 519 742 Q 491 757 480 754 Q 462 750 465 730 Q 484 537 292 308 Q 280 296 269 284 Q 212 217 68 102 Q 58 92 66 89 Q 76 86 90 92 Q 190 138 274 210 Q 380 294 462 456 L 475 485 Z"/><path id="o2-1" d="M 462 456 Q 480 423 575 292 Q 666 171 733 101 Q 764 67 793 69 Q 881 75 958 79 Q 991 80 992 89 Q 993 98 956 112 Q 772 178 740 205 Q 617 304 490 466 Q 481 476 475 485 C 457 509 447 482 462 456 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o2-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o2-0"/><use href="#o2-1" class="is-new"/></g></svg></span></li><li><span><strong>Trên trước, dưới sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 三"><svg viewBox="0 0 1024 1024"><defs><path id="o3-0" d="M 326 667 Q 283 663 312 640 Q 369 610 428 623 Q 543 641 665 661 Q 720 671 729 678 Q 739 688 735 698 Q 728 711 693 722 Q 660 731 561 701 Q 420 673 326 667 Z"/><path id="o3-1" d="M 329 421 Q 304 417 332 392 Q 348 379 385 383 Q 557 405 685 416 Q 721 420 709 440 Q 694 462 657 472 Q 621 479 558 466 Q 435 441 329 421 Z"/><path id="o3-2" d="M 130 165 Q 102 162 122 139 Q 140 120 163 113 Q 191 104 212 110 Q 515 179 929 157 Q 930 158 933 157 Q 960 156 967 167 Q 974 183 953 201 Q 884 255 835 246 Q 643 210 130 165 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o3-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o3-0"/><use href="#o3-1" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o3-0"/><use href="#o3-1"/><use href="#o3-2" class="is-new"/></g></svg></span></li><li><span><strong>Trái trước, phải sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 从"><svg viewBox="0 0 1024 1024"><defs><path id="o4-0" d="M 309 330 Q 336 436 346 565 Q 349 604 366 649 Q 373 662 362 672 Q 341 691 299 710 Q 274 722 255 716 Q 231 707 249 686 Q 282 652 281 615 Q 280 482 263 395 Q 227 212 112 102 Q 90 83 63 60 Q 50 53 46 47 Q 42 40 60 40 Q 96 36 193 118 Q 263 181 303 307 L 309 330 Z"/><path id="o4-1" d="M 303 307 Q 339 271 415 176 Q 428 157 442 151 Q 449 150 457 158 Q 469 170 461 210 Q 451 264 309 330 C 282 343 282 328 303 307 Z"/><path id="o4-2" d="M 647 367 Q 660 433 680 609 Q 683 655 702 709 Q 709 722 698 732 Q 677 751 635 770 Q 610 782 591 776 Q 567 767 585 746 Q 618 712 617 675 Q 616 503 591 391 Q 558 213 441 94 Q 413 69 375 36 Q 360 29 358 23 Q 352 16 372 15 Q 414 15 515 100 Q 591 169 637 326 Q 636 327 637 327 L 647 367 Z"/><path id="o4-3" d="M 637 327 Q 793 39 842 35 Q 911 34 970 32 Q 995 31 996 37 Q 997 44 971 59 Q 830 132 800 165 Q 718 256 647 367 C 631 392 623 353 637 327 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o4-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o4-0"/><use href="#o4-1" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o4-0"/><use href="#o4-1"/><use href="#o4-2" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o4-0"/><use href="#o4-1"/><use href="#o4-2"/><use href="#o4-3" class="is-new"/></g></svg></span></li><li><span><strong>Ngoài trước, trong sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 月"><svg viewBox="0 0 1024 1024"><defs><path id="o5-0" d="M 398 390 Q 410 502 412 535 L 414 566 Q 417 717 420 735 C 422 758 422 758 405 766 Q 405 767 404 767 Q 353 791 337 787 Q 316 783 334 760 Q 373 697 357 455 Q 353 356 304 239 Q 271 154 155 37 Q 140 24 137 16 Q 136 9 148 10 Q 164 11 186 26 Q 246 69 281 112 Q 333 173 363 244 Q 382 296 394 361 L 398 390 Z"/><path id="o5-1" d="M 420 735 Q 429 735 609 769 Q 631 773 637 762 Q 656 713 657 390 Q 657 128 640 101 Q 634 94 612 99 Q 581 105 549 111 Q 527 117 528 107 Q 595 55 633 16 Q 649 -3 665 -9 Q 675 -13 685 -2 Q 730 53 725 113 Q 712 321 709 657 Q 708 721 723 750 Q 736 772 723 783 Q 698 804 658 820 Q 639 827 621 820 Q 569 793 536 785 Q 493 773 405 766 C 375 763 390 730 420 735 Z"/><path id="o5-2" d="M 412 535 Q 442 529 533 542 Q 587 551 594 554 Q 603 561 599 569 Q 592 579 566 587 Q 538 594 511 583 Q 487 576 462 572 Q 440 568 414 566 C 384 564 382 540 412 535 Z"/><path id="o5-3" d="M 394 361 Q 428 351 561 374 Q 564 375 568 375 Q 590 379 594 382 Q 603 389 599 397 Q 592 407 566 415 Q 538 421 511 411 Q 484 404 456 397 Q 428 393 398 390 C 368 387 365 368 394 361 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o5-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o5-0"/><use href="#o5-1" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o5-0"/><use href="#o5-1"/><use href="#o5-2" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o5-0"/><use href="#o5-1"/><use href="#o5-2"/><use href="#o5-3" class="is-new"/></g></svg></span></li><li><span><strong>Viết phần trong rồi mới đóng khung</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 日"><svg viewBox="0 0 1024 1024"><defs><path id="o6-0" d="M 349 664 Q 348 665 347 666 Q 322 687 292 696 Q 282 697 274 689 Q 270 682 279 670 Q 331 531 294 261 Q 287 216 271 169 Q 262 141 267 118 Q 277 81 291 65 Q 304 50 314 66 Q 324 79 332 102 L 339 137 Q 349 186 350 238 Q 350 316 351 391 L 352 420 Q 353 576 361 626 C 364 652 364 652 349 664 Z"/><path id="o6-1" d="M 608 120 Q 641 78 665 39 Q 675 18 688 19 Q 707 20 724 59 Q 745 104 740 157 Q 728 310 721 593 Q 720 629 738 654 Q 748 669 738 681 Q 716 703 656 730 Q 635 740 617 729 Q 512 684 349 664 C 319 660 332 620 361 626 Q 410 635 590 672 Q 624 679 640 666 Q 691 615 658 164 Q 657 163 657 159 Q 653 143 640 144 C 621 121 602 128 608 120 Z"/><path id="o6-2" d="M 351 391 Q 390 378 433 387 Q 493 399 554 411 Q 582 417 587 421 Q 596 428 591 437 Q 584 447 556 455 Q 531 461 450 435 Q 375 423 352 420 C 322 416 322 400 351 391 Z"/><path id="o6-3" d="M 332 102 Q 345 98 361 100 Q 440 115 608 120 C 638 121 661 122 640 144 Q 633 153 614 166 Q 596 178 561 170 Q 438 146 339 137 C 309 134 303 108 332 102 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o6-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o6-0"/><use href="#o6-1" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o6-0"/><use href="#o6-1"/><use href="#o6-2" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o6-0"/><use href="#o6-1"/><use href="#o6-2"/><use href="#o6-3" class="is-new"/></g></svg></span></li><li><span><strong>Giữa trước, hai bên sau</strong></span><span class="zh-steps" role="img" aria-label="Thứ tự viết chữ 小"><svg viewBox="0 0 1024 1024"><defs><path id="o7-0" d="M 499 695 Q 503 661 501 132 Q 500 110 488 101 Q 478 92 448 100 Q 414 107 383 113 Q 347 123 351 112 Q 352 105 375 91 Q 456 42 479 10 Q 504 -26 523 -25 Q 538 -26 552 11 Q 568 57 564 133 Q 531 583 572 723 Q 590 754 532 778 Q 498 797 477 789 Q 459 782 475 759 Q 497 731 499 695 Z"/><path id="o7-1" d="M 266 475 Q 223 408 170 349 Q 160 339 155 320 Q 148 292 154 273 Q 158 251 185 261 Q 213 274 237 308 Q 273 357 284 404 Q 297 441 293 470 Q 289 480 283 484 Q 273 484 266 475 Z"/><path id="o7-2" d="M 706 472 Q 769 411 842 323 Q 860 299 878 293 Q 888 292 897 303 Q 913 318 900 370 Q 887 431 709 508 Q 699 515 696 500 Q 695 484 706 472 Z"/></defs><g transform="translate(0 900) scale(1 -1)"><use href="#o7-0" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o7-0"/><use href="#o7-1" class="is-new"/></g></svg><svg viewBox="0 0 1024 1024"><g transform="translate(0 900) scale(1 -1)"><use href="#o7-0"/><use href="#o7-1"/><use href="#o7-2" class="is-new"/></g></svg></span></li></ul>
+<h3>Những chữ dễ nhìn nhầm</h3>
+<ul>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">大</span> <span lang="zh-Latn">dà</span> to</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">太</span> <span lang="zh-Latn">tài</span> quá</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">天</span> <span lang="zh-Latn">tiān</span> trời</span>: thêm một chấm, hoặc thêm một nét ngang ở trên.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">人</span> <span lang="zh-Latn">rén</span> người</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">入</span> <span lang="zh-Latn">rù</span> vào</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">八</span> <span lang="zh-Latn">bā</span> tám</span>: nét trái cao hơn, nét phải cao hơn, hoặc hai nét tách rời.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">日</span> <span lang="zh-Latn">rì</span> mặt trời</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">目</span> <span lang="zh-Latn">mù</span> mắt</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">白</span> <span lang="zh-Latn">bái</span> trắng</span>: một vạch, hai vạch, hoặc có thêm nét phẩy trên đầu.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">土</span> <span lang="zh-Latn">tǔ</span> đất</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">士</span> <span lang="zh-Latn">shì</span> kẻ sĩ</span>: nét dưới dài hơn, hoặc nét trên dài hơn.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">未</span> <span lang="zh-Latn">wèi</span> chưa</span>, <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">末</span> <span lang="zh-Latn">mò</span> cuối</span>: nét trên ngắn hơn, hoặc nét trên dài hơn.</li></ul>
+<h3>Lợi thế của người Việt: âm Hán Việt</h3>
+<p>Rất nhiều từ tiếng Việt có gốc Hán. Biết âm Hán Việt của một chữ, bạn đoán được nghĩa của cả từ:</p>
+<ul>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">学生</span> <span lang="zh-Latn">xué shēng</span></span>: học sinh. <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">大学</span> <span lang="zh-Latn">dà xué</span></span>: đại học.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">国家</span> <span lang="zh-Latn">guó jiā</span></span>: quốc gia. <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">安全</span> <span lang="zh-Latn">ān quán</span></span>: an toàn.</li>
+<li><span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">注意</span> <span lang="zh-Latn">zhù yì</span></span>: chú ý. <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">同意</span> <span lang="zh-Latn">tóng yì</span></span>: đồng ý.</li></ul>
+<p>Nhưng cũng có từ khác nghĩa, nên hãy kiểm tra lại: <span class="zh-ex"><span class="zh-hanzi" lang="zh-CN">博士</span> <span lang="zh-Latn">bó shì</span></span> có âm là “bác sĩ”, còn nghĩa lại là tiến sĩ.</p>
+<p class="zh-note-tip">Mỗi ngày học khoảng năm chữ: xem nét, viết vài lần, tách chữ thành các bộ, rồi tự kể một câu chuyện ngắn để nhớ. Hôm sau viết lại trước khi học chữ mới.</p>
+<p class="zh-error" id="zh-note-error" role="alert"></p>
+<p class="zh-note-cta"><button type="button" class="fc-btn fc-btn-next" data-view="practice">Luyện viết chữ</button></p>
+        </article>
+        <!-- notes:end -->
+        <div id="hanzi-app" data-practice hidden></div>
+        <p class="zh-credit">
+            Nét chữ: <a href="https://hanziwriter.org" target="_blank" rel="noopener">Hanzi Writer</a> (MIT), dữ liệu từ
+            <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a>
+            (<a href="https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a>).
+            Âm thanh: <a href="https://github.com/davinfifield/mp3-chinese-pinyin-sound" target="_blank" rel="noopener">mp3-chinese-pinyin-sound</a> (Unlicense).
+            Một số âm tiết: <a href="https://github.com/hugolpz/audio-cmn" target="_blank" rel="noopener">Audio-CMN</a>
+            (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, 2015), Chen Wang, Hugo Pierre Lopez.
+        </p>
+    </main>
+        
+            <!-- Footer -->
+            <footer class="site-footer">
+                <p>Made by Đậu nhỏ tung tăng</p>
+            </footer>
+</div>
+    </div>
+
+    <script type="module" src="assets/js/ui.js"></script>
+    <script type="module" src="assets/js/chinese-nav.js"></script>
+    <script type="module" src="assets/js/chinese-hanzi.js"></script>
+    <script type="module" src="assets/js/chinese-notes.js"></script>
+</body>
+
+</html>
+

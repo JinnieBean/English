@@ -11,12 +11,12 @@ export const paginationState = {
     prep: { page: 1, limit: 50 },
     wordform: { page: 1, limit: 50 },
     pattern: { page: 1, limit: 50 },
-    lexical: { page: 1, limit: 50 }
+    wordexp: { page: 1, limit: 50 }
 };
 
 const PAG_RENDER_FN = {
     vocab: 'renderVocab', phrasal: 'renderPhrasal', prep: 'renderPrep',
-    wordform: 'renderWordform', pattern: 'renderPattern', lexical: 'renderLexical'
+    wordform: 'renderWordform', pattern: 'renderPattern', wordexp: 'renderWordexp'
 };
 
 export function addPaginationControls() {
@@ -34,7 +34,7 @@ export function addPaginationControls() {
                     <button class="btn-secondary btn-small" id="pag-next-${tab}">Next &gt;</button>
                 </div>
                 <div class="pagination-limit">
-                    <select id="pag-limit-${tab}" class="input-field">
+                    <select id="pag-limit-${tab}" class="input-field" aria-label="Rows per page">
                         <option value="20">20 per page</option>
                         <option value="50" selected>50 per page</option>
                         <option value="100">100 per page</option>
@@ -100,14 +100,51 @@ export let phrasalData = [];
 export let prepData = [];
 export let wordformData = [];
 export let patternData = [];
-export let lexicalData = [];
+export let wordexpData = [];
+
+/** Read a whole collection from the server. Offline, Firestore answers from its
+ *  cache (usually nothing) instead of failing; that must not pass for real data. */
+async function readCollection(name) {
+    const snap = await getDocs(collection(db, name));
+    if (snap.metadata.fromCache) throw new Error('No connection to the database. Check your internet and try again.');
+    return snap;
+}
+
+/** Collections loaded at least once in this session. */
+export const loadedNames = new Set();
 
 export async function fetchAll(name) {
-    const snap = await getDocs(collection(db, name));
+    if (name === 'word_expansions') {
+        // Read both the current `word_expansions` collection and the legacy
+        // `lexical_expansions` collection so admin data displays even before
+        // the one-time migration runs (or before updated Firestore rules are
+        // deployed). Primary docs take precedence when an ID exists in both.
+        const [primary, legacy] = await Promise.allSettled([
+            readCollection('word_expansions'),
+            readCollection('lexical_expansions')
+        ]);
+        if (primary.status === 'rejected' && legacy.status === 'rejected') {
+            throw primary.reason;
+        }
+        const byId = new Map();
+        if (legacy.status === 'fulfilled') {
+            legacy.value.docs.forEach(d => {
+                byId.set(d.id, { id: d.id, ...d.data(), _coll: 'lexical_expansions' });
+            });
+        }
+        if (primary.status === 'fulfilled') {
+            primary.value.docs.forEach(d => {
+                byId.set(d.id, { id: d.id, ...d.data(), _coll: 'word_expansions' });
+            });
+        }
+        return [...byId.values()];
+    }
+    const snap = await readCollection(name);
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
 export function assignData(name, value) {
+    loadedNames.add(name);
     switch (name) {
         case "books": booksData = value; break;
         case "units": unitsData = value; break;
@@ -116,7 +153,7 @@ export function assignData(name, value) {
         case "prep_phrases": prepData = value; break;
         case "word_formations": wordformData = value; break;
         case "word_patterns": patternData = value; break;
-        case "lexical_expansions": lexicalData = value; break;
+        case "word_expansions": wordexpData = value; break;
     }
 }
 
@@ -133,7 +170,7 @@ export const unitSelectConfigs = [
     { key: 'prep', selectId: 'prep-unit-id', filterId: 'filter-unit-select-prep' },
     { key: 'wordform', selectId: 'wordform-unit-id', filterId: 'filter-unit-select-wordform' },
     { key: 'pattern', selectId: 'pattern-unit', filterId: 'filter-unit-select-pattern' },
-    { key: 'lexical', selectId: 'lexical-unit-id', filterId: 'filter-unit-select-lexical' }
+    { key: 'wordexp', selectId: 'wordexp-unit-id', filterId: 'filter-unit-select-wordexp' }
 ];
 
 export const lastUnitSelections = {};

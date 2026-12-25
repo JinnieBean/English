@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v8';
+const CACHE = 'tn-cache-v55';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -21,14 +21,29 @@ const PRECACHE = [
     'unit_prep.html',
     'unit_wordform.html',
     'unit_pattern.html',
-    'unit_lexical.html',
+    'unit_wordexp.html',
     'grammar.html',
     'grammar_lesson.html',
     'pronunciation.html',
     'pronunciation_lesson.html',
+    'pronunciation_ipa.html',
+    'chinese.html',
+    'chinese_hsk1.html',
+    'chinese_lesson.html',
+    'chinese_vocab.html',
+    'chinese_grammar.html',
+    'chinese_pinyin.html',
+    'chinese_tones.html',
+    'chinese_chart.html',
+    'chinese_sounds.html',
+    'chinese_hanzi.html',
+    'chinese_numbers.html',
+    'chinese_time.html',
+    'chinese_greetings.html',
     'review.html',
     'mylearning.html',
     'bookmarks.html',
+    'search.html',
     '404.html',
     OFFLINE_URL,
     'manifest.webmanifest',
@@ -36,7 +51,10 @@ const PRECACHE = [
     'assets/css/courses.css',
     'assets/css/english.css',
     'assets/css/grammar-styles.css',
+    'assets/css/ipa-chart.css',
+    'assets/css/chinese.css',
     'assets/js/ui.js',
+    'assets/js/tab-lens.js',
     'assets/js/main.js',
     'assets/js/utils.js',
     'assets/js/firebase-config.js',
@@ -44,10 +62,58 @@ const PRECACHE = [
     'assets/js/content-tree.js',
     'assets/js/grammar.js',
     'assets/js/pronunciation.js',
+    'assets/js/ipa-chart.js',
+    'assets/js/chinese-audio.js',
+    'assets/js/chinese-exercise.js',
+    'assets/js/chinese-grammar.js',
+    'assets/js/chinese-hsk1-data.js',
+    'assets/js/chinese-hsk1-store.js',
+    'assets/js/chinese-hsk1-view.js',
+    'assets/js/chinese-hsk1.js',
+    'assets/js/chinese-lesson.js',
+    'assets/js/chinese-speech.js',
+    'assets/js/chinese-vocab.js',
+    'assets/js/chinese-chart.js',
+    'assets/js/chinese-pinyin.js',
+    'assets/js/chinese-hanzi.js',
+    'assets/js/chinese-hanzi-data.js',
+    'assets/js/chinese-notes.js',
+    'assets/js/chinese-numbers.js',
+    'assets/js/chinese-number-reader.js',
+    'assets/js/chinese-time.js',
+    'assets/js/chinese-time-reader.js',
+    'assets/js/chinese-greetings.js',
+    'assets/js/chinese-phrases.js',
+    'assets/js/chinese-nav.js',
+    'assets/js/chinese-quiz.js',
+    'assets/js/chinese-tones.js',
+    'assets/js/chinese-sounds.js',
+    'assets/js/chinese-sound-pairs.js',
+    'assets/js/chinese-pinyin-data.js',
     'assets/js/review.js',
     'assets/js/mylearning.js',
     'assets/js/bookmarks.js',
-    'assets/images/logo.png'
+    'assets/js/card-loader.js',
+    'assets/js/idb-cache.js',
+    'assets/js/search-index.js',
+    'assets/js/search.js',
+    'assets/images/english-pronunciation.webp',
+    'assets/images/english-conversation.webp',
+    'assets/images/english-vocabulary.webp',
+    'assets/images/english-grammar.webp',
+    'assets/images/chinese-pinyin.webp',
+    'assets/images/chinese-tones.webp',
+    'assets/images/chinese-sounds.webp',
+    'assets/images/chinese-chart.webp',
+    'assets/images/chinese-hanzi.webp',
+    'assets/images/chinese-numbers.webp',
+    'assets/images/chinese-time.webp',
+    'assets/images/chinese-greetings.webp',
+    'assets/images/book_cover.webp',
+    'assets/images/book_toeic_600.webp',
+    'assets/images/logo.png',
+    'assets/images/icon-192.png',
+    'assets/images/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -72,17 +138,25 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    if (url.pathname.startsWith('/admin')) return;
+    if (url.pathname.includes('/admin/') || url.pathname.endsWith('/admin')) return;
     // Firestore/Google APIs must always hit the network
     if (url.hostname.includes('googleapis.com') && url.pathname.includes('firestore')) return;
 
     // Page navigations: network first, cached copy as fallback
     if (req.mode === 'navigate') {
+        // Removed pages (Basics was deleted 2026): never serve these from
+        // an older cache version — always go to the network (404 is fine).
+        if (/\/basics(_topic)?\.html$/i.test(url.pathname)) {
+            event.respondWith(fetch(req));
+            return;
+        }
         event.respondWith((async () => {
+            const cache = await caches.open(CACHE);
             try {
-                return await fetch(req);
+                const fresh = await fetch(req);
+                if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
+                return fresh;
             } catch {
-                const cache = await caches.open(CACHE);
                 const cached = await cache.match(req.url, { ignoreSearch: true });
                 if (cached) return cached;
                 const offline = await cache.match(OFFLINE_URL);
@@ -113,6 +187,7 @@ self.addEventListener('fetch', (event) => {
         url.origin === location.origin ||
         url.hostname.endsWith('gstatic.com') ||
         url.hostname.endsWith('googleapis.com') ||
+        url.hostname.endsWith('.wordpress.com') || // book covers
         url.hostname.endsWith('ldoceonline.com');
     if (!cacheable) return;
 
