@@ -3035,17 +3035,12 @@ button.wf-toggle {
     .sidebar.mobile-open .sidebar-bottom { flex-direction: column; margin-top: auto; }
     .sidebar.mobile-open .tn-auth-box { flex-direction: column; border-top: 1px solid var(--sidebar-border); padding-top: .8rem; }
 }
-/* Changing pages on a phone: the browser fades one page into the next and slides the
-   highlight of the bottom bar from the old tab to the new one. Browsers without
+/* Changing pages on a phone: the browser fades one page into the next. The bottom bar
+   has come to rest by then (tab-lens.js) and looks the same on both. Browsers without
    cross-page view transitions change pages as before. */
 @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
-    .sidebar:not(.mobile-open):not(.sidebar-bar-copy) .nav-link.active::before { view-transition-name: tab-pill; }
-    .sidebar:not(.mobile-open):not(.sidebar-bar-copy) > .tab-lens { view-transition-name: tab-pill; }
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
-    ::view-transition-group(tab-pill) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, 1.25, .5, 1); }
-    ::view-transition-old(tab-pill) { display: none; }
-    ::view-transition-new(tab-pill) { animation: none; width: 100%; height: 100%; }
 }
 /* "Loading…" only shows when loading takes a while */
 .loading-hint { animation: loading-hint .3s .6s both; }

@@ -365,7 +365,7 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
     .sidebar:not(.mobile-open) .zh-nav-group { flex: 1; min-width: 0; }
     .sidebar:not(.mobile-open) .zh-nav-group > summary { height: 100%; }
     .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary { color: var(--glass-active); }
-    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); view-transition-name: tab-pill; }
+    .sidebar:not(.mobile-open) .zh-nav-group.has-active > summary::before { background: var(--glass-pill); box-shadow: var(--glass-pill-rim); }
     .sidebar:not(.mobile-open) .zh-nav-chevron { display: none; }
     .sidebar:not(.mobile-open):not(.zh-nav-ready) .zh-nav-links { display: none; }
     .sidebar:not(.mobile-open) .zh-nav-links {

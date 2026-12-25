@@ -19,7 +19,8 @@ const MOTION = {
     magnify: .16,
     hang: .22,      // seconds it stays up at the least
     near: 8,        // let go, it stays up until this near its tab
-    pull: 32        // px, the furthest a drag takes the bar
+    pull: 32,       // px, the furthest a drag takes the bar
+    leave: { response: .24, damping: 1 } // everything, once the next page has been chosen
 };
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 const spring = (x = 0) => ({ x, v: 0 });
@@ -388,6 +389,8 @@ export function initTabLens(sidebar, phone) {
     let hold = null;    // the finger on the bar
     let handled = -1e9; // when a release was dealt with here instead of by the browser's click
     let waiting = 0;    // for the click that follows a tap
+    let leaving = null; // the page to open once the bar is at rest
+    let undo = null;    // puts the current tab back, should this page be shown again
 
     function measure() {
         const bar = sidebar.getBoundingClientRect();
@@ -440,6 +443,8 @@ export function initTabLens(sidebar, phone) {
     }
     function clear() {
         clearTimeout(waiting);
+        clearTimeout(leaving?.timer);
+        leaving = null;
         hold = null;
         if (!lens) return;
         cancelAnimationFrame(lens.frame);
@@ -462,6 +467,32 @@ export function initTabLens(sidebar, phone) {
         if (!lens) return;
         const tab = lens.tabs.find(t => isCurrent(t.el));
         if (tab) go(tab, { home: true }); else clear();
+    }
+
+    /** Opens the page of a tab. The bar comes to rest first, looking just as it will there:
+     *  caught in mid-run it would freeze, then show twice while the pages cross-fade. */
+    function leave(tab) {
+        go(tab);
+        leaving = { tab, timer: setTimeout(open, 600) }; // in case no frames are drawn
+    }
+    function open() {
+        const { el } = leaving.tab;
+        clear();
+        const old = [...sidebar.querySelectorAll('.nav-link.active, .has-active')];
+        old.forEach(o => o.classList.remove('active', 'has-active'));
+        el.classList.remove('is-pressed');
+        el.classList.add('active');
+        undo = () => {
+            el.classList.remove('active');
+            old.forEach(o => o.classList.add(o.matches('.nav-link') ? 'active' : 'has-active'));
+            undo = null;
+        };
+        location.href = el.href;
+    }
+    /** Loads the page while the lens is still on its way. */
+    function fetchAhead({ href }) {
+        if (!href || navigator.connection?.saveData || [...document.head.querySelectorAll('link[rel="prefetch"]')].some(l => l.href === href)) return;
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href }));
     }
 
     /** The labels leave a hole where the lens shows its own picture of them. */
@@ -529,18 +560,21 @@ export function initTabLens(sidebar, phone) {
         if (calm.matches) { l.x.x = l.to; l.w.x = l.goal.w; }
         else {
             const { bar, weight } = l;
-            moving = [move(l.x, l.to, l.how, dt), move(l.w, l.goal.w, MOTION.size, dt)].some(Boolean);
+            const fast = leaving && MOTION.leave;
+            moving = [move(l.x, l.to, fast || l.how, dt), move(l.w, l.goal.w, MOTION.size, dt)].some(Boolean);
             l.upFor += dt;
-            if (l.up && !hold && l.upFor >= MOTION.hang && Math.abs(l.x.x - l.to) < MOTION.near) l.up = false;
+            if (l.up && !hold && l.upFor >= (fast ? .1 : MOTION.hang) && Math.abs(l.x.x - l.to) < (fast ? 40 : MOTION.near)) l.up = false;
             const rising = l.up ? 1 : 0;
-            const pull = hold ? l.pull : REST, by = hold ? weight.hold : weight.release;
+            const pull = hold ? l.pull : REST, by = hold ? weight.hold : fast || weight.release;
             const sx = l.grow.x + l.strain.x, lift = l.up ? MOTION.lift : 0;
             moving = [
-                move(l.lift, rising, MOTION.rise, dt, MOTION.lift), move(l.clear, rising, l.up ? MOTION.rise : MOTION.fade, dt, 2),
+                move(l.lift, rising, MOTION.rise, dt, MOTION.lift), move(l.clear, rising, fast || (l.up ? MOTION.rise : MOTION.fade), dt, 2),
                 move(l.grow, pull.grow, by, dt, bar.width), move(l.strain, pull.strain, by, dt, bar.width),
-                move(l.pullX, pull.x, by, dt), move(l.pullY, pull.y, by, dt), move(l.glow, hold ? 1 : 0, MOTION.fade, dt, 2),
+                move(l.pullX, pull.x, by, dt), move(l.pullY, pull.y, by, dt), move(l.glow, hold ? 1 : 0, fast || MOTION.fade, dt, 2),
                 l.flex.step(dt, bar.width / 2 + l.pullX.x * sx + (l.x.x - bar.width / 2) * sx, l.goal.w + lift, bar.height - 8 + lift)
             ].some(Boolean) || moving;
+            // To the eye it is at rest a good while before the springs are
+            if (fast && !l.up && Math.abs(l.x.x - l.to) < .6 && l.lift.x < .04 && l.clear.x < .04 && Math.abs(l.grow.x - 1) * bar.width < .8) { open(); return; }
         }
         draw();
         if (moving || hold || l.up) { l.frame = requestAnimationFrame(step); return; }
@@ -555,6 +589,9 @@ export function initTabLens(sidebar, phone) {
         if (!link || link.closest('.zh-nav-links')) return;
         prepare();
         clearTimeout(waiting);
+        clearTimeout(leaving?.timer);
+        leaving = null;
+        fetchAhead(link);
         if (!lens && !show(e.clientX)) return;
         const tab = lens.tabs.find(t => t.el === link);
         if (!tab) return;
@@ -620,10 +657,9 @@ export function initTabLens(sidebar, phone) {
         const tab = lens.tabs.find(t => t.el === el);
         if (!tab) return;
         go(tab, { home: isCurrent(el) });
-        // Browsers with cross-page transitions carry the run on into the next page
-        if (group || isCurrent(el) || calm.matches || 'onpageswap' in window) return;
+        if (group || isCurrent(el) || calm.matches) return;
         e.preventDefault();
-        setTimeout(() => { location.href = el.href; }, 280);
+        leave(tab);
     });
     // Its panel closed: back to the current tab, unless the lens has gone to another
     sidebar.addEventListener('toggle', (e) => {
@@ -631,5 +667,5 @@ export function initTabLens(sidebar, phone) {
     }, true);
     phone.addEventListener('change', clear);
     window.addEventListener('resize', clear);
-    window.addEventListener('pageshow', clear);
+    window.addEventListener('pageshow', () => { clear(); undo?.(); });
 }
