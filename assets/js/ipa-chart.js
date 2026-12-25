@@ -1126,29 +1126,20 @@ function openSoundPanel(item, tileEl) {
 function createTile(item) {
     const el = document.createElement('div');
     el.className = 'ipa-tile';
-    el.setAttribute('role', 'button');
-    el.setAttribute('tabindex', '0');
-    el.setAttribute('aria-label', `Play phoneme ${item.character}`);
-    el.innerHTML = `<button type="button" class="ipa-play-corner" aria-label="Show example words for ${escapeHtml(item.character)}"></button><span class="ipa-symbol">${escapeHtml(item.character)}</span>`;
+    // Two buttons side by side; a click anywhere on the tile counts as the first
+    el.innerHTML = `<button type="button" class="ipa-symbol" aria-label="Play phoneme ${escapeHtml(item.character)}">${escapeHtml(item.character)}</button><button type="button" class="ipa-play-corner" aria-label="Show example words for ${escapeHtml(item.character)}"></button>`;
 
     el.addEventListener('mouseenter', () => {
         setHover(el);
         preloadPhoneme(item);
     });
-    el.addEventListener('focus', () => preloadPhoneme(item));
+    el.addEventListener('focusin', () => preloadPhoneme(item));
     el.addEventListener('touchstart', () => preloadPhoneme(item), { passive: true });
     el.addEventListener('mouseleave', e => scheduleHoverClear(el, e.relatedTarget));
     el.addEventListener('click', e => {
         if (e.target.closest('.ipa-play-corner')) return;
         e.stopPropagation();
         openSoundPanel(item, el);
-    });
-    el.addEventListener('keydown', e => {
-        if (e.target.closest('.ipa-play-corner')) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openSoundPanel(item, el);
-        }
     });
     el.querySelector('.ipa-play-corner').addEventListener('click', e => {
         e.stopPropagation();

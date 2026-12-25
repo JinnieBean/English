@@ -214,6 +214,10 @@ function renderUnitSubnav(active) {
     syncFades();
 }
 
+const wfToggleLabel = (collapsed) => collapsed
+    ? '<span aria-hidden="true">&#9654;</span> Meanings and examples'
+    : '<span aria-hidden="true">&#9660;</span> Hide details';
+
 /* Accessible expander for word-formation/word-expansion blocks. Delegated so
    re-renders (search, pagination…) never need re-binding. */
 document.addEventListener('click', (e) => {
@@ -223,7 +227,7 @@ document.addEventListener('click', (e) => {
     if (!forms) return;
     const collapsed = forms.classList.toggle('collapsed');
     btn.setAttribute('aria-expanded', String(!collapsed));
-    btn.innerHTML = collapsed ? '&#9654;' : '&#9660;';
+    btn.innerHTML = wfToggleLabel(collapsed);
 });
 
 let _urlSearchTimer;
@@ -327,6 +331,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (headerContainer) {
         const unitId = new URLSearchParams(window.location.search).get('id');
         const titleEl = document.getElementById('unit-detail-title');
+        // Shown when the unit cannot be loaded, so the header never stays on its skeleton
+        let crumbs = [{ label: 'Home', href: 'index.html' }, { label: 'Books', href: 'book.html' }, { label: 'Unit' }];
         if (!unitId && titleEl) {
             titleEl.innerText = 'Unit not found';
         }
@@ -343,14 +349,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     // Next/previous unit navigation for the six unit pages
                     buildUnitPager({ id: unitId, bookId: unitData.bookId });
 
-                    // Dynamic breadcrumb: Home › Vocabulary › Unit
-                    if (window.renderBreadcrumb) {
-                        window.renderBreadcrumb([
-                            { label: 'Home', href: 'index.html' },
-                            { label: 'Vocabulary', href: unitData.bookId ? `units.html?bookId=${encodeURIComponent(unitData.bookId)}` : 'book.html' },
-                            { label: unitData.title || 'Unit' }
-                        ]);
-                    }
+                    // Dynamic breadcrumb: Home › Book › Unit
+                    const { bookId } = unitData;
+                    const { data: book } = bookId ? await cachedLoad(`book:${bookId}`, async () => {
+                        const s = await getDoc(doc(db, 'books', bookId));
+                        return s.exists() ? s.data() : null;
+                    }).catch(() => ({ data: null })) : { data: null };
+                    crumbs = [
+                        { label: 'Home', href: 'index.html' },
+                        bookId ? { label: book?.title || 'Units', href: `units.html?bookId=${encodeURIComponent(bookId)}` }
+                            : { label: 'Books', href: 'book.html' },
+                        { label: unitData.title || 'Unit' }
+                    ];
                 } else {
                     titleEl.innerText = 'Unit not found';
                 }
@@ -359,6 +369,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 titleEl.innerText = 'Error loading unit';
             }
         }
+        window.renderBreadcrumb?.(crumbs);
     }
 
     /* Sidebar toggle lives in ui.js (runs on its own DOMContentLoaded) */
@@ -479,6 +490,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                             { label: currentBook?.title || 'Units' }
                         ]);
                     }
+                } else {
+                    window.renderBreadcrumb?.([
+                        { label: 'Home', href: 'index.html' },
+                        { label: 'Books', href: 'book.html' },
+                        { label: 'All units' }
+                    ]);
                 }
 
                 // Server-side filter by bookId when available
@@ -631,7 +648,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 if (!nowStarred) setBookmark(id, null);
                                 else if (item) setBookmark(id, { word: item.word, def: item.def, example: item.example, pron: item.pron, audio: item.audio || '', syllables: item.syllables || '', unitId });
                                 window.announce?.(nowStarred ? `Bookmarked ${item?.word || ''}`.trim() : 'Bookmark removed');
-                                if (onlyStarred) {
+                                if (starredOnly) {
                                     rerender();
                                 } else {
                                     btn.classList.toggle('active', nowStarred);
@@ -661,7 +678,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const rerender = () => {
                         const base = starredOnly ? vocabs.filter(v => getBookmark(v.id)) : vocabs;
                         const term = normalizeSearch(searchInput?.value || '');
-                        if (!term) return renderVocabList(base, starredOnly);
+                        if (!term) return renderVocabList(base, false);
                         renderVocabList(searchVocab(base, term), true);
                     };
 
@@ -934,8 +951,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <div class="wf-root">${escapeHtml(w.rootWord || '')}</div>
                                     <div class="wf-overview-list">${overviewsHtml}</div>
                                 </div>
-                                <button type="button" class="wf-toggle" data-wf-toggle aria-expanded="false"
-                                    aria-label="Toggle word formation details">&#9654;</button>
+                                <button type="button" class="wf-toggle" data-wf-toggle aria-expanded="false">${wfToggleLabel(true)}</button>
                                 <div class="wf-forms collapsed">${formsHtml}</div>
                             </div>`;
                     }).join('');
@@ -1163,8 +1179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         return `
                             <div class="wf-item reveal" style="margin-bottom: 3rem; width: 100%;">
                                 ${topSectionHtml}
-                                <button type="button" class="wf-toggle" data-wf-toggle aria-expanded="false"
-                                    aria-label="Toggle word expansion details">&#9654;</button>
+                                <button type="button" class="wf-toggle" data-wf-toggle aria-expanded="false">${wfToggleLabel(true)}</button>
                                 <div class="wf-forms collapsed">
                                     <div style="display: flex; flex-direction: column; gap: 3rem; width: 100%;">
                                         ${wordsHtml}

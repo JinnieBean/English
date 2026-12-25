@@ -155,7 +155,7 @@
     color: var(--accent-color);
 }
 .lesson-learned-btn.learned {
-    background: var(--accent-color);
+    background: var(--accent-fill);
     border-color: var(--accent-color);
     color: #fff;
 }
@@ -237,7 +237,7 @@
 #reading-progress-bar .rp-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(90deg, var(--accent-fill), var(--accent-fill-end));
 }
 
 .lesson-content { position: relative; }

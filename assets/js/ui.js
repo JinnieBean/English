@@ -169,6 +169,7 @@ function initBreadcrumb() {
     try { crumbs = JSON.parse(container.dataset.crumbs || '[]'); } catch { crumbs = []; }
     if (!crumbs.length) {
         // Dynamic pages fill this container themselves after their data loads
+        if (container.childElementCount) return; // the page was quicker
         if (container.dataset.section || 'dynamic' in container.dataset) {
             renderBreadcrumbPlaceholder(container);
         } else if (!container.id.includes('dynamic')) {
@@ -255,8 +256,15 @@ function playerIdOfAudio(audioEl) {
     return audioEl?.id?.replace(/-audio$/, '') || null;
 }
 
+function setPlayingLook(container, on) {
+    container?.classList.toggle('playing', on);
+    const svg = container?.querySelector('.audio-play-btn svg');
+    if (svg) svg.innerHTML = on ? _PAUSE_SVG : _PLAY_SVG;
+}
+
 function showAudioError(container) {
     if (!container) return;
+    setPlayingLook(container, false); // a failed file never fires "pause"
     const ttsText = container.dataset.tts;
     if (ttsText && 'speechSynthesis' in window) {
         const durEl = container.querySelector('.audio-duration');
@@ -286,17 +294,26 @@ window.toggleAudio = function (playerId) {
 
     if (audio.paused) {
         audio.playbackRate = getSavedAudioSpeed();
-        audio.play().catch(() => {
+        // While starting, failures are handled here and not by the "error" listener,
+        // which would read the word aloud a second time.
+        container.dataset.starting = '1';
+        const started = () => { delete container.dataset.starting; };
+        const failed = (e) => {
+            started();
+            if (e?.name !== 'AbortError') showAudioError(container); // AbortError: paused while loading
+        };
+        audio.play().then(started, (e) => {
             // One retry after forcing a fresh load (helps stale/blocked metadata),
             // then surface the failure visibly instead of failing silently.
-            if (container.dataset.retry !== '1') {
+            if (e?.name !== 'AbortError' && container.dataset.retry !== '1') {
                 container.dataset.retry = '1';
                 try { audio.load(); } catch { /* noop */ }
                 setTimeout(() => {
-                    audio.play().catch(() => showAudioError(container));
+                    if (!container.isConnected) return; // the flashcard was already left
+                    audio.play().then(started, failed);
                 }, 200);
             } else {
-                showAudioError(container);
+                failed(e);
             }
         });
     } else {
@@ -419,29 +436,20 @@ function wireGlobalAudio() {
     onMedia('play', (e) => {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.add('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PAUSE_SVG;
+        setPlayingLook(document.getElementById(pid), true);
     });
 
     onMedia('pause', (e) => {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.remove('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PLAY_SVG;
+        setPlayingLook(document.getElementById(pid), false);
     });
 
     onMedia('ended', (e) => {
         const audio = e.target;
         const pid = playerIdOfAudio(audio);
         if (!pid) return;
-        const container = document.getElementById(pid);
-        container?.classList.remove('playing');
-        const svg = container?.querySelector('.audio-play-btn svg');
-        if (svg) svg.innerHTML = _PLAY_SVG;
+        setPlayingLook(document.getElementById(pid), false);
         const seekEl = document.getElementById(pid + '-seek');
         if (seekEl) seekEl.value = 0;
         const durEl = document.getElementById(pid + '-dur');
@@ -474,9 +482,8 @@ function wireGlobalAudio() {
         const pid = playerIdOfAudio(e.target);
         if (!pid) return;
         // Only mark the error if the element actually failed to fetch its source.
-        if (e.target?.error) {
-            showAudioError(document.getElementById(pid));
-        }
+        const container = document.getElementById(pid);
+        if (e.target?.error && !container?.dataset.starting) showAudioError(container);
     });
 }
 wireGlobalAudio();
@@ -589,7 +596,7 @@ function trapTab(e, overlay) {
     const last = nodes[nodes.length - 1];
     if (!overlay.contains(document.activeElement)) {
         e.preventDefault(); first.focus();
-    } else if (e.shiftKey && document.activeElement === first) {
+    } else if (e.shiftKey && (document.activeElement === first || !nodes.includes(document.activeElement))) {
         e.preventDefault(); last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault(); first.focus();
@@ -618,6 +625,7 @@ function initFlashcard(vocabs, unitId) {
 }
 
 function bindFlashcardEvents(btn, overlay) {
+    let swipedAt = 0;
     btn.addEventListener('click', () => openFlashcards());
     // Delegated handling: action buttons are re-rendered on every card
     overlay.addEventListener('click', (e) => {
@@ -633,6 +641,8 @@ function bindFlashcardEvents(btn, overlay) {
         // Don't flip when interacting with action buttons or the shared
         // Longman/TTS audio player rendered on the card.
         if (e.target.closest('[data-fc-action], .custom-audio-player, .audio-tts-btn')) return;
+        // A mouse drag that just graded a card also ends in a click: do not flip the next one
+        if (Date.now() - swipedAt < 400) return;
         flipFlashcard();
     });
 
@@ -650,6 +660,7 @@ function bindFlashcardEvents(btn, overlay) {
         const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
         sw = null;
         if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) {
+            swipedAt = Date.now();
             handleFcAction(dx < 0 ? 'unknown' : 'known');
         }
     });
@@ -663,6 +674,8 @@ function bindFlashcardEvents(btn, overlay) {
     document.addEventListener('keydown', (e) => {
         if (!fcOpen()) return;
         trapTab(e, overlay);
+        if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+R, Ctrl+F… belong to the browser
+        if (e.target.matches?.('input') && e.key.startsWith('Arrow')) return; // the seek slider
         switch (e.key) {
             case ' ': case 'Enter': {
                 const tag = document.activeElement?.tagName;
@@ -733,7 +746,15 @@ function openFlashcards() {
     document.body.style.overflow = 'hidden';
     overlay.querySelector('.flashcard-modal')?.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-hidden', 'false');
-    document.getElementById('flashcard-close')?.focus();
+    focusFlashcard();
+}
+
+/** Focus the dialog itself, not its Close button: Space must flip the card. */
+function focusFlashcard() {
+    const modal = document.querySelector('#flashcard-overlay .flashcard-modal');
+    if (!modal) return;
+    modal.tabIndex = -1;
+    modal.focus({ preventScroll: true });
 }
 
 function closeFlashcards() {
@@ -747,7 +768,7 @@ function closeFlashcards() {
         _fcKnown = _fcRestore.known;
         _fcRestore = null;
     } else if (_flashcardBaseData.length) {
-        _flashcardData = [..._flashcardBaseData];
+        _flashcardData = shuffle(_flashcardBaseData);
     }
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
@@ -932,13 +953,15 @@ function renderFlashcard() {
     const autoOn = isFcAutoplay();
 
     if (actionsBar) actionsBar.innerHTML = `
-        <button class="fc-btn fc-btn-unknown ${!isKnown ? 'fc-active' : ''}" type="button" data-fc-action="unknown" title="Still learning (1)">&#10007; Learning</button>
         <button class="fc-btn fc-btn-prev" type="button" data-fc-action="prev" title="Previous (&larr;)">&larr; Prev</button>
         <button class="fc-btn fc-btn-flip" type="button" data-fc-action="flip" title="Flip (Space)">Flip</button>
         <button class="fc-btn fc-btn-next" type="button" data-fc-action="next" title="Next (&rarr;)">Next &rarr;</button>
-        <button class="fc-btn fc-btn-known ${isKnown ? 'fc-active' : ''}" type="button" data-fc-action="known" title="Known (2)">&#10003; Known</button>
+        <button class="fc-btn fc-btn-unknown ${!isKnown ? 'fc-active' : ''}" type="button" data-fc-action="unknown" title="Still learning (1)">&#10007; Learning</button>
         <button class="fc-btn fc-btn-secondary ${autoOn ? 'fc-active' : ''}" type="button" data-fc-action="toggle-autoplay" aria-pressed="${autoOn}" title="${autoOn ? 'Auto-play audio: ON (A to replay)' : 'Auto-play audio: OFF (A to replay)'}">&#128266; Auto</button>
+        <button class="fc-btn fc-btn-known ${isKnown ? 'fc-active' : ''}" type="button" data-fc-action="known" title="Known (2)">&#10003; Known</button>
     `;
+    // The button just pressed was redrawn; keep the keyboard inside the dialog
+    if (fcOpen() && document.activeElement === document.body) focusFlashcard();
 
     if (cardArea) {
         // Same Longman audio as the vocabulary list; TTS automatically used as fallback
@@ -1029,7 +1052,7 @@ function ensureQuizOverlay() {
         if ((_quizMode === 'choice' || _quizMode === 'listening') && /^[1-4]$/.test(e.key)) {
             document.querySelector(`.quiz-option[data-index="${+e.key - 1}"]`)?.click();
         }
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !e.target.closest?.('#quiz-close, #quiz-back-btn')) {
             if (_quizAnswered) {
                 const nextBtn = document.getElementById('quiz-next-btn');
                 if (nextBtn && !nextBtn.disabled) { e.preventDefault(); nextBtn.click(); }
@@ -1057,9 +1080,10 @@ function openQuizMenu(vocabs) {
     const eligible = vocabs.filter(v => v.word && v.def);
     const listenOk = vocabs.filter(v => v.audio).length >= 4;
     const overlay = document.getElementById('quiz-overlay');
+    // Not when coming back from "Other modes": that button is about to go
+    if (!overlay.classList.contains('active')) _quizLastFocused = document.activeElement;
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
-    _quizLastFocused = document.activeElement;
     document.body.style.overflow = 'hidden';
     overlay.querySelector('.quiz-modal')?.setAttribute('role', 'dialog');
     const counter = document.getElementById('quiz-counter');
@@ -1150,6 +1174,7 @@ function closeQuiz() {
 
 function stopQuizAudio() {
     try { _quizAudio?.pause(); } catch {}
+    if (_quizAudio) window.speechSynthesis?.cancel();
     _quizAudio = null;
 }
 
@@ -1335,12 +1360,13 @@ function gradeTyping(area, q, exact, near, answer) {
 }
 
 /* ---------- mode: listening ---------- */
-function playQuizAudio(src) {
+function playQuizAudio(q) {
     stopQuizAudio();
-    try {
-        _quizAudio = new Audio(applyAudioVersion(src));
-        _quizAudio.play().catch(() => {});
-    } catch { /* noop */ }
+    const audio = _quizAudio = new Audio(applyAudioVersion(q.audio));
+    audio.play().catch((e) => {
+        // The file is gone or blocked: read the word aloud, or the question has no answer
+        if (e?.name !== 'AbortError' && _quizAudio === audio) window.speakText({ dataset: { say: q.word } });
+    });
 }
 
 function renderListeningQuestion(q, area) {
@@ -1358,8 +1384,8 @@ function renderListeningQuestion(q, area) {
         </div>
         <div class="quiz-feedback" id="quiz-feedback" aria-live="polite"></div>`;
 
-    if (!q.answered) playQuizAudio(q.audio);
-    area.querySelector('.quiz-replay-btn')?.addEventListener('click', () => playQuizAudio(q.audio));
+    if (!q.answered) playQuizAudio(q);
+    area.querySelector('.quiz-replay-btn')?.addEventListener('click', () => playQuizAudio(q));
     area.querySelectorAll('.quiz-option').forEach(btn => {
         btn.addEventListener('click', () => {
             if (_quizAnswered) return;
@@ -1469,9 +1495,26 @@ function updateIndexStats(vocabCount, unitCount, grammarCount) {
    GLOBAL SEARCH (site-wide instant search)
    ============================================== */
 
+/** "/" focuses the search box from anywhere (unless already typing). */
+function focusOnSlash(input) {
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement
+            || t instanceof HTMLSelectElement || t.isContentEditable) return;
+        e.preventDefault();
+        input.focus();
+        input.select();
+    });
+}
+
 function initGlobalSearch() {
     const headerContent = document.querySelector('.main-header .header-content');
     if (!headerContent) return;
+
+    // The search page has its own big box: no second one above it
+    const pageInput = document.getElementById('sr-input');
+    if (pageInput) { focusOnSlash(pageInput); return; }
 
     const wrap = document.createElement('div');
     wrap.className = 'global-search';
@@ -1494,7 +1537,10 @@ function initGlobalSearch() {
         const term = input.value.toLowerCase().trim();
         if (!term) { close(); return; }
         const ranked = searchItems(currentResults, term);
-        const top = ranked.slice(0, 12);
+        // Best match first, with each type under one heading
+        const groups = new Map();
+        ranked.slice(0, 12).forEach(it => groups.set(it.t, [...(groups.get(it.t) || []), it]));
+        const top = [...groups.values()].flat();
 
         if (!top.length) {
             box.innerHTML = '<div class="gs-empty">No matches found.</div>';
@@ -1568,16 +1614,7 @@ function initGlobalSearch() {
         }
     });
 
-    // "/" focuses the search box from anywhere (unless already typing).
-    document.addEventListener('keydown', (e) => {
-        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-        const t = e.target;
-        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement
-            || t instanceof HTMLSelectElement || t.isContentEditable) return;
-        e.preventDefault();
-        input.focus();
-        input.select();
-    });
+    focusOnSlash(input);
 
     document.addEventListener('click', (e) => {
         if (!wrap.contains(e.target)) close();
@@ -2037,6 +2074,16 @@ function initSidebar() {
         const closeNow = () => { if (barCopy) { setMobileOpen(false); finishClose(); } };
         phone.addEventListener('change', closeNow);
         window.addEventListener('pagehide', closeNow); // Back must not return to an open drawer
+
+        // The round button floats over the text: out of the way while reading down,
+        // back on the first scroll up
+        let lastY = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const y = Math.max(0, window.scrollY);
+            if (Math.abs(y - lastY) < 8) return;
+            mobileMenuBtn.classList.toggle('is-away', y > lastY && y > 40);
+            lastY = y;
+        }, { passive: true });
     }
 }
 

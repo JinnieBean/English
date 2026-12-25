@@ -87,6 +87,8 @@
                     const file = url.pathname.split('/').pop();
                     if (!file.endsWith('.html') || url.search) continue;
                     if (file === 'offline.html' || file === '404.html' || seen.has(file)) continue;
+                    // These need an ?id= and only show an error without one
+                    if (/^unit_|_lesson\.html$/.test(file) || url.pathname.includes('/admin/')) continue;
                     seen.add(file);
                     items.push(url.origin + url.pathname);
                 }

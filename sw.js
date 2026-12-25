@@ -7,7 +7,7 @@
  *  - Other static assets (images/fonts/CDN): stale-while-revalidate
  *  - Never intercept /admin/** (keep the CMS always fresh) or non-GET
  */
-const CACHE = 'tn-cache-v41';
+const CACHE = 'tn-cache-v44';
 const OFFLINE_URL = 'offline.html';
 
 const PRECACHE = [
@@ -87,14 +87,14 @@ const PRECACHE = [
     'assets/images/english-conversation.webp',
     'assets/images/english-vocabulary.webp',
     'assets/images/english-grammar.webp',
-    'assets/images/chinese-pinyin.svg',
-    'assets/images/chinese-tones.svg',
-    'assets/images/chinese-sounds.svg',
-    'assets/images/chinese-chart.svg',
-    'assets/images/chinese-hanzi.svg',
-    'assets/images/chinese-numbers.svg',
-    'assets/images/chinese-time.svg',
-    'assets/images/chinese-greetings.svg',
+    'assets/images/chinese-pinyin.webp',
+    'assets/images/chinese-tones.webp',
+    'assets/images/chinese-sounds.webp',
+    'assets/images/chinese-chart.webp',
+    'assets/images/chinese-hanzi.webp',
+    'assets/images/chinese-numbers.webp',
+    'assets/images/chinese-time.webp',
+    'assets/images/chinese-greetings.webp',
     'assets/images/book_cover.webp',
     'assets/images/book_toeic_600.webp',
     'assets/images/logo.png',

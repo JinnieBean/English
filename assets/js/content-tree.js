@@ -140,11 +140,21 @@ export async function initContentTree(cfg) {
         const urlParams = new URLSearchParams(window.location.search);
         const lessonId = urlParams.get('id');
 
+        const showMissing = () => {
+            window.renderBreadcrumb?.([
+                { label: 'Home', href: 'index.html' },
+                { label: cfg.label, href: cfg.overviewHref },
+                { label: 'Not found' }
+            ]);
+            lessonContainer.innerHTML = `
+                <div class="error-state">
+                    <p>This lesson could not be found.</p>
+                    <a class="btn-retry" href="${cfg.overviewHref}">Back to overview</a>
+                </div>`;
+        };
+
         const loadLesson = async () => {
-            if (!lessonId) {
-                lessonContainer.innerHTML = '<div class="error-state"><p>Lesson ID missing from the URL.</p></div>';
-                return;
-            }
+            if (!lessonId) { showMissing(); return; }
 
             lessonContainer.innerHTML = '<div class="skeleton skeleton-title"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text short"></div>';
 
@@ -183,14 +193,7 @@ export async function initContentTree(cfg) {
                     }
                 }
 
-                if (!title) {
-                    lessonContainer.innerHTML = `
-                        <div class="error-state">
-                            <p>Content not found.</p>
-                            <a class="btn-retry" href="${cfg.overviewHref}">Back to overview</a>
-                        </div>`;
-                    return;
-                }
+                if (!title) { showMissing(); return; }
 
                 document.title = `${title} — Thor's Notes`;
                 window.renderBreadcrumb?.([

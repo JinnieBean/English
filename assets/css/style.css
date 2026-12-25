@@ -21,6 +21,8 @@
     --nav-text: #1a202c;
     --accent-color: #0d7078;
     --accent-dark: #074d53;
+    --accent-fill: #0d7078;        /* behind white text (dark theme needs a deeper one) */
+    --accent-fill-end: #074d53;
     --glass-bg: rgba(255, 255, 255, 0.72);
     --glass-border: rgba(255, 255, 255, 0.45);
     /* Phone bottom bar: position and liquid glass */
@@ -139,6 +141,8 @@
     --nav-text: #c8e6e9;
     --accent-color: #0d9caa;
     --accent-dark: #0a7a87;
+    --accent-fill: #0a7a87;
+    --accent-fill-end: #075f69;
     --glass-bg: rgba(22, 42, 46, 0.80);
     --glass-border: rgba(125, 184, 186, 0.15);
     --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -189,7 +193,7 @@ body {
     left: 1rem;
     z-index: 2000;
     padding: 0.75rem 1.25rem;
-    background: var(--accent-color);
+    background: var(--accent-fill);
     color: #fff;
     border-radius: 0 0 8px 8px;
     text-decoration: none;
@@ -513,7 +517,7 @@ body {
 }
 
 .note-card:hover .note-btn {
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: white;
     border-color: transparent;
     box-shadow: 0 6px 18px rgba(13, 112, 120, 0.35);
@@ -947,7 +951,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     border: none;
     cursor: pointer;
     display: flex;
@@ -1027,7 +1031,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: white;
     border: 1px solid transparent;
     border-radius: 20px;
@@ -1106,7 +1110,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 
 .flashcard-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(90deg, var(--accent-fill), var(--accent-fill-end));
     border-radius: 4px;
     transition: width 0.3s ease;
 }
@@ -1210,10 +1214,14 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     gap: var(--space-2);
     justify-content: center;
 }
-/* Three to a row: all six do not fit side by side in the card */
+/* Three to a row: moving on top, grading below, each pair on the outside */
 .flashcard-actions .fc-btn { flex: 1 0 28%; }
+.flashcard-modal:focus { outline: none; }
+.fc-summary-actions .fc-btn { flex: 1 0 40%; max-width: none; }
 
 .fc-btn {
+    background: var(--nav-hover-bg);
+    color: var(--text-primary);
     flex: 1;
     max-width: 140px;
     padding: 0.6rem 1rem;
@@ -1235,7 +1243,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 .fc-btn-prev:hover { background: var(--line-color); }
 
 .fc-btn-next {
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: white;
 }
 
@@ -1309,7 +1317,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 
 .unit-progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(90deg, var(--accent-fill), var(--accent-fill-end));
     border-radius: 4px;
     transition: width 0.4s ease;
 }
@@ -1457,6 +1465,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     .breadcrumb-container { margin: 0.75rem 0 1rem; padding-inline: 1rem; }
     .breadcrumb { padding: 0.35rem 0.45rem; border-radius: 10px; }
     .breadcrumb .bc-item { max-width: 40vw; }
+    .breadcrumb .bc-item:not(:first-child, :last-child) { max-width: 24vw; } /* room for the current page */
     .nav-link-text, .dm-label { font-size: 0.6rem; }
     .nav-link .icon, .nav-link .icon svg { width: 20px; height: 20px; }
     .dark-mode-toggle,
@@ -1472,7 +1481,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     position: fixed;
     bottom: 20px;
     left: 20px;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: white;
     border: none;
     border-radius: 50%;
@@ -1483,12 +1492,13 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     cursor: pointer;
     touch-action: manipulation;
     box-shadow: 0 4px 15px rgba(13, 112, 120, 0.4);
-    transition: transform 0.2s ease;
+    transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .mobile-menu-btn svg { width: 22px; height: 22px; display: block; pointer-events: none; }
 @media (hover: hover) { .mobile-menu-btn:hover { transform: scale(1.05); } }
 .mobile-menu-btn:active { transform: scale(.94); }
+.mobile-menu-btn.is-away:not(:focus-visible) { opacity: 0; transform: translateY(16px); pointer-events: none; }
 
 /* =========================================
    FOOTER
@@ -1706,7 +1716,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 .error-state p { color: var(--text-primary); margin-bottom: 1rem; }
 .btn-retry {
     display: inline-block;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     border: none;
     border-radius: 20px;
@@ -1762,8 +1772,10 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
 }
 .bookmark-btn {
     position: absolute;
-    top: 0.6rem;
-    right: 0.8rem;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
     background: none;
     border: none;
     font-size: 1.3rem;
@@ -1921,7 +1933,7 @@ html[data-theme="dark"] .dm-text-light { display: inline; }
     position: absolute;
     top: 10px;
     right: 10px;
-    background: var(--accent-color);
+    background: var(--accent-fill);
     color: #fff;
     font-size: 0.7rem;
     letter-spacing: 0.04em;
@@ -2137,7 +2149,7 @@ button.wf-toggle {
 .tn-avatar {
     width: 26px; height: 26px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -2358,7 +2370,7 @@ button.wf-toggle {
     width: 100%;
     min-height: 3px;
     border-radius: 4px 4px 0 0;
-    background: linear-gradient(180deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(180deg, var(--accent-fill), var(--accent-fill-end));
 }
 
 .ml-unit-row {
@@ -2387,7 +2399,7 @@ button.wf-toggle {
 .ml-unit-fill {
     height: 100%;
     border-radius: 6px;
-    background: linear-gradient(90deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(90deg, var(--accent-fill), var(--accent-fill-end));
     transition: width .5s ease;
 }
 .ml-unit-count {
@@ -2680,7 +2692,7 @@ button.wf-toggle {
     width: 38px; height: 38px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent-color), var(--accent-dark));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -2776,6 +2788,8 @@ button.wf-toggle {
 .sr-label { font-weight: 600; }
 .sr-sub { font-size: .74rem; color: var(--text-secondary); text-align: right; align-self: center; }
 .sr-def { grid-column: 1 / -1; font-size: .84rem; color: var(--text-secondary); line-height: 1.45; }
+
+[data-theme="dark"] :is(.gs-item, .sr-row) mark { background: rgba(125, 216, 224, .32); }
 
 /* Bookmark page toolbar + per-row extras */
 .bm-tools {
@@ -2910,7 +2924,7 @@ button.wf-toggle {
     /* Room for what ui.js adds to the header, so the page below does not jump */
     .main-header.compact .breadcrumb-container:empty:not([hidden]) { min-height: 32px; }
     .rv-sync-note { min-height: 45px; }
-    .main-header.compact .header-content:not(:has(.global-search))::after {
+    body:not(:has(#sr-input)) .main-header.compact .header-content:not(:has(.global-search))::after {
         content: 'Search words, lessons';
         flex: 1;
         min-width: 0;
@@ -3042,7 +3056,7 @@ button.wf-toggle {
 .dict-lookup-btn {
     position: fixed;
     z-index: 95;
-    background: var(--accent-color);
+    background: var(--accent-fill);
     color: #fff;
     border: none;
     border-radius: 999px;

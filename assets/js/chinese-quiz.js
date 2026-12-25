@@ -145,6 +145,8 @@ export function createListeningQuiz(config) {
         const q = current();
         const done = answered(q);
         const right = done && isRight(q);
+        const heading = done ? reveal(q) : config.heading(q);
+        const lang = /\p{Script=Han}/u.test(heading) ? 'zh-CN' : 'zh-Latn';
         app.innerHTML = `
             <div class="zh-study">
                 <button type="button" class="zh-back" data-act="home">&larr; All groups</button>
@@ -154,7 +156,7 @@ export function createListeningQuiz(config) {
                 </div>
                 <div class="zh-bar" aria-hidden="true"><span style="width:${((index + 1) / round.length) * 100}%"></span></div>
                 <div class="zh-ask">
-                    <div class="zh-syllable" lang="zh-Latn">${escapeHtml(done ? reveal(q) : config.heading(q))}</div>
+                    <div class="zh-syllable" lang="${lang}">${escapeHtml(heading)}</div>
                     <button type="button" class="zh-play" data-act="replay">${PLAY_ICON} Play again</button>
                     <p class="zh-verdict ${done ? (right ? 'is-right' : 'is-wrong') : ''}" aria-live="polite">${done
                         ? `${right ? '&#10003; Correct.' : '&#10007; Not quite.'} ${config.verdict(q)}`

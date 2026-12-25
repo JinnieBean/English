@@ -340,8 +340,8 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 /* ---------- Sidebar groups ---------- */
 .zh-nav-group > summary { list-style: none; cursor: pointer; }
 .zh-nav-group > summary::-webkit-details-marker { display: none; }
-.zh-nav-chevron { margin-left: auto; flex: none; transition: transform var(--dur-fast); }
-.zh-nav-group[open] .zh-nav-chevron { transform: rotate(180deg); }
+.zh-nav-chevron { margin-left: auto; flex: none; transition: transform .26s cubic-bezier(.2, .7, .2, 1); }
+.zh-nav-group[open]:not(.is-closing) .zh-nav-chevron { transform: rotate(180deg); }
 .zh-nav-group.has-active > summary { color: var(--nav-active-color); font-weight: 600; }
 .zh-nav-group > summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 .sidebar:not(.collapsed) .zh-nav-links { margin-left: var(--space-4); border-left: 1px solid var(--line-color); }
@@ -349,10 +349,17 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 .zh-nav-links .icon, .zh-nav-links .icon svg { width: 20px; height: 20px; }
 .sidebar.collapsed .zh-nav-chevron, html.sidebar-will-collapse .zh-nav-chevron { display: none; }
 
+/* An open group must not push the account box off a laptop screen */
+@media (min-width: 769px) and (max-height: 860px) {
+    .sidebar .nav-link { min-height: 0; padding-block: .5rem; }
+    .sidebar .zh-nav-links .nav-link { padding-block: .35rem; }
+    .sidebar .sidebar-header { padding-bottom: 1rem; }
+}
+
 @media (max-width: 768px) {
     /* My Learning and the account box show only in the drawer behind the round menu button */
     .sidebar:not(.mobile-open) .nav-section + .nav-section,
-    .sidebar:not(.mobile-open) .tn-auth-box { display: none; }
+    .sidebar:not(.mobile-open) .tn-auth-box { display: none !important; }
     .sidebar:not(.mobile-open) .sidebar-bottom { flex: none; width: auto; }
 
     .sidebar:not(.mobile-open) .zh-nav-group { flex: 1; min-width: 0; }

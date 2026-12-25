@@ -94,7 +94,7 @@
 /* Gradient button (#16) */
 .btn-learn-more {
     display: inline-block;
-    background: linear-gradient(135deg, var(--accent-color, #0d7078), var(--accent-dark, #074d53));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     padding: 0.7rem 1.6rem;
     border-radius: 30px;
@@ -164,7 +164,7 @@
 }
 
 .btn-more:hover {
-    background: linear-gradient(135deg, var(--accent-color, #0d7078), var(--accent-dark, #074d53));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     border-color: transparent;
     box-shadow: 0 4px 12px rgba(13, 112, 120, 0.3);
@@ -190,7 +190,7 @@
 }
 
 .unit-submenu-link:hover {
-    background: linear-gradient(135deg, var(--accent-color, #0d7078), var(--accent-dark, #074d53));
+    background: linear-gradient(135deg, var(--accent-fill), var(--accent-fill-end));
     color: #fff;
     border-color: transparent;
     box-shadow: 0 3px 10px rgba(13,112,120,0.3);
@@ -266,7 +266,7 @@
 }
 
 .subnav-link.active {
-    background: var(--accent-color);
+    background: var(--accent-fill);
     color: white;
     font-weight: 600;
 }
@@ -648,13 +648,19 @@
 }
 
 .wf-toggle {
+    min-height: 44px;
     cursor: pointer;
-    font-size: 1.5rem;
-    color: var(--accent-dark);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    color: var(--accent-color);
     user-select: none;
-    transition: transform 0.2s ease;
     align-self: flex-start;
     margin-top: 0.5rem;
+}
+
+/* The star sits in the top right corner of the entry */
+@media (min-width: 769px) {
+    .vocab-item > .vocab-right, .phrasal-item > .phrasal-right { padding-right: 3rem; }
 }
 
 @media (max-width: 768px) {
