@@ -13,7 +13,7 @@
  */
 import { collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db } from './firebase-config.js';
-import { escapeHtml, iconSvg } from './utils.js';
+import { escapeHtml, iconSvg, sanitizeRichText } from './utils.js';
 import {
     lessonLearned, setLessonLearned, recordActivity, onStoreAuthChanged
 } from './progress-store.js';
@@ -215,7 +215,7 @@ export async function initContentTree(cfg) {
                         </button>
                     </div>
                     <div class="lesson-content">
-                        ${content}
+                        ${sanitizeRichText(content)}
                     </div>
                 `;
 

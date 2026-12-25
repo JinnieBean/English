@@ -64,17 +64,79 @@ export function friendlyError(err) {
     return msg.replace(/^[^:]+:\s*/, '').slice(0, 160);
 }
 
-/** Minimal HTML sanitiser for admin-authored rich text (TinyMCE output).
- *  Removes script/style blocks, on* attributes and javascript: URLs while
- *  keeping ordinary formatting tags intact. */
+/* =========================================================
+   RICH TEXT SANITISER — lesson HTML (TinyMCE, JSON import, database)
+   The browser parses the HTML into an inert document (nothing runs or
+   loads there), then only what is listed below is kept. Matching text with
+   regular expressions is not enough: `<svg/onload=…>` and `java&#115;cript:`
+   both slip through.
+   ========================================================= */
+const RICH_TAGS = new Set((
+    'a abbr article aside audio b bdi bdo blockquote br caption center cite code col colgroup dd del details dfn div dl dt ' +
+    'em figcaption figure font footer h1 h2 h3 h4 h5 h6 header hr i iframe img ins kbd li main mark nav ol p picture pre q ' +
+    'rp rt ruby s samp section small source span strike strong sub summary sup table tbody td tfoot th thead time tr track ' +
+    'tt u ul var video wbr').split(' '));
+// Removed together with everything inside; any other unknown tag only loses its tag
+const RICH_DROP = 'script, style, noscript, template, svg, math, object, embed, applet, link, meta, base, title, ' +
+    'frame, frameset, noframes, noembed, xmp, plaintext, textarea, select, input, button, dialog, portal';
+const RICH_ATTRS = new Set((
+    'align allow allowfullscreen alt bgcolor border cellpadding cellspacing class color cols colspan controls datetime dir ' +
+    'face frameborder headers height hidden href id kind label lang loading loop muted open poster preload rel reversed ' +
+    'referrerpolicy role rowspan sandbox scope size sizes span src srclang srcset start style summary target title type valign value ' +
+    'vspace hspace width').split(' '));
+const RICH_URL_ATTRS = new Set(['href', 'src', 'poster']);
+const RICH_FRAME_HOSTS = /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com)$/;
+
+/** Resolve an address the way the browser will; null when it cannot be parsed. */
+function richUrl(value) {
+    try { return new URL(value, 'https://site.invalid/'); } catch { return null; }
+}
+
+function cleanRichAttributes(el) {
+    const tag = el.localName;
+    for (const { name, value } of [...el.attributes]) {
+        let keep = RICH_ATTRS.has(name) || /^(data|aria)-[\w.-]+$/.test(name);
+        if (keep && RICH_URL_ATTRS.has(name)) {
+            const url = richUrl(value);
+            keep = !!url && (/^https?:$/.test(url.protocol)
+                || (tag === 'a' && /^(mailto|tel):$/.test(url.protocol))
+                || (tag === 'img' && /^data:image\//i.test(url.href)));
+        }
+        if (!keep) el.removeAttribute(name);
+    }
+
+    // Inline styles stay, except what could cover the page or load a file
+    if (/position|url|image|@|\\|\/\*/i.test(el.getAttribute('style') || '')) {
+        for (const prop of [...el.style]) {
+            if (prop === 'position' || /\b(url|image|image-set)\(/i.test(el.style.getPropertyValue(prop))) {
+                el.style.removeProperty(prop);
+            }
+        }
+        el.setAttribute('style', el.style.cssText);
+    }
+
+    if (tag === 'iframe' && !RICH_FRAME_HOSTS.test(richUrl(el.getAttribute('src') || '')?.hostname || '')) {
+        el.setAttribute('sandbox', '');
+    }
+    if (tag === 'a' && el.hasAttribute('target')) el.setAttribute('rel', 'noopener noreferrer');
+}
+
+/** Make lesson HTML safe for innerHTML. Used when saving, importing and rendering. */
 export function sanitizeRichText(html) {
     if (!html) return '';
-    let out = String(html);
-    out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-    out = out.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-    out = out.replace(/(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*'|javascript:[^\s>]*)/gi, '$1="#"');
-    return out;
+    const { body } = new DOMParser().parseFromString(`<body>${html}`, 'text/html');
+    body.querySelectorAll(RICH_DROP).forEach(el => el.remove());
+
+    const comments = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT);
+    const found = [];
+    while (comments.nextNode()) found.push(comments.currentNode);
+    found.forEach(node => node.remove());
+
+    body.querySelectorAll('*').forEach(el => {
+        if (RICH_TAGS.has(el.localName)) cleanRichAttributes(el);
+        else el.replaceWith(...el.childNodes);
+    });
+    return body.innerHTML;
 }
 
 /* =========================================================
