@@ -6,6 +6,7 @@ import { mark, progress } from './chinese-hsk1-store.js';
 import { enableSounds, han, latin, wordButton } from './chinese-hsk1-view.js';
 import { stopSpeech } from './chinese-speech.js';
 import { shuffled } from './chinese-quiz.js';
+import { initGlassSwitch } from './tab-lens.js';
 
 const app = document.getElementById('vocab-app');
 const asked = Number(new URLSearchParams(location.search).get('lesson'));
@@ -14,7 +15,7 @@ const state = { text: '', lesson: LESSONS.some(l => l.id === asked) ? asked : 0,
 app.innerHTML = `
     <h2 class="zh-title">Từ vựng HSK 1</h2>
     <p class="zh-lead" id="vocab-count" aria-live="polite"></p>
-    <div class="zh-tabs"><div class="zh-segment" role="group" aria-label="Cách xem">
+    <div class="zh-tabs"><div class="zh-segment zh-switch" role="group" aria-label="Cách xem">
         <button type="button" data-view="list">Danh sách</button>
         <button type="button" data-view="cards">Thẻ ghi nhớ</button>
     </div></div>
@@ -162,3 +163,4 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'ArrowLeft' && at) { e.preventDefault(); move(-1); }
 });
 render();
+initGlassSwitch(app.querySelector('.zh-switch'));

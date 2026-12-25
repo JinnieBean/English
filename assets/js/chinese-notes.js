@@ -1,6 +1,7 @@
 /* Notes / Practice switch on the Chinese pages, and the listen buttons inside
  * the notes. #practice (or ?deck= on the flashcards) opens the practice side. */
 import { playWord, stopAudio } from './chinese-audio.js';
+import { initGlassSwitch } from './tab-lens.js';
 
 const notes = document.getElementById('zh-notes');
 const practice = document.querySelector('[data-practice]');
@@ -41,3 +42,4 @@ window.addEventListener('hashchange', () => {
     if (location.hash !== '#main-content') show(fromUrl()); // the skip link must not switch sides
 });
 show(fromUrl());
+initGlassSwitch(document.querySelector('.zh-switch'));

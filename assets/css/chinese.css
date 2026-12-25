@@ -405,6 +405,45 @@ button.zh-back { border: 0; padding: 0; background: none; font: inherit; text-de
 /* ---------- Notes ---------- */
 .zh-tabs { display: flex; justify-content: center; margin-bottom: var(--space-6); }
 .zh-tabs .zh-segment button { min-width: 112px; }
+
+/* Switches such as Bài đọc / Luyện tập: a glass lens lies over the chosen side
+   (initGlassSwitch in tab-lens.js, which sets --sides when there are more than two) */
+.zh-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--sides, 2), minmax(0, 1fr));
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--glass-tint);
+    box-shadow: var(--glass-rim), var(--glass-shadow);
+    overflow: visible;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.zh-tabs .zh-switch button { position: relative; z-index: 1; min-width: 132px; border: 0; border-radius: 999px; background: none; color: var(--text-primary); transition: color .2s ease-out; -webkit-tap-highlight-color: transparent; }
+.zh-tabs .zh-switch button[aria-pressed="true"] { color: var(--glass-active); font-weight: 600; }
+.zh-tabs .zh-switch button:focus-visible { outline-color: var(--accent-color); outline-offset: -4px; }
+.zh-switch-lens { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--sides, 2)); pointer-events: none; transform: translateX(calc(var(--at, 0) * 100%)); }
+.zh-switch-lens > span { position: absolute; inset: 0; border-radius: 999px; background: var(--glass-pill); box-shadow: var(--glass-pill-rim); }
+.zh-switch.is-ready .zh-switch-lens { transition: transform .45s cubic-bezier(.3, 1.35, .5, 1); }
+.zh-switch.is-ready .zh-switch-lens > span { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1), background-color .2s ease-out, box-shadow .2s ease-out; }
+.zh-switch.is-lifted .zh-switch-lens { z-index: 2; } /* over the names, to bend them; under them at rest */
+.zh-switch.is-dragging .zh-switch-lens { transition: transform 90ms ease-out; }
+.zh-switch.is-lifted .zh-switch-lens > span {
+    transform: scale(1.09, 1.26);
+    background: var(--glass-lens);
+    box-shadow: var(--glass-lens-rim);
+}
+@media not (prefers-reduced-transparency: reduce) {
+    .zh-switch.is-lifted[style*="--glass-refraction"] .zh-switch-lens > span { backdrop-filter: var(--glass-refraction) blur(.4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .zh-switch.is-ready .zh-switch-lens, .zh-switch.is-ready .zh-switch-lens > span { transition: none; }
+    .zh-switch.is-lifted .zh-switch-lens > span { transform: none; }
+}
+@media (forced-colors: active) { .zh-switch-lens > span { border: 2px solid; } }
 .zh-note { max-width: 720px; margin: 0 auto; color: var(--text-primary); line-height: 1.7; }
 .zh-note[hidden] { display: none; }
 .zh-note h3 { margin: var(--space-7) 0 var(--space-3); font-size: var(--text-2xl); font-weight: 600; line-height: 1.3; }
@@ -741,6 +780,7 @@ a.fc-btn { display: inline-flex; align-items: center; justify-content: center; t
 
 /* ---------- HSK 1: a lesson ---------- */
 .hsk-steps { margin-top: var(--space-5); }
+.hsk-steps .zh-switch button { min-width: 112px; }
 .hsk-step { min-height: 300px; }
 .hsk-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-5); }
 .hsk-foot .fc-btn, .zh-ask .fc-btn-next { flex: 0 1 auto; max-width: none; min-height: 48px; padding-inline: var(--space-6); }
@@ -847,7 +887,10 @@ a.fc-btn { display: inline-flex; align-items: center; justify-content: center; t
     .hsk-row-zh { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); text-align: left; }
     .hsk-row-zh .zh-hanzi { font-size: var(--text-base); }
     .hsk-steps .zh-segment { width: 100%; }
-    .hsk-steps .zh-segment button { flex: 1 1 auto; min-width: 0; padding: 0 2px; font-size: clamp(.74rem, 3.4vw, .95rem); white-space: nowrap; }
+    .hsk-steps .zh-switch { border-radius: 32px; }
+    .hsk-steps .zh-switch button { min-width: 0; min-height: 56px; padding: 0; font-size: clamp(.8rem, 3.5vw, .92rem); line-height: 1.25; }
+    .hsk-steps .zh-switch button span { max-width: 3.4em; } /* each name on two lines */
+    .hsk-steps .zh-switch.is-lifted .zh-switch-lens > span { transform: scale(1.16, 1.2); }
     .zh-dialogue, .zh-note .zh-gram { padding: var(--space-4); }
     .zh-dialogue .zh-lines li { gap: var(--space-2); }
     .zh-ruby { font-size: var(--text-xl); }

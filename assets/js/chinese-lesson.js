@@ -6,6 +6,7 @@ import { progress, mark, save } from './chinese-hsk1-store.js';
 import { clipButton, enableSounds, grammarCard, han, latin, mixed, sentenceRow, wordButton } from './chinese-hsk1-view.js';
 import { saySentence, stopSpeech } from './chinese-speech.js';
 import { createExercise } from './chinese-exercise.js';
+import { initGlassSwitch } from './tab-lens.js';
 
 const app = document.getElementById('lesson-app');
 const lesson = LESSONS.find(l => String(l.id) === new URLSearchParams(location.search).get('id'));
@@ -98,8 +99,8 @@ function start() {
             <p class="hsk-head-title">${escapeHtml(lesson.title)}</p>
             <p class="zh-lead">${escapeHtml(lesson.goal)}</p>
         </header>
-        <div class="zh-tabs hsk-steps"><div class="zh-segment" role="group" aria-label="Các phần của bài">${steps.map(s => `
-            <button type="button" data-step="${s.id}">${s.label}</button>`).join('')}</div></div>
+        <div class="zh-tabs hsk-steps"><div class="zh-segment zh-switch" role="group" aria-label="Các phần của bài">${steps.map(s => `
+            <button type="button" data-step="${s.id}"><span>${s.label}</span></button>`).join('')}</div></div>
         <div class="zh-note hsk-step" id="step"></div>
         <p class="zh-error" id="zh-error" role="alert"></p>
         <div class="hsk-foot" id="hsk-foot"></div>`;
@@ -174,4 +175,5 @@ function start() {
     });
     window.addEventListener('hashchange', () => { if (location.hash !== '#main-content') show(location.hash.slice(1)); });
     show(location.hash.slice(1));
+    initGlassSwitch(app.querySelector('.zh-switch'));
 }

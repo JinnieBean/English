@@ -5,7 +5,8 @@
  *
  * The optics are those of Liquid Glass UI by Bilal Abdullah Gürşen and the motion (MOTION,
  * flex) those of unzoid/liquid-glass, rewritten without React and their WebGL engine.
- * Both MIT, notices in assets/licenses/liquid-glass.txt. */
+ * The bar swells and lights up under the press, stretches after a finger that leaves it and
+ * springs back (weigh, pullTo). Both MIT, notices in assets/licenses/liquid-glass.txt. */
 
 /* Springs as period (seconds) and damping (1 = no bounce) */
 const MOTION = {
@@ -14,17 +15,18 @@ const MOTION = {
     size: { response: .25, damping: 1 },
     rise: { response: .25, damping: 1 },
     fade: { response: .4, damping: 1 },
-    flex: { response: .444, damping: .56 },
-    lift: 12,       // px wider and taller than the resting highlight
+    lift: 16,       // px wider and taller than the resting highlight
     magnify: .16,
     hang: .22,      // seconds it stays up at the least
-    near: 8         // let go, it stays up until this near its tab
+    near: 8,        // let go, it stays up until this near its tab
+    pull: 32        // px, the furthest a drag takes the bar
 };
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 const spring = (x = 0) => ({ x, v: 0 });
 
-/** Exact solution of a damped spring, so it never depends on the frame rate. */
-function move(s, target, { response, damping }, dt) {
+/** Exact solution of a damped spring, so it never depends on the frame rate. unit: how
+ *  many px one of its own units is on screen. */
+function move(s, target, { response, damping }, dt, unit = 1) {
     const omega = 2 * Math.PI / response;
     const d = s.x - target;
     if (damping >= 1) {
@@ -39,8 +41,61 @@ function move(s, target, { response, damping }, dt) {
         s.v = (b * w * cos - d * w * sin) * e - damping * omega * x;
         s.x = target + x;
     }
-    if (Math.abs(s.x - target) < .002 && Math.abs(s.v) < .02) { s.x = target; s.v = 0; return false; }
+    if (Math.abs(s.x - target) * unit < .01 && Math.abs(s.v) * unit < .2) { s.x = target; s.v = 0; return false; }
     return true;
+}
+
+/** How a bar of this size answers a press: longer ones swell less, taller ones are heavier. */
+function weigh(w, h) {
+    const t = clamp((Math.min(w, h) - 44) / 116), s = clamp((Math.max(w, h) - 44) / 116);
+    return {
+        scale: 1 + (16 - 12 * t) / Math.max(w, h),
+        threshold: 6000 + 18000 * t,
+        hold: { response: .262 + .052 * s, damping: .625 },
+        release: { response: .4 - .04 * s, damping: .375 + .225 * s }
+    };
+}
+
+/** Past low and high a value goes on only a little further, and ever less. */
+function soft(x, low, high) {
+    const edge = clamp(x, low, high), tail = (high - low) / 3;
+    return tail > 0 ? edge + tail * Math.tanh(.55 * (x - edge) / tail) : edge;
+}
+
+/** The lens gives way to its own speed: speeding up it lengthens and thins, slowing down it gathers. */
+function createFlex() {
+    const width = spring(1), height = spring(1), drift = spring();
+    let at = null, speed = 0, change = 0, sampled = false, since = 0;
+    let to = { w: 1, h: 1, x: 0, by: { response: .444, damping: .56 } };
+    return {
+        width, height, drift,
+        step(dt, x, w, h) { // x: centre on the page; w, h: the size it is on its way to
+            since += dt;
+            const drawn = x + drift.x * width.x;
+            if (at === null || since > .05) {
+                sampled = false;
+                at = drawn;
+                speed = change = since = 0;
+            } else if (since >= .4 / 120) {
+                const next = at + .3 * (drawn - at), weight = sampled ? .3 : 1;
+                const now = speed + weight * ((next - at) / since - speed);
+                change += weight * ((Math.abs(now) - Math.abs(speed)) / since - change);
+                speed = now;
+                at = next;
+                sampled = true;
+                since = 0;
+            }
+            const moving = [move(width, to.w, to.by, dt, w), move(height, to.h, to.by, dt, h), move(drift, to.x, to.by, dt)].some(Boolean);
+            const t = clamp((Math.min(w, h) - 37) / 33);
+            const room = 10 + 90 * t, low = .9 - .15 * t, high = 1.1 + .05 * t;
+            const push = Math.abs(change) < .001 ? 0 : change / (2000 + 500 * t);
+            const widest = Math.min(high, 1 + room / w), thinnest = Math.max(low, 1 - room / h);
+            const sx = soft(1 + push * (widest - 1), Math.max(low, 1 - room / w), widest);
+            const sy = soft(1 + push * (thinnest - 1), thinnest, Math.min(high, 1 + room / h));
+            to = { w: sx, h: sy, x: (1 - sx) * w / 2 * (speed < -.001 ? -1 : 1), by: { response: .444 + .056 * t, damping: .56 + .34 * t } };
+            return moving || Math.abs(sx - width.x) > 1e-4 || Math.abs(sy - height.x) > 1e-4;
+        }
+    };
 }
 
 /* ---------- The picture under the glass ---------- */
@@ -50,24 +105,44 @@ const FRAGMENT = `
 precision highp float;
 uniform sampler2D labels;
 uniform vec2 canvas, bar, center, half_;   // CSS px
-uniform float dpr, zoom, bend, split;
+uniform float dpr, up;
 uniform vec3 ink, ground;
 float ink_at(vec2 p) {
     vec2 uv = p / bar;
     return uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1. ? 0. : texture2D(labels, uv).a;
 }
+float profile(float within, float band) {
+    float t = clamp(within / band, 0., 1.);
+    return 1. - sqrt(t * (2. - t));
+}
+vec3 field(vec2 p) { // the way out of the capsule at p, and how far out it is
+    float r = min(half_.x, half_.y);
+    vec2 v = p - clamp(p, r - half_, half_ - r);
+    float l = length(v);
+    return vec3(l > 1e-4 ? v / l : vec2(0., -1.), l - r);
+}
+float seen(vec2 p) { // magnified, and bent ever more towards the rim
+    vec3 f = field(p);
+    if (f.z >= 0.) return ink_at(center + p);
+    float size = 2. * min(half_.x, half_.y);
+    float material = .2 * size * up * profile(-f.z, .16 * size);
+    float content = 17.5 * up * profile(-f.z + material, 11.2);
+    return ink_at(center + (p - f.xy * (material + content)) / (1. + ${MOTION.magnify} * up));
+}
 void main() {
     vec2 p = vec2(gl_FragCoord.x, canvas.y * dpr - gl_FragCoord.y) / dpr - canvas * .5;
-    float r = min(half_.x, half_.y);
-    vec2 q = vec2(max(abs(p.x) - (half_.x - r), 0.) * sign(p.x), p.y);
-    float d = length(q) - r;                // below 0 inside the capsule
-    float rim = clamp(1. + d / (r * .5), 0., 1.);
-    vec2 push = -q / max(length(q), .001) * bend * rim * rim;
-    vec2 at = center + p / zoom;
-    vec3 a = vec3(ink_at(at + push * (1. + split)), ink_at(at + push), ink_at(at + push * (1. - split)));
-    a = mix(vec3(a.g), a, .6);
+    vec3 f = field(p);
+    vec3 a = vec3(seen(p));
+    float depth = -f.z;
+    if (depth > 0. && depth < 14.) { // the colours part along the rim: seven images, each its share
+        vec2 way = mat2(-.258819, .965926, .965926, .258819) * f.xy * (2. * min(half_.x, half_.y) * up / 57.);
+        float w1 = seen(p + way), c1 = seen(p - way), w2 = seen(p + 2. * way), c2 = seen(p - 2. * way);
+        float w3 = seen(p + 3. * way), c3 = seen(p - 3. * way);
+        vec3 parted = vec3((w1 + 2. * w2 + 3. * w3) / 6., (3. * a.g + 2. * (w1 + c1) + w2 + c2) / 9., (c1 + 2. * c2 + 3. * c3) / 6.);
+        a = mix(a, parted, (1. - depth / 14.) * up);
+    }
     float most = max(a.r, max(a.g, a.b));
-    float cover = most * clamp(.5 - d * dpr, 0., 1.);
+    float cover = most * clamp(.5 - f.z * dpr, 0., 1.);
     // Each colour has its own coverage: where they differ, a coloured fringe shows
     gl_FragColor = vec4(mix(ground, ink, a / max(most, .001)), 1.) * cover;
 }`;
@@ -96,7 +171,7 @@ function createView() {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
         [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-    const at = Object.fromEntries(['canvas', 'bar', 'center', 'half_', 'dpr', 'zoom', 'bend', 'split', 'ink', 'ground']
+    const at = Object.fromEntries(['canvas', 'bar', 'center', 'half_', 'dpr', 'up', 'ink', 'ground']
         .map(name => [name, gl.getUniformLocation(program, name)]));
     const sheet = document.createElement('canvas');
     const icons = new Map(); // svg element -> picture of it
@@ -122,7 +197,7 @@ function createView() {
         /** Paints the labels where the bar shows them. False while something is not ready. */
         paint(bar, labels) {
             if (gl.isContextLost() || labels.some(l => l.svg && !picture(l.svg).naturalWidth)) return false;
-            dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+            dpr = 2; // enough for a moving picture, and light on slow phones
             sheet.width = Math.round(bar.width * dpr);
             sheet.height = Math.round(bar.height * dpr);
             const ctx = sheet.getContext('2d');
@@ -149,7 +224,7 @@ function createView() {
             size = null;
             return true;
         },
-        draw(x, y, w, h, widest, up) {
+        draw(x, y, w, h, widest, up, place) {
             const W = Math.ceil(widest * 1.2) + 2 * PAD, H = Math.ceil(h) + 2 * PAD;
             if (!size || size.W !== W || size.H < H) {
                 size = { W, H: H + 8 };
@@ -161,19 +236,17 @@ function createView() {
                 gl.uniform2f(at.canvas, size.W, size.H);
                 gl.uniform1f(at.dpr, dpr);
             }
-            canvas.style.transform = `translate3d(${(x - size.W / 2).toFixed(2)}px,${(y - size.H / 2).toFixed(2)}px,0)`;
+            canvas.style.transform = place(size.W, size.H);
             gl.uniform2f(at.center, x, y);
             gl.uniform2f(at.half_, w / 2, h / 2);
-            gl.uniform1f(at.zoom, 1 + MOTION.magnify * up);
-            gl.uniform1f(at.bend, 7.5 * up); // more would fold the labels back on themselves at the rim
-            gl.uniform1f(at.split, .34 * up);
+            gl.uniform1f(at.up, up);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
     };
 }
 
 /* ---------- Glass that bends what is behind it ---------- */
-/* The bar and the lens bend the page along their rim, as BillKeeper's phone bar does. Only
+/* The bar and the lens bend the page along their rim. Only
    Chromium can run an SVG filter on a backdrop; the others keep the plain glass. */
 const CAN_BEND = /\bChrome\//.test(navigator.userAgent);
 let lensBend = null;
@@ -215,6 +288,7 @@ function bendFilter(id, w, h, { rim, bend, split = 0 }) {
 
 export function initBarGlass(sidebar, phone) {
     if (!CAN_BEND) return;
+    const menu = document.getElementById('mobile-menu-btn');
     let drawn = '';
     new ResizeObserver(() => {
         if (!phone.matches || sidebar.classList.contains('mobile-open')) return;
@@ -222,9 +296,85 @@ export function initBarGlass(sidebar, phone) {
         if (!w || !h || drawn === `${w}x${h}`) return;
         drawn = `${w}x${h}`;
         bendFilter('bar-glass', w, h, { rim: 18, bend: 36 });
-        lensBend = bendFilter('lens-glass', Math.round((w - 8) / 5) + MOTION.lift, h - 8 + MOTION.lift, { rim: 22, bend: 16, split: .12 });
+        lensBend = bendFilter('lens-glass', Math.round((w - 8) / 5) + MOTION.lift, h - 8 + MOTION.lift, { rim: 22, bend: 22, split: .16 });
         sidebar.style.setProperty('--glass-refraction', 'url(#bar-glass)');
+        if (!menu?.offsetWidth) return;
+        bendFilter('menu-glass', menu.offsetWidth, menu.offsetHeight, { rim: 16, bend: 28 });
+        menu.style.setProperty('--glass-refraction', 'url(#menu-glass)');
     }).observe(sidebar);
+}
+
+/* ---------- A switch with two or more sides ---------- */
+/** The lens of a .zh-switch: press a side and it lifts and goes there, drag and it follows,
+ *  let go and it lands. The buttons keep their own click handlers and aria-pressed. */
+export function initGlassSwitch(root) {
+    const buttons = [...root.querySelectorAll('button')];
+    const chosen = () => Math.max(0, buttons.findIndex(b => b.getAttribute('aria-pressed') === 'true'));
+    const place = (at) => root.style.setProperty('--at', at);
+    let hold = null, landing = 0, dropped = -1e9, last = chosen();
+    root.style.setProperty('--sides', buttons.length);
+    if (!root.querySelector('.zh-switch-lens')) root.insertAdjacentHTML('beforeend', '<span class="zh-switch-lens" aria-hidden="true"><span></span></span>');
+    const lift = () => { clearTimeout(landing); root.classList.add('is-lifted'); };
+    const land = () => {
+        root.classList.remove('is-dragging');
+        clearTimeout(landing);
+        landing = setTimeout(() => root.classList.remove('is-lifted'), MOTION.hang * 1000);
+    };
+    const settle = () => { place(chosen()); land(); };
+
+    place(chosen());
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('is-ready'))); // no run on opening the page
+    new MutationObserver(() => {
+        if (last === chosen()) return; // pages may set the same side again
+        last = chosen();
+        if (!hold) { lift(); settle(); }
+    })
+        .observe(root, { subtree: true, attributeFilter: ['aria-pressed'] });
+    if (CAN_BEND) {
+        let drawn = '';
+        new ResizeObserver(() => {
+            const { offsetWidth: w, offsetHeight: h } = root.querySelector('.zh-switch-lens');
+            if (!w || !h || drawn === `${w}x${h}`) return;
+            drawn = `${w}x${h}`;
+            bendFilter('switch-glass', w, h, { rim: 22, bend: 16, split: .12 });
+            root.style.setProperty('--glass-refraction', 'url(#switch-glass)');
+        }).observe(root);
+    }
+
+    root.addEventListener('pointerdown', (e) => {
+        const index = buttons.indexOf(e.target.closest('button'));
+        if (index < 0 || !e.isPrimary || e.button !== 0) return;
+        hold = { id: e.pointerId, index, x: e.clientX, at: index, dragged: false };
+        lift();
+        place(index);
+    });
+    root.addEventListener('pointermove', (e) => {
+        if (hold?.id !== e.pointerId) return;
+        const way = e.clientX - hold.x;
+        if (!hold.dragged) {
+            if (Math.abs(way) <= 5) return;
+            hold.dragged = true;
+            root.classList.add('is-dragging');
+            try { root.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ }
+        }
+        hold.at = clamp(hold.index + way / buttons[0].offsetWidth, 0, buttons.length - 1);
+        place(hold.at);
+    });
+    const release = (e, cancelled) => {
+        if (hold?.id !== e.pointerId) return;
+        const { dragged, at } = hold;
+        hold = null;
+        if (dragged) dropped = performance.now();
+        if (dragged && !cancelled) buttons[Math.round(at)].click();
+        if (dragged || cancelled) settle();
+        else landing = setTimeout(settle, 60); // the click comes right after a tap
+    };
+    window.addEventListener('pointerup', (e) => release(e, false));
+    window.addEventListener('pointercancel', (e) => release(e, true));
+    // After a drag, the browser's own click must not join in
+    root.addEventListener('click', (e) => {
+        if (e.isTrusted && e.detail && performance.now() - dropped < 400) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
 }
 
 /* ---------- The bar ---------- */
@@ -264,6 +414,7 @@ export function initTabLens(sidebar, phone) {
     };
     (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(prepare);
 
+    const REST = { grow: 1, x: 0, y: 0, strain: 0 };
     const nearest = (x) => lens.tabs.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
 
     /** Puts the glass over the current tab, in place of the ordinary highlight. */
@@ -272,11 +423,11 @@ export function initTabLens(sidebar, phone) {
         if (!tabs.length) return false;
         const el = document.createElement('span');
         el.className = lensBend ? 'tab-lens can-bend' : 'tab-lens';
-        el.innerHTML = '<span class="tab-prism"></span>';
         const from = tabs.find(t => isCurrent(t.el)) || tabs.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
         lens = {
             el, bar, tabs, labels, x: spring(from.x), w: spring(from.w), lift: spring(), clear: spring(),
-            fx: spring(1), fy: spring(1), change: 0,
+            flex: createFlex(), weight: weigh(bar.width, bar.height),
+            grow: spring(1), pullX: spring(), pullY: spring(), strain: spring(), glow: spring(), pull: REST,
             goal: from, to: from.x, how: MOTION.settle, up: false, upFor: 0, home: false, time: 0, frame: 0,
             widest: Math.max(...tabs.map(t => t.w)) + MOTION.lift
         };
@@ -296,6 +447,8 @@ export function initTabLens(sidebar, phone) {
         lens.under?.classList.remove('is-under');
         lens.el.remove();
         view?.canvas.remove();
+        lens.tabs.forEach(({ el }) => { el.style.translate = el.style.scale = ''; });
+        ['--bar-move', '--glow', '--press-x'].forEach(name => sidebar.style.removeProperty(name));
         lens = null;
         sidebar.classList.remove('is-sliding');
     }
@@ -321,21 +474,43 @@ export function initTabLens(sidebar, phone) {
             el.style.clipPath = `path(evenodd,"M-40-40H${own.w + 40}V${own.h + 40}H-40ZM${left + r} ${top}h${flat}a${r} ${r} 0 0 1 0 ${2 * r}h${-flat}a${r} ${r} 0 0 1 0 ${-2 * r}Z")`;
         }
     }
+    /** The bar follows a drag: within it only a quarter of the way counts, past its edge all of it. */
+    function pullTo(px, py) {
+        const { bar, weight } = lens;
+        const along = (now, start, length) => {
+            const way = now - start, inside = clamp(now, 0, length) - clamp(start, 0, length);
+            return Math.sign(way) * Math.min(MOTION.pull / length, (Math.abs(way) - .75 * Math.abs(inside)) / weight.threshold);
+        };
+        const dx = along(px - bar.left, hold.x - bar.left, bar.width), dy = along(py - bar.top, hold.y - bar.top, bar.height);
+        lens.pull = { grow: weight.scale, x: dx * bar.width, y: dy * bar.height, strain: Math.abs(dx) - Math.abs(dy) };
+    }
     function draw() {
-        const { el, bar } = lens;
+        const { el, bar, flex } = lens;
         const up = clamp(lens.clear.x);
-        const w = (lens.w.x + MOTION.lift * lens.lift.x) * lens.fx.x;
-        const h = (bar.height - 8 + MOTION.lift * lens.lift.x) * lens.fy.x;
-        const x = lens.x.x, y = bar.height / 2;
+        const w = (lens.w.x + MOTION.lift * lens.lift.x) * flex.width.x;
+        const h = (bar.height - 8 + MOTION.lift * lens.lift.x) * flex.height.x;
+        const x = lens.x.x + flex.drift.x * flex.width.x, y = bar.height / 2;
+        // The bar is swollen and pulled as one, but not .sidebar itself: that would trap the
+        // fixed panels of the Chinese pages. Its glass, the tabs and the lens each move.
+        const sx = lens.grow.x + lens.strain.x, sy = lens.grow.x - lens.strain.x;
+        const px = lens.pullX.x * sx, py = lens.pullY.x * sy, middle = bar.width / 2;
+        const scale = `scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
+        sidebar.style.setProperty('--bar-move', `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) ${scale}`);
+        sidebar.style.setProperty('--glow', clamp(lens.glow.x).toFixed(3));
+        for (const tab of lens.tabs) {
+            tab.el.style.translate = `${(px + (tab.x - middle) * (sx - 1)).toFixed(2)}px ${py.toFixed(2)}px`;
+            tab.el.style.scale = `${sx.toFixed(5)} ${sy.toFixed(5)}`;
+        }
+        const place = (W, H) => `translate3d(${(middle + px + (x - middle) * sx - W / 2).toFixed(2)}px,${(y + py - H / 2).toFixed(2)}px,0) ${scale}`;
         el.style.width = `${w.toFixed(2)}px`;
         el.style.height = `${h.toFixed(2)}px`;
-        el.style.transform = `translate3d(${(x - w / 2).toFixed(2)}px,${(y - h / 2).toFixed(2)}px,0)`;
+        el.style.transform = place(w, h);
         el.style.setProperty('--up', up.toFixed(3));
         lensBend?.size(w, h);
         const drawn = lens.view && up > .01;
         if (lens.view) {
             lens.view.canvas.hidden = !drawn;
-            if (drawn) lens.view.draw(x, y, w, h, lens.widest, up);
+            if (drawn) lens.view.draw(x, y, w, h, lens.widest, up, place);
             cut(drawn ? { x, y, w, h } : null);
         }
         // Without the picture, the whole label under the lens takes the selected colour
@@ -353,17 +528,19 @@ export function initTabLens(sidebar, phone) {
         let moving = false;
         if (calm.matches) { l.x.x = l.to; l.w.x = l.goal.w; }
         else {
-            const before = l.x.v;
+            const { bar, weight } = l;
             moving = [move(l.x, l.to, l.how, dt), move(l.w, l.goal.w, MOTION.size, dt)].some(Boolean);
             l.upFor += dt;
             if (l.up && !hold && l.upFor >= MOTION.hang && Math.abs(l.x.x - l.to) < MOTION.near) l.up = false;
             const rising = l.up ? 1 : 0;
-            moving = [move(l.lift, rising, MOTION.rise, dt), move(l.clear, rising, l.up ? MOTION.rise : MOTION.fade, dt)].some(Boolean) || moving;
-            // Speeding up it lengthens and thins, slowing down it gathers
-            const change = dt ? (Math.abs(l.x.v) - Math.abs(before)) / dt : 0;
-            l.change += .3 * (change - l.change);
-            const push = Math.tanh(l.change / 6000) * clamp(l.clear.x);
-            moving = [move(l.fx, 1 + .15 * push, MOTION.flex, dt), move(l.fy, 1 - .14 * push, MOTION.flex, dt)].some(Boolean) || moving;
+            const pull = hold ? l.pull : REST, by = hold ? weight.hold : weight.release;
+            const sx = l.grow.x + l.strain.x, lift = l.up ? MOTION.lift : 0;
+            moving = [
+                move(l.lift, rising, MOTION.rise, dt, MOTION.lift), move(l.clear, rising, l.up ? MOTION.rise : MOTION.fade, dt, 2),
+                move(l.grow, pull.grow, by, dt, bar.width), move(l.strain, pull.strain, by, dt, bar.width),
+                move(l.pullX, pull.x, by, dt), move(l.pullY, pull.y, by, dt), move(l.glow, hold ? 1 : 0, MOTION.fade, dt, 2),
+                l.flex.step(dt, bar.width / 2 + l.pullX.x * sx + (l.x.x - bar.width / 2) * sx, l.goal.w + lift, bar.height - 8 + lift)
+            ].some(Boolean) || moving;
         }
         draw();
         if (moving || hold || l.up) { l.frame = requestAnimationFrame(step); return; }
@@ -381,18 +558,22 @@ export function initTabLens(sidebar, phone) {
         if (!lens && !show(e.clientX)) return;
         const tab = lens.tabs.find(t => t.el === link);
         if (!tab) return;
-        hold = { id: e.pointerId, tab, x: e.clientX, since: performance.now(), dragged: false };
+        hold = { id: e.pointerId, tab, x: e.clientX, y: e.clientY, since: performance.now(), dragged: false };
+        sidebar.style.setProperty('--press-x', `${(e.clientX - lens.bar.left).toFixed(0)}px`);
+        pullTo(e.clientX, e.clientY);
         go(tab, { up: true });
     });
     sidebar.addEventListener('pointermove', (e) => {
         if (hold?.id !== e.pointerId) return;
         const way = e.clientX - hold.x;
+        pullTo(e.clientX, e.clientY);
         if (!hold.dragged) {
             if (Math.abs(way) <= SLOP) return;
             hold.dragged = true;
             try { sidebar.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ }
         }
-        const x = clamp(hold.tab.x + way, lens.tabs[0].x, lens.tabs.at(-1).x);
+        const half = hold.tab.w / 2;
+        const x = clamp(hold.tab.x + way, half, lens.bar.width - half);
         go(nearest(x), { up: true, x, how: MOTION.follow });
     });
     const release = (e, cancelled) => {
